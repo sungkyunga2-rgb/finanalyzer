@@ -17,6 +17,7 @@ class User(Base):
     phone         = Column(String, default="")
     business_number = Column(String, default="")
     terms_agreed_at = Column(DateTime, nullable=True)
+    marketing_agreed_at = Column(DateTime, nullable=True)   # 정책자금·지원금 일정 안내 수신 동의(선택) — 없으면 미동의
     created_at    = Column(DateTime, default=datetime.utcnow)
 
 class Payment(Base):

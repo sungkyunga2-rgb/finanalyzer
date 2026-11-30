@@ -819,6 +819,10 @@
           <a href="#" onclick="event.stopPropagation();showPage('privacy')" style="color:var(--accent);">개인정보처리방침</a>에 동의합니다. <span style="color:var(--danger);">(필수)</span>
         </label>
       </div>
+      <div class="field" style="display:flex;align-items:flex-start;gap:8px;">
+        <input type="checkbox" id="reg-mkt" style="margin-top:3px;width:16px;height:16px;flex-shrink:0;" />
+        <label for="reg-mkt" style="font-size:13px;color:var(--text2);font-weight:400;">정책자금·지원금 일정 안내를 문자·카카오톡·앱 알림으로 받습니다. <span style="color:var(--text3);">(선택)</span></label>
+      </div>
       <div id="reg-error" class="error-msg"></div>
       <button class="btn btn-primary btn-full mt1" onclick="doRegister()">가입하기</button>
     </div>
@@ -1504,6 +1508,9 @@
       </div>
       <div id="push-alert-list" style="margin-top:10px;"></div>
       <button class="btn hidden" id="push-test-btn" onclick="htPushTest()" style="margin-top:8px;font-size:13px;">테스트 알림 보내기</button>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--text2);margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+        <input type="checkbox" id="mkt-toggle" style="margin-top:3px;" onchange="htMarketingSet(this)" />
+        <span>정책자금·지원금 일정 안내를 문자·카카오톡·앱 알림으로 받습니다. (선택) <span id="mkt-at" style="color:var(--text3);font-size:12px;"></span></span></label>
     </div>
 
     <!-- 비밀번호 확인 -->
@@ -1809,7 +1816,7 @@
       ② 성명, 회사명 : 서비스이용에 따른 민원사항의 처리를 위한 본인식별<br/>
       ③ 전화번호 : 고지사항 전달, 본인 의사확인, 불만처리 등 의사소통 경로의 확보<br/>
       ④ 회사 기본 재무정보 : 컨설팅을 위한 회사 기본 재무정보 파악<br/>
-      ⑤ 구글 계정으로 가입·로그인하는 경우 : 구글이 제공하는 이메일 주소, 이름 — 회원 식별 및 로그인 (구글 계정 비밀번호는 받지 않습니다)<br/>⑥ 카카오 계정으로 가입·로그인하는 경우 : 카카오가 제공하는 이메일 주소 — 회원 식별 및 로그인 (카카오 계정 비밀번호는 받지 않습니다)</p>
+      ⑤ 구글 계정으로 가입·로그인하는 경우 : 구글이 제공하는 이메일 주소, 이름 — 회원 식별 및 로그인 (구글 계정 비밀번호는 받지 않습니다)<br/>⑥ 카카오 계정으로 가입·로그인하는 경우 : 카카오가 제공하는 이메일 주소 — 회원 식별 및 로그인 (카카오 계정 비밀번호는 받지 않습니다)<br/>⑦ 정책자금·지원금 일정 안내 수신 동의(선택) : 동의한 회원의 휴대폰 번호로 문자·카카오톡·앱 알림을 보냅니다. 동의하지 않아도 서비스 이용에 제한이 없으며, 내 정보에서 언제든 철회할 수 있습니다.</p>
       <br/>
       <p><strong>5. 개인정보의 보유 및 이용기간</strong></p>
       <p>정보주체 및 회원으로써 회사에 제공하는 서비스를 이용하는 동안 회사는 회원 및 정보주체들의 개인정보를 1년간 보존합니다. 본 동의는 언제든지 철회할 수 있으며, 개인정보의 이용과 관련하여 고객님께 불편을 드린 경우 언제라도 연락 주시면 신속하게 조치하겠습니다.</p>
@@ -2059,6 +2066,7 @@ function showPage(name) {
   }
   if (name === "myinfo") {
     htPushRefresh();
+    htMarketingLoad();
     document.getElementById("myinfo-pw").value = "";
     document.getElementById("myinfo-error").style.display = "none";
     document.getElementById("myinfo-verify-card").classList.remove("hidden");
@@ -2204,7 +2212,7 @@ async function doRegister() {
     const d = await api("POST", "/auth/register", {
       email, password: pw,
       company_name: company, rep_name: name, nickname, phone, business_number: biz,
-      terms_agreed: true
+      terms_agreed: true, marketing_agreed: document.getElementById("reg-mkt").checked
     });
     token = d.token; userEmail = d.email; userCredits = d.credits; userHasSub = !!d.subscribed; userTier = d.tier || "";
     htSetHasPw(true);
@@ -2304,7 +2312,7 @@ function htProfileAsk(d) {
     const f = (id, label, ph, v, type) => `<div class="field" style="margin-bottom:10px;"><label style="font-size:12.5px;">${label}</label><input id="${id}" type="${type || "text"}" placeholder="${ph}" value="${escapeHtml(v || "")}" /></div>`;
     bg.innerHTML = `<div style="background:#fff;border-radius:16px;padding:22px 20px;max-width:380px;width:100%;color:#1a1a18;max-height:90vh;overflow:auto;">
       <div style="font-size:16px;font-weight:700;margin-bottom:6px;">가입 정보 입력</div>
-      <div style="font-size:13px;color:#6b7a8d;margin-bottom:14px;line-height:1.6;">분석 리포트와 결제에 쓰이는 정보예요. 처음 한 번만 입력하면 돼요.<br>지원금과 정책자금 일정이 등록된 휴대폰 번호로 발송됩니다.</div>
+      <div style="font-size:13px;color:#6b7a8d;margin-bottom:14px;line-height:1.6;">분석 리포트와 결제에 쓰이는 정보예요. 처음 한 번만 입력하면 돼요.<br>일정 안내 수신에 동의하면 지원금과 정책자금 일정이 등록된 휴대폰 번호로 발송됩니다.</div>
       ${f("pf-company", "회사명", "예: (주)피나", d.company_name)}${f("pf-rep", "대표자명", "예: 홍길동", d.rep_name)}
       ${f("pf-phone", "휴대폰", "예: 010-1234-5678", d.phone, "tel")}${f("pf-biz", "사업자등록번호", "예: 123-45-67890", d.business_number)}
       <div id="pf-err" class="error-msg"></div>
@@ -2350,7 +2358,7 @@ async function htGoogleCallback(resp) {
       isNew = true;
       const ok = await htGoogleTerms(d.email);
       if (!ok) return;
-      d = await api("POST", "/auth/google", { credential: resp.credential, terms_agreed: true });
+      d = await api("POST", "/auth/google", { credential: resp.credential, terms_agreed: true, marketing_agreed: !!ok.marketing });
     }
     try { localStorage.setItem("fa_last_email", d.email); } catch (e) {}
     d._isNew = isNew;
@@ -2366,6 +2374,8 @@ function htGoogleTerms(email, title) {
       <div style="font-size:13px;color:#6b7a8d;margin-bottom:14px;line-height:1.6;">${escapeHtml(email)} 계정으로 피나에 가입해요.</div>
       <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5;"><input type="checkbox" id="g-terms" style="margin-top:3px;" />
         <span>이용약관 및 개인정보처리방침에 동의합니다. (필수)<br><a href="#" id="g-see-terms" style="color:#185FA5;font-size:12px;">약관 보기</a></span></label>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5;margin-top:8px;"><input type="checkbox" id="g-mkt" style="margin-top:3px;" />
+        <span>정책자금·지원금 일정 안내를 문자·카카오톡·앱 알림으로 받습니다. (선택)</span></label>
       <div style="display:flex;gap:8px;margin-top:16px;">
         <button type="button" class="btn" style="flex:1;" id="g-cancel">취소</button>
         <button type="button" class="btn btn-primary" style="flex:1;" id="g-ok">동의하고 가입</button></div></div>`;
@@ -2373,7 +2383,7 @@ function htGoogleTerms(email, title) {
     const done = v => { bg.remove(); res(v); };
     bg.querySelector("#g-see-terms").onclick = e => { e.preventDefault(); window.open(location.pathname + "#terms", "_blank"); };
     bg.querySelector("#g-cancel").onclick = () => done(false);
-    bg.querySelector("#g-ok").onclick = () => { if (!bg.querySelector("#g-terms").checked) return alertError("이용약관 및 개인정보처리방침에 동의해 주세요."); done(true); };
+    bg.querySelector("#g-ok").onclick = () => { if (!bg.querySelector("#g-terms").checked) return alertError("이용약관 및 개인정보처리방침에 동의해 주세요."); done({ marketing: bg.querySelector("#g-mkt").checked }); };
   });
 }
 // ── 카카오 로그인 — 카카오 인가 화면 → 이 페이지로 돌아오면(?code=) 서버가 확인 ──
@@ -2410,7 +2420,7 @@ async function htKakaoReturn() {
       const ok = await htGoogleTerms(d.email, "카카오 계정으로 가입");
       if (!ok) return;
       isNew = true;
-      d = await api("POST", "/auth/kakao", { ticket: d.ticket, terms_agreed: true });
+      d = await api("POST", "/auth/kakao", { ticket: d.ticket, terms_agreed: true, marketing_agreed: !!ok.marketing });
     }
     try { localStorage.setItem("fa_last_email", d.email); } catch (e) {}
     d._isNew = isNew;
@@ -5949,6 +5959,21 @@ async function htPushRefresh() {
       <span><b>${escapeHtml(a.company_name || "업체")}</b> · ${escapeHtml(a.org)}<br><span style="color:var(--text3);">${a.due_on.replace(/-/g, ".")}부터 신청 가능 — 그날 알려드려요</span></span>
       <button class="btn" style="padding:5px 9px;font-size:12px;" onclick="htPushDelAlert(${a.id})">삭제</button></div>`).join("");
   } catch (e) {}
+}
+// 정책자금·지원금 일정 안내 수신 동의 (선택) — 내 정보에서 켜고 끔
+async function htMarketingLoad() {
+  const el = document.getElementById("mkt-toggle");
+  if (!el || !token) return;
+  try { const d = await api("GET", "/me"); el.checked = !!d.marketing_agreed; } catch (e) {}
+}
+async function htMarketingSet(el) {
+  el.disabled = true;
+  try {
+    const r = await api("POST", "/auth/marketing", { agreed: el.checked });
+    document.getElementById("mkt-at").textContent = r.at ? `(${r.at.replace(/-/g, ".")} 동의)` : "";
+    toast(el.checked ? "일정 안내 수신에 동의했어요." : "일정 안내 수신 동의를 철회했어요.");
+  } catch (e) { el.checked = !el.checked; alertError(e.message); }
+  finally { el.disabled = false; }
 }
 async function htPushDelAlert(id) {
   try { await api("DELETE", "/push/alerts/" + id); htPushRefresh(); } catch (e) { alertError(e.message); }

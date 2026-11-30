@@ -39,6 +39,7 @@ def run_auto_migration():
         "phone": "VARCHAR DEFAULT ''",
         "business_number": "VARCHAR DEFAULT ''",
         "terms_agreed_at": "TIMESTAMP",
+        "marketing_agreed_at": "TIMESTAMP",
         "nickname": "VARCHAR DEFAULT ''",
     })
     add_missing_columns("subscriptions", {"cycle": "VARCHAR DEFAULT 'month'"})
@@ -184,6 +185,7 @@ class UserCreate(BaseModel):
     phone: str = ""
     business_number: str = ""
     terms_agreed: bool = False
+    marketing_agreed: bool = False      # 정책자금·지원금 일정 안내 수신 동의 (선택)
 
 class UserLogin(BaseModel):
     email: str
@@ -364,7 +366,8 @@ def register(body: UserCreate, db: Session = Depends(get_db)):
     user = models.User(
         email=body.email, password_hash=pw_hash, token=token, credits=0,
         company_name=body.company_name, rep_name=body.rep_name, nickname=body.nickname.strip(), phone=body.phone,
-        business_number=body.business_number, terms_agreed_at=datetime.utcnow()
+        business_number=body.business_number, terms_agreed_at=datetime.utcnow(),
+        marketing_agreed_at=datetime.utcnow() if body.marketing_agreed else None
     )
     db.add(user)
     db.commit()
@@ -417,6 +420,7 @@ GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID") or "11882497940-ivkjqb6ledqq5us
 class GoogleLoginBody(BaseModel):
     credential: str
     terms_agreed: bool = False
+    marketing_agreed: bool = False
 
 
 def _login_payload(db, user):
@@ -429,9 +433,22 @@ def _login_payload(db, user):
         "basic_biz": _basic_biz_of(db, user),
         "has_password": _has_password(user),
         "phone": user.phone or "",
+        "marketing_agreed": bool(getattr(user, "marketing_agreed_at", None)),
         # 구글·카카오 가입은 가입 정보(회사명·대표자명·휴대폰·사업자번호)가 비어 있음 → 로그인 직후 입력 창
         "need_profile": (not _has_password(user)) and not all(str(getattr(user, k) or "").strip() for k in ("company_name", "rep_name", "phone", "business_number")),
     }
+
+
+class MarketingBody(BaseModel):
+    agreed: bool
+
+
+@app.post("/auth/marketing")
+def set_marketing(body: MarketingBody, user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """정책자금·지원금 일정 안내 수신 동의/철회 (내 정보)"""
+    user.marketing_agreed_at = datetime.utcnow() if body.agreed else None
+    db.commit()
+    return {"marketing_agreed": body.agreed, "at": (user.marketing_agreed_at + timedelta(hours=9)).strftime("%Y-%m-%d") if user.marketing_agreed_at else None}
 
 
 class ProfileBody(BaseModel):
@@ -478,7 +495,7 @@ def auth_google(body: GoogleLoginBody, db: Session = Depends(get_db)):
         user = models.User(
             email=email, password_hash=NO_PW_PREFIX + uuid.uuid4().hex,   # 비밀번호 없음 — 원하면 내 정보에서 설정
             token=str(uuid.uuid4()), credits=0, nickname=(info.get("given_name") or info.get("name") or email.split("@")[0])[:20],
-            terms_agreed_at=datetime.utcnow())
+            terms_agreed_at=datetime.utcnow(), marketing_agreed_at=datetime.utcnow() if body.marketing_agreed else None)
         db.add(user)
         db.commit()
         db.refresh(user)
@@ -504,6 +521,7 @@ class KakaoLoginBody(BaseModel):
     redirect_uri: str = ""
     ticket: str = ""
     terms_agreed: bool = False
+    marketing_agreed: bool = False
 
 
 def _kakao_phone(v):
@@ -514,7 +532,7 @@ def _kakao_phone(v):
     return f"{d[:3]}-{d[3:-4]}-{d[-4:]}" if len(d) in (10, 11) and d.startswith("01") else ""
 
 
-def _kakao_user_or_new(db, email, nickname, terms_agreed, name="", phone=""):
+def _kakao_user_or_new(db, email, nickname, terms_agreed, name="", phone="", marketing=False):
     user = db.query(models.User).filter(_email_eq(email)).first()
     if user:
         changed = False                               # 비어 있는 대표자명·휴대폰만 카카오 값으로 채움
@@ -529,7 +547,7 @@ def _kakao_user_or_new(db, email, nickname, terms_agreed, name="", phone=""):
         return None
     user = models.User(email=email, password_hash="!kakao:" + uuid.uuid4().hex, token=str(uuid.uuid4()), credits=0,
                        nickname=(nickname or email.split("@")[0])[:20], terms_agreed_at=datetime.utcnow(),
-                       rep_name=(name or "")[:50], phone=phone or "")
+                       rep_name=(name or "")[:50], phone=phone or "", marketing_agreed_at=datetime.utcnow() if marketing else None)
     db.add(user)
     db.commit()
     db.refresh(user)
@@ -549,7 +567,7 @@ def auth_kakao(body: KakaoLoginBody, db: Session = Depends(get_db)):
         t = _kakao_tickets.pop(body.ticket, None)
         if not t:
             raise HTTPException(status_code=400, detail="가입 시간이 지났어요. 카카오로 다시 시작해 주세요.")
-        user = _kakao_user_or_new(db, t["email"], t["nick"], body.terms_agreed, t.get("name", ""), t.get("phone", ""))
+        user = _kakao_user_or_new(db, t["email"], t["nick"], body.terms_agreed, t.get("name", ""), t.get("phone", ""), body.marketing_agreed)
         if not user:
             raise HTTPException(status_code=400, detail="약관에 동의해야 가입할 수 있어요.")
         return _login_payload(db, user)
@@ -591,7 +609,7 @@ def auth_kakao(body: KakaoLoginBody, db: Session = Depends(get_db)):
 def me(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     tier = user_plan_tier(db, user)
     _maybe_run_alerts()
-    return {"email": user.email, "credits": user.credits, "subscribed": bool(tier), "tier": tier, "basic_biz": _basic_biz_of(db, user), "has_password": _has_password(user)}
+    return {"email": user.email, "credits": user.credits, "subscribed": bool(tier), "tier": tier, "basic_biz": _basic_biz_of(db, user), "has_password": _has_password(user), "marketing_agreed": bool(user.marketing_agreed_at)}
 
 # 비밀번호 재확인 후 상세 정보 조회
 class PasswordVerify(BaseModel):
