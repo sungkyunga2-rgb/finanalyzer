@@ -7001,10 +7001,46 @@ def push_test(user: models.User = Depends(get_current_user), db: Session = Depen
     subs = db.query(models.PushSubscription).filter(models.PushSubscription.user_id == user.id).all()
     if not subs:
         raise HTTPException(status_code=400, detail="이 계정에 알림을 켠 기기가 없어요. 먼저 알림을 켜 주세요.")
-    ok = sum(1 for sb in subs if _push_send(db, sb, "피나 알림 테스트", "알림이 잘 도착했어요. 재신청 가능 시점이 되면 이렇게 알려드릴게요.", "./"))
+    ok = sum(1 for sb in subs if _push_send(db, sb, "피나 알림 테스트", "알림이 잘 도착했어요. 정책자금 일정과 재신청 가능 시점을 이렇게 알려드릴게요.", "./"))
     if not ok:
         raise HTTPException(status_code=502, detail="알림을 보내지 못했어요. 브라우저 알림 권한을 확인한 뒤 다시 켜 주세요.")
     return {"sent": ok}
+
+
+class BroadcastBody(BaseModel):
+    title: str
+    body: str
+    url: str = "./"
+    test_email: str = ""        # 비우면 알림을 켠 회원 전체, 넣으면 그 회원에게만 (테스트)
+
+
+@app.get("/admin/push/stats")
+def admin_push_stats(_: bool = Depends(check_admin), db: Session = Depends(get_db)):
+    """알림을 켠 회원 수·기기 수"""
+    devices = db.query(models.PushSubscription).count()
+    users = db.query(models.PushSubscription.user_id).distinct().count()
+    return {"users": users, "devices": devices}
+
+
+@app.post("/admin/push/broadcast")
+def admin_push_broadcast(b: BroadcastBody, _: bool = Depends(check_admin), db: Session = Depends(get_db)):
+    """소진공·지원금 일정 등 공지 알림 — 알림을 켠 회원 전체(또는 테스트 회원 1명)에게 웹푸시"""
+    title, body = b.title.strip()[:60], b.body.strip()[:200]
+    if not title or not body:
+        raise HTTPException(status_code=400, detail="제목과 내용을 입력해 주세요.")
+    q = db.query(models.PushSubscription)
+    if b.test_email.strip():
+        u = db.query(models.User).filter(models.User.email == b.test_email.strip().lower()).first()
+        if not u:
+            raise HTTPException(status_code=404, detail="그 이메일의 회원이 없어요.")
+        q = q.filter(models.PushSubscription.user_id == u.id)
+    subs = q.all()
+    if not subs:
+        raise HTTPException(status_code=400, detail="알림을 켠 기기가 없어요." if not b.test_email.strip() else "그 회원은 알림을 켠 기기가 없어요. 피나 '내 정보'에서 알림을 먼저 켜 주세요.")
+    url = b.url.strip() or "./"
+    ok = sum(1 for sb in subs if _push_send(db, sb, title, body, url))
+    print(f"[push] 공지 발송 {'(테스트) ' if b.test_email.strip() else ''}{ok}/{len(subs)} — {title}")
+    return {"sent": ok, "total": len(subs)}
 
 
 class FundWatchBody(BaseModel):

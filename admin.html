@@ -159,6 +159,7 @@
     <button class="btn-ghost btn-full" onclick="toggleTeamList()" id="teamToggleBtn" style="margin-top:8px;">👥 구독/팀 현황 보기</button>
     <button class="btn-ghost btn-full" onclick="toggleHistList()" id="histToggleBtn" style="margin-top:8px;">📊 회원 분석이력 보기</button>
     <button class="btn-ghost btn-full" onclick="toggleStats()" id="statsToggleBtn" style="margin-top:8px;">📈 방문 통계 보기</button>
+    <button class="btn-ghost btn-full" onclick="togglePush()" id="pushToggleBtn" style="margin-top:8px;">🔔 일정 알림 보내기</button>
   </div>
 
   <!-- 전체 회원 목록 -->
@@ -182,6 +183,24 @@
 
   <!-- 방문 통계 -->
   <div class="card hidden" id="statsCard"></div>
+
+  <!-- 일정 알림 (웹푸시) -->
+  <div class="card hidden" id="pushCard">
+    <div style="font-weight:700;font-size:15px;margin-bottom:4px;">🔔 일정 알림 보내기</div>
+    <div style="font-size:12px;color:#6b7a8d;margin-bottom:12px;" id="push-stats">알림을 켠 회원을 확인하는 중...</div>
+    <label style="display:block;font-size:12px;color:#6b7a8d;margin-bottom:4px;">제목 (60자)</label>
+    <input type="text" id="push-title" maxlength="60" placeholder="소진공 정책자금 12월 접수 시작" style="width:100%;margin-bottom:10px;" />
+    <label style="display:block;font-size:12px;color:#6b7a8d;margin-bottom:4px;">내용 (200자)</label>
+    <textarea id="push-body" maxlength="200" rows="3" placeholder="12월 2일(화) 09시부터 소진공 직접대출 접수가 시작돼요. 피나에서 신청 가능 자금을 확인해 보세요." style="width:100%;margin-bottom:10px;"></textarea>
+    <label style="display:block;font-size:12px;color:#6b7a8d;margin-bottom:4px;">누르면 열 주소 (비우면 피나 첫 화면)</label>
+    <input type="text" id="push-url" placeholder="https://ols.sbiz.or.kr" style="width:100%;margin-bottom:12px;" />
+    <label style="display:block;font-size:12px;color:#6b7a8d;margin-bottom:4px;">테스트 받을 회원 이메일</label>
+    <div style="display:flex;gap:8px;">
+      <input type="email" id="push-test-email" placeholder="내 피나 계정 이메일" style="flex:1;" />
+      <button class="btn-ghost" onclick="sendPush(true)">나에게 테스트</button>
+    </div>
+    <button class="btn btn-full" onclick="sendPush(false)" style="margin-top:12px;">알림 켠 회원 전체에게 보내기</button>
+  </div>
 
   <div class="card hidden" id="resultCard"></div>
 </div>
@@ -235,7 +254,7 @@ async function doLogin() {
 
 // 목록 카드는 한 번에 하나만 보이도록
 function hideOtherCards(keep) {
-  ["resultCard", "userListCard", "refundListCard", "communityListCard", "promoCard", "histCard", "teamCard", "statsCard"]
+  ["resultCard", "userListCard", "refundListCard", "communityListCard", "promoCard", "histCard", "teamCard", "statsCard", "pushCard"]
     .filter(id => id !== keep)
     .forEach(id => { const el = document.getElementById(id); if (el) el.classList.add("hidden"); });
   const labels = {
@@ -773,6 +792,30 @@ async function showPromoUses(id, code) {
 // 방문 통계
 // ══════════════════════════════════════════════════════════
 let statsDays = 30;
+
+async function togglePush() {
+  const card = document.getElementById("pushCard");
+  if (!card.classList.contains("hidden")) { card.classList.add("hidden"); return; }
+  hideOtherCards("pushCard");
+  card.classList.remove("hidden");
+  try { localStorage.getItem("fa_push_test_email") && (document.getElementById("push-test-email").value = localStorage.getItem("fa_push_test_email")); } catch (e) {}
+  try {
+    const s = await api("GET", "/admin/push/stats");
+    document.getElementById("push-stats").textContent = `알림을 켠 회원 ${s.users}명 · 기기 ${s.devices}대`;
+  } catch (e) { document.getElementById("push-stats").textContent = "알림 현황을 불러오지 못했어요: " + e.message; }
+}
+async function sendPush(test) {
+  const title = document.getElementById("push-title").value.trim(), body = document.getElementById("push-body").value.trim();
+  const url = document.getElementById("push-url").value.trim(), email = document.getElementById("push-test-email").value.trim();
+  if (!title || !body) return toast("제목과 내용을 입력해 주세요.");
+  if (test && !email) return toast("테스트 받을 이메일을 입력해 주세요.");
+  if (!test && !confirm(`알림을 켠 회원 전체에게 보낼까요?\n\n${title}\n${body}`)) return;
+  try {
+    try { if (email) localStorage.setItem("fa_push_test_email", email); } catch (e) {}
+    const r = await api("POST", "/admin/push/broadcast", { title, body, url, test_email: test ? email : "" });
+    toast(`${test ? "테스트 " : ""}발송 완료: ${r.sent}/${r.total}대`);
+  } catch (e) { toast("발송 실패: " + e.message); }
+}
 
 async function toggleStats() {
   const card = document.getElementById("statsCard");

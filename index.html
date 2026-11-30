@@ -1487,7 +1487,7 @@
     <div class="card" id="myinfo-push-card">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
         <div>
-          <div style="font-size:14px;font-weight:600;">🔔 재신청 가능 알림</div>
+          <div style="font-size:14px;font-weight:600;">🔔 정책자금 일정 · 재신청 알림</div>
           <div style="font-size:12px;color:var(--text2);margin-top:2px;" id="push-state-text">이 기기에서 알림을 받을 수 있는지 확인하는 중...</div>
         </div>
         <button class="btn btn-primary" id="push-toggle-btn" onclick="htPushToggle()" style="white-space:nowrap;">알림 켜기</button>
@@ -5721,7 +5721,7 @@ async function htPushRefresh() {
   let on = false;
   try { on = !!(await htPushCurrent()) && Notification.permission === "granted"; } catch (e) {}
   if (!htPushSupported()) txt.textContent = htIsIos() && !htIsStandalone() ? "아이폰은 홈 화면에 추가한 피나에서 알림을 켤 수 있어요." : "이 브라우저는 알림을 지원하지 않아요.";
-  else txt.textContent = on ? "이 기기에서 알림을 받고 있어요." : "자금을 다시 신청할 수 있게 되면 알려드려요.";
+  else txt.textContent = on ? "이 기기에서 알림을 받고 있어요." : "정책자금 접수 일정과 재신청 가능 시점을 알려드려요.";
   btn.textContent = on ? "알림 끄기" : "알림 켜기";
   btn.className = on ? "btn" : "btn btn-primary";
   test.classList.toggle("hidden", !on);

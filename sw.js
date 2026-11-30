@@ -53,6 +53,7 @@ self.addEventListener("notificationclick", (e) => {
   const url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      if (!url.startsWith(self.registration.scope)) return self.clients.openWindow(url);   // 외부 주소(공고 등)는 새 창
       for (const c of list) {
         if (c.url.startsWith(self.registration.scope) && "focus" in c) { c.navigate(url).catch(() => {}); return c.focus(); }
       }
