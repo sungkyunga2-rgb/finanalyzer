@@ -2092,8 +2092,6 @@ def _ht_estimate_limit_core(inp, today=None):
         base["est_borrow"] = eb                     # 화면 안내용 — 이자비용으로 추정한 기대출
     if jd_recent:
         base["jaedan_recent"] = jd_recent           # 12(서울) 또는 6 — 화면 안내용
-    if jj_again == "used":
-        base["jungjin_used"] = True                 # 화면 안내용 — 중진공 추가 지원 어려움
     if jj and jj_low and not jj_youth_only and not jj_again:
         base["jungjin_sales"] = "low"               # 화면 안내용 — 중진공 주요 지원 규모보다 매출이 작음 (기준 숫자는 표시하지 않음)
     if kodit_drop is not None and kodit_drop <= -25:
