@@ -581,15 +581,7 @@ def withdraw(
     ).first()
     if live_sub:
         raise HTTPException(status_code=400, detail="구독 중에는 탈퇴할 수 없습니다. '구독' 메뉴에서 먼저 해지한 뒤 탈퇴해주세요.")
-    db.query(models.Payment).filter(models.Payment.user_id == user.id).delete()
-    db.query(models.AnalysisLog).filter(models.AnalysisLog.user_id == user.id).delete()
-    db.query(models.AnalysisHistory).filter(models.AnalysisHistory.user_id == user.id).delete()
-    db.query(models.PromoUse).filter(models.PromoUse.user_id == user.id).delete()
-    cleanup_user_subscription(db, user)   # 예약 결제 취소 + 빌링키 삭제
-    cleanup_user_team(db, user)   # 팀 소속/초대 정리 (대표가 탈퇴하면 팀 해산)
-    cleanup_user_push(db, user)   # 알림 구독·알림 예약 삭제
-    db.delete(user)
-    db.commit()
+    delete_user_all(db, user)
     return {"message": "회원 탈퇴가 완료되었습니다."}
 
 # 환불 신청
@@ -4798,15 +4790,28 @@ def admin_delete_user(body: AdminDeleteUserBody, _: bool = Depends(check_admin),
     user = db.query(models.User).filter(_email_eq(body.email)).first()
     if not user:
         raise HTTPException(status_code=404, detail="해당 이메일의 회원을 찾을 수 없습니다.")
-    db.query(models.Payment).filter(models.Payment.user_id == user.id).delete()
-    db.query(models.AnalysisLog).filter(models.AnalysisLog.user_id == user.id).delete()
-    db.query(models.RefundRequest).filter(models.RefundRequest.user_id == user.id).delete()
+    delete_user_all(db, user)
+    return {"message": f"{body.email} 회원이 탈퇴 처리되었습니다."}
+
+
+def delete_user_all(db: Session, user):
+    """회원 삭제 — 회원을 가리키는 기록을 모두 지운 뒤 회원 삭제 (본인 탈퇴·관리자 탈퇴 공통)"""
+    uid = user.id
+    M = models
+    for model in (M.Payment, M.AnalysisLog, M.AnalysisHistory, M.RefundRequest, M.PromoUse, M.CertRelay, M.CodefJob):
+        db.query(model).filter(model.user_id == uid).delete(synchronize_session=False)
+    my_posts = [p.id for p in db.query(M.CommunityPost.id).filter(M.CommunityPost.user_id == uid).all()]
+    if my_posts:
+        db.query(M.CommunityComment).filter(M.CommunityComment.post_id.in_(my_posts)).delete(synchronize_session=False)
+    db.query(M.CommunityComment).filter(M.CommunityComment.user_id == uid).delete(synchronize_session=False)
+    db.query(M.CommunityPost).filter(M.CommunityPost.user_id == uid).delete(synchronize_session=False)
     cleanup_user_subscription(db, user)   # 예약 결제 취소 + 빌링키 삭제
     cleanup_user_team(db, user)   # 팀 소속/초대 정리 (대표면 팀 해산)
     cleanup_user_push(db, user)   # 알림 구독·알림 예약 삭제
+    db.query(M.Subscription).filter(M.Subscription.user_id == uid).delete(synchronize_session=False)   # 해지된 구독 기록
+    db.flush()
     db.delete(user)
     db.commit()
-    return {"message": f"{body.email} 회원이 탈퇴 처리되었습니다."}
 
 
 # ══════════════════════════════════════════════════════════════
