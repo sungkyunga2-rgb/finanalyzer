@@ -2547,6 +2547,14 @@ def _hy_closed_264(d):
     return out
 
 
+def _rrn_woman(rrn):
+    """주민번호 뒷자리 첫 숫자로 여성 여부 (2·4·6·8 여성, 1·3·5·7·9·0 남성). 모르면 None — 번호 자체는 저장·로그 안 함"""
+    d = _re2.sub(r"\D", "", str(rrn or ""))
+    if len(d) < 7:
+        return None
+    return d[6] in "2468"
+
+
 def _hy_find_rrn(v, depth=0):
     """응답에서 대표자 주민번호(13자리) 찾기 — 키 이름에 resno가 들어간 값만. 요청에만 쓰고 저장·로그 안 함"""
     if depth > 6:
@@ -2644,6 +2652,8 @@ async def _hy_collect_run(job_id, st, cookie, fill):
             r = _hy_find_rrn(_hy_data(j))
             if r:
                 st["_rrn"] = r
+                if "rep_woman" not in fill and _rrn_woman(r) is not None:
+                    fill["rep_woman"] = _rrn_woman(r)
             else:
                 print(f"[hyphen] 326 응답 구조(주민번호 못 찾음): {_hy_shape(_hy_data(j))}")
         else:
@@ -2932,6 +2942,8 @@ async def _hy_cert_start(body, user):
           "tries": 0, "cert": True, "banks": banks, "rep_name": fill.get("rep_name") or ""}
     st["_closed245"] = [r for r in (d.get("bmanBscInfrInqrDVOList") or []) if isinstance(r, dict) and "폐업" in str(r.get("txprStatNm") or "")][:5]
     st["_rrn"] = str(d.get("rprsResno") or "")
+    if _rrn_woman(st["_rrn"]) is not None:
+        fill["rep_woman"] = _rrn_woman(st["_rrn"])
     db = SessionLocal()
     try:
         db.query(models.CodefJob).filter(models.CodefJob.created_at < datetime.utcnow() - timedelta(hours=1)).delete()
@@ -3201,6 +3213,8 @@ async def _hy_complete(body, user):
         fill["location"] = st["pre_location"]
     st["_closed245"] = [r for r in (d.get("bmanBscInfrInqrDVOList") or []) if isinstance(r, dict) and "폐업" in str(r.get("txprStatNm") or "")][:5]
     st["_rrn"] = str(d.get("rprsResno") or "")           # 대표자 주민번호 — 국민연금·휴폐업 요청에만 (저장·응답·로그 안 함)
+    if _rrn_woman(st["_rrn"]) is not None:
+        fill["rep_woman"] = _rrn_woman(st["_rrn"])       # 여성 대표 여부만 (번호는 넘기지 않음)
     if len(fill.get("_business_list") or []) > 1:            # 사업장이 여럿 → 서류 받기 전에 고르게 (같은 로그인 세션 그대로 이어서)
         return _hy_await_pick(body.job, st, d, fill)
     _job_save(body.job, result={"got": ["사업자등록사항"] if fill else [], "failed": [], "doing": "부가세과세표준증명", "fill": fill})
@@ -3263,6 +3277,8 @@ async def hy_pick(body: HyPickBody, user: models.User = Depends(get_current_user
         if nf:
             if fill.get("location") and not nf.get("location"):
                 nf["location"] = fill["location"]
+            if "rep_woman" in fill:                   # 같은 대표자 — 여성 여부 유지
+                nf["rep_woman"] = fill["rep_woman"]
             fill = nf
         st["biz"] = want
     _job_save(body.job, result={"got": ["사업자등록사항"] if fill else [], "failed": [], "doing": "부가세과세표준증명", "fill": fill, "banks": bool(st.get("banks"))})
@@ -4061,9 +4077,10 @@ GENERAL_DOC_PROMPT = """위에 업체(사업자) 관련 서류가 첨부돼 있�
 - certs: 벤처·이노비즈·메인비즈·기업부설연구소·연구개발전담부서·ISO·HACCP·특허등록·특허출원·사회적기업·스마트공장 등 인증·확인·등록 사실을 쉼표로 (예: "벤처, 특허등록 2건")
 - smart_tech: 키오스크·테이블오더·서빙로봇 등 스마트기술 도입이 서류에 나오면 true
 - woman: 여성기업 확인서면 true
+- id_birth, id_sex: 대표자 신분증(주민등록증·운전면허증)처럼 대표자 본인의 주민등록번호가 보이는 서류일 때만 — id_birth는 주민등록번호 앞 6자리 "YYMMDD", id_sex는 뒷자리의 첫 숫자 한 글자(예: "2"). 뒷자리의 나머지 숫자·이름·주소는 절대 옮기지 마세요. 직원 명부의 주민번호는 해당 없음. 그 외 서류는 null
 
 JSON으로만 답하세요:
-{"biz_type":..,"company_name":..,"industry":..,"item":..,"industry2":..,"item2":..,"location":..,"founded":..,"years":..,"ytd":..,"kcb":..,"nice":..,"loans":..,"members":..,"member_periods":..,"employees":..,"export_amount":..,"certs":..,"smart_tech":..,"woman":..}"""
+{"biz_type":..,"company_name":..,"industry":..,"item":..,"industry2":..,"item2":..,"location":..,"founded":..,"years":..,"ytd":..,"kcb":..,"nice":..,"loans":..,"members":..,"member_periods":..,"employees":..,"export_amount":..,"certs":..,"smart_tech":..,"woman":..,"id_birth":..,"id_sex":..}"""
 
 
 _HT_MIN_WAGE = {2023: 9620, 2024: 9860, 2025: 10030, 2026: 10320}       # 시간당 최저임금 (단시간 60시간 미만 추정용)
@@ -4129,6 +4146,20 @@ async def extract_general(body: IncomeDocExtractRequest, user: models.User = Dep
         print(f"[gemini] 실패: {str(err)[:300]}")
         raise HTTPException(status_code=500, detail=_gemini_fail(err))
     data = data if isinstance(data, dict) else {}
+    # 신분증 — 뒷자리 첫 숫자로 여성 여부, 앞자리로 만 나이 (원문 값은 응답에 넣지 않음)
+    id_birth = _re2.sub(r"\D", "", str(data.pop("id_birth", "") or ""))
+    id_sex = _re2.sub(r"\D", "", str(data.pop("id_sex", "") or ""))[:1]
+    if id_sex:
+        data["woman_id"] = id_sex in "2468"         # 신분증 기준 여성 대표 여부
+        if len(id_birth) == 6:
+            cent = {"1": 1900, "2": 1900, "5": 1900, "6": 1900, "3": 2000, "4": 2000, "7": 2000, "8": 2000, "9": 1800, "0": 1800}[id_sex]
+            try:
+                b = datetime(cent + int(id_birth[:2]), int(id_birth[2:4]), int(id_birth[4:6]))
+                age = now.year - b.year - ((now.month, now.day) < (b.month, b.day))
+                if 18 <= age <= 100:
+                    data["age"] = age
+            except ValueError:
+                pass
     members = data.pop("members", None)
     periods = data.pop("member_periods", None)
     if isinstance(members, list) and members:

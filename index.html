@@ -3068,6 +3068,7 @@ function htFillFromIncall(d, generalName) {
   if (t(d.assets_note)) { cur.rep.assets_note = htCommaNums(t(d.assets_note)); filled++; }
   if (["married", "single"].includes(d.marital)) { cur.rep.marital = d.marital; filled++; }
   if (d.woman === true) { cur.rep.woman = true; filled++; }
+  else if (typeof d.woman_id === "boolean") { cur.rep.woman = d.woman_id; filled++; }      // 신분증 주민번호 뒷자리 첫 숫자 기준
   if (n(d.employees) !== null) set("employees", n(d.employees));
   set("naeil", t(d.naeil));
   if (["yes", "no"].includes(d.umbrella)) set("umbrella", d.umbrella);
@@ -5434,6 +5435,7 @@ function htAuthApply(res) {
   if (typeof f.emp_increase === "number") inc.emp_increase = f.emp_increase;
   if (typeof f.emp_avg === "number") inc.emp_avg = f.emp_avg;
   if (typeof f.rep_disabled === "boolean") inc.rep_disabled = f.rep_disabled;
+  if (typeof f.rep_woman === "boolean") inc.rep_woman = f.rep_woman;       // 대표자 주민번호 뒷자리 첫 숫자 기준 (번호는 받지 않음)
   if (f.retry && f.retry.restart === true) inc.restart = true;
   if (f.arrears_local && ["has", "none"].includes(f.arrears_local.status)) inc.arrears_local = f.arrears_local.status;   // 지방세 납세증명(정부24)      // 폐업사실증명 — 예전 사업장 폐업 후 다시 창업
   inc.restart_review = f.restart_review || null;                    // 재창업 요건 검토 (새로 인증하면 새 결과로)
@@ -5605,6 +5607,7 @@ function htOverwriteForm(inc) {
   if (typeof inc.emp_increase === "number") cur.emp_increase = inc.emp_increase;
   if (typeof inc.emp_avg === "number") cur.emp_avg = inc.emp_avg;
   if (typeof inc.rep_disabled === "boolean") { cur.rep = cur.rep || {}; cur.rep.disabled = inc.rep_disabled; }
+  if (inc.rep_woman === true || (inc.rep_woman === false && (inc.biz_type || cur.biz_type) !== "corp")) { cur.rep = cur.rep || {}; cur.rep.woman = inc.rep_woman; }   // 법인은 여성 대표가 아니어도 여성기업일 수 있어 끄지 않음
   if (inc.arrears_local) {                      // 지방세 체납 — 있으면 체납 있음으로, 없으면 표시용으로만
     cur.arrears = cur.arrears || {};
     cur.arrears.local = inc.arrears_local;
