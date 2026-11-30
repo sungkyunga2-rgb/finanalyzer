@@ -3176,14 +3176,23 @@ function htFillFromFinancial(d) {
     const digits = String(d.business_number).replace(/\D/g, "");
     setText("ht-biz", digits.length === 10 ? digits.slice(0, 3) + "-" + digits.slice(3, 5) + "-" + digits.slice(5) : d.business_number);
   }
-  setMoney("ht-y2-vat", num(d.revenue));
+  // 연도별 매출 — 서류의 사업연도 칸에 맞춰 넣음 (여러 연도가 한 파일에 있으면 모두)
+  const ry = (Array.isArray(d.revenue_by_year) ? d.revenue_by_year : []).filter(r => r && r.year && num(r.revenue) !== null);
+  if (!ry.length) setMoney("ht-y2-vat", num(d.revenue));
   const fin = { "ht-assets": sum(d.current_assets, d.noncurrent_assets), "ht-debt": sum(d.current_liabilities, d.noncurrent_liabilities),
                 "ht-capital": num(d.capital_stock), "ht-retained": num(d.retained_earnings), "ht-opincome": num(d.operating_income), "ht-interest": num(d.interest_expense), "ht-netincome": num(d.net_income),
                 "ht-short-borrow": num(d.short_borrowings), "ht-long-borrow": num(d.long_borrowings) };
   // 업체 정보: 지역·업태/종목(2개까지)·대표자 나이 — 인식된 값은 덮어씀
   const bizKeys = ["location", "industry", "item", "industry2", "item2"].filter(k => d[k]);
-  if (bizKeys.length || d.rep_age) {
+  if (bizKeys.length || d.rep_age || ry.length) {
     const cur = htReadForm();
+    if (ry.length) {
+      const by = {}; (cur.years || []).forEach(y => { if (y.year) by[y.year] = y; });
+      ry.forEach(r => { by[r.year] = Object.assign(by[r.year] || { purchase: null, income: null }, { year: Number(r.year), vat: num(r.revenue) }); });
+      const maxY = Math.max(...ry.map(r => Number(r.year)));
+      cur.years = Object.values(by).filter(y => y.year <= Math.max(maxY, ...(cur.years || []).filter(x => x.vat !== null && x.vat !== undefined).map(x => x.year)))
+        .sort((a, b) => a.year - b.year).slice(-3);
+    }
     bizKeys.forEach(k => { cur[k] = String(d[k]).trim(); });
     if (d.industry || d.item) { cur.industry2 = d.industry2 || ""; cur.item2 = d.item2 || ""; }
     if (d.rep_age) { cur.rep = cur.rep || {}; cur.rep.age = Number(d.rep_age); }

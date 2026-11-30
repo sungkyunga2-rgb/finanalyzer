@@ -893,6 +893,29 @@ def _fin_biz_info(data, today=None):
     return data
 
 
+def _fin_years(data):
+    """여러 연도 재무제표 — 연도별 매출 정리 (연도 중복·이상값 제거, 오래된 순)"""
+    now_y = (datetime.utcnow() + timedelta(hours=9)).year
+    def yr(v):
+        try:
+            y = int(float(str(v).strip()[:4]))
+            return y if 2000 <= y <= now_y else None
+        except (TypeError, ValueError):
+            return None
+    data["fiscal_year"] = yr(data.get("fiscal_year"))
+    by = {}
+    for r in (data.get("revenue_by_year") or []) if isinstance(data.get("revenue_by_year"), list) else []:
+        if isinstance(r, dict):
+            y, v = yr(r.get("year")), _doc_num(r.get("revenue"))
+            if y and v is not None and v >= 0:
+                by[y] = v
+    fy, rev = data["fiscal_year"], _doc_num(data.get("revenue"))
+    if fy and rev is not None:
+        by[fy] = rev                                    # 상세 추출한 최근 연도 매출이 우선
+    data["revenue_by_year"] = [{"year": y, "revenue": by[y]} for y in sorted(by)][-3:] or None
+    return data
+
+
 async def _analyze_financial(body, user, db, consume: bool):
     from fastapi.concurrency import run_in_threadpool
     subscribed = await run_in_threadpool(user_has_subscription_access, db, user)
@@ -900,6 +923,12 @@ async def _analyze_financial(body, user, db, consume: bool):
         await run_in_threadpool(_check_plan_quota, db, user)
 
     prompt = """이 문서는 한국 기업/개인사업자의 재무제표입니다(이미지 또는 PDF, 1장 이상 첨부될 수 있음). 여러 장이 첨부된 경우 표지·재무상태표·손익계산서 등 서로 다른 페이지일 수 있으니, 페이지 번호(예: "1/5", "2/5")를 참고해 순서대로 모든 이미지를 함께 분석한 뒤 아래 항목들을 추출하세요. 절대로 짐작하지 말고, 각 숫자가 어느 페이지의 어느 항목(계정과목/코드)에서 나온 것인지 반드시 확인하고 추출하세요.
+
+━━━ 여러 사업연도가 한 파일에 들어 있는 경우 (예: 2023·2024·2025년 표준재무제표증명이 이어 붙어 있음) ━━━
+각 표지·표의 "사업연도"(예: 2023.01.01 ~ 2023.12.31) 또는 "20XX년 12월 31일 현재"로 페이지마다 어느 연도인지 먼저 구분하세요.
+- 위 추출 항목(revenue, 자산·부채·자본, 손익, 차입금 등)은 모두 **가장 최근 사업연도 한 해의 페이지에서만** 가져오세요. 다른 연도의 숫자를 절대 섞지 마세요. 자체 검증도 그 연도의 숫자끼리만 합니다.
+- fiscal_year: 위 값을 가져온 사업연도(숫자, 예: 2025). 연도가 하나뿐이어도 적으세요.
+- revenue_by_year: 파일에 들어 있는 모든 사업연도의 손익계산서 매출액 [{"year":2023,"revenue":숫자}, ...] (연도 하나면 그 하나만)
 
 ━━━ 인식 절차 (반드시 2단계로 진행) ━━━
 1단계: 표/양식의 각 행에서 "계정과목명(라벨 문구)"과 "금액"을 짝지어 먼저 읽으세요. 이때 라벨 문구는 한 글자씩 정확히 확인하세요 (예: "매출액"과 "매출총이익", "자본금"과 "자본총계", "영업이익"과 "영업외수익"처럼 이름이 비슷한 항목을 혼동하지 않도록 주의).
@@ -953,6 +982,7 @@ operating_income(영업이익), interest_expense(이자비용), net_income(당�
 {"company_name":문자열또는null,"rep_name":문자열또는null,"business_number":문자열또는null,"address":문자열또는null,"business_type":문자열또는null,"business_item":문자열또는null,"birth_date":문자열또는null,"revenue":숫자또는null,"current_assets":숫자또는null,"noncurrent_assets":숫자또는null,"current_liabilities":숫자또는null,
 "noncurrent_liabilities":숫자또는null,"capital_stock":숫자또는null,"retained_earnings":숫자또는null,"total_equity":숫자또는null,
 "operating_income":숫자또는null,"interest_expense":숫자또는null,"net_income":숫자또는null,"short_borrowings":숫자또는null,"long_borrowings":숫자또는null,
+"fiscal_year":숫자또는null,"revenue_by_year":[{"year":숫자,"revenue":숫자}] 또는 null,
 "comment":"인식 관련 메모 1~2문장. 자체 검증에서 불일치가 있었다면 반드시 언급"}"""
 
     # 다중 이미지(최대 10장) 지원. images가 있으면 우선 사용, 없으면 단일 image_base64로 하위호환 처리
@@ -1091,6 +1121,7 @@ operating_income(영업이익), interest_expense(이자비용), net_income(당�
 
     if isinstance(data, dict):
         _fin_biz_info(data)
+        _fin_years(data)
     # 구독 → 전체 공개 / 예전 충전분이 있으면 1건 차감 후 전체 공개 / 둘 다 없으면 무료(일부 공개)
     if not consume:
         return {"data": data}
