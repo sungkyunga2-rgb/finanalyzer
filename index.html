@@ -704,6 +704,7 @@
         <span class="credit-badge hidden" id="landing-credits">잔여횟수 0건</span>
         <button class="btn hidden" id="landing-dashboard-btn" onclick="showPage('dashboard')">분석하기</button>
         <button class="btn hidden" id="landing-history-btn" onclick="goHistory()">분석이력</button>
+        <button class="btn hidden" id="landing-grants-btn" onclick="goGrants()">지원공고</button>
         <a class="btn landing-comm-btn" href="#" onclick="goCommunity()">커뮤니티</a>
         <button class="btn hidden" id="landing-myinfo-btn" onclick="showPage('myinfo')">내 정보</button>
         <button class="btn hidden" id="landing-charge-btn" onclick="showPage('charge')">구독</button>
@@ -750,6 +751,17 @@
       <h3>Pro는 분석 무제한</h3>
       <p>Pro 구독이면 업체가 몇 곳이든 횟수 제한 없이 분석할 수 있습니다.</p>
     </div>
+  </div>
+  <div id="gr-preview" class="hidden" style="max-width:1080px;margin:0 auto 28px;padding:0 20px;box-sizing:border-box;">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+      <div>
+        <div style="font-size:13px;font-weight:600;color:var(--accent);margin-bottom:4px;">지원사업 공고</div>
+        <h3 style="font-size:19px;font-weight:700;margin:0;">마감 임박 정책자금 공고</h3>
+      </div>
+      <a class="btn" href="#" onclick="event.preventDefault();htGrPreviewMore()" id="gr-preview-more">전체 공고 보기</a>
+    </div>
+    <div id="gr-preview-list"></div>
+    <div style="font-size:12.5px;color:var(--text3);margin-top:8px;">기업마당 공고 기준 · 전체 공고와 분야·지역 검색은 Basic·Pro 구독 회원이 볼 수 있어요.</div>
   </div>
   <div class="community-promo" style="max-width:1080px;margin:0 auto 60px;padding:32px 28px;background:var(--accent-bg);border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;">
     <div>
@@ -2010,6 +2022,7 @@ function updateLandingHeader() {
   document.getElementById("landing-register-btn").classList.toggle("hidden", loggedIn);
   document.getElementById("landing-dashboard-btn").classList.toggle("hidden", !loggedIn);
   document.getElementById("landing-history-btn").classList.toggle("hidden", !loggedIn);
+  document.getElementById("landing-grants-btn").classList.toggle("hidden", !loggedIn);
   document.getElementById("landing-myinfo-btn").classList.toggle("hidden", !loggedIn);
   document.getElementById("landing-charge-btn").classList.toggle("hidden", !loggedIn);
   document.getElementById("landing-logout-btn").classList.toggle("hidden", !loggedIn);
@@ -2464,6 +2477,7 @@ async function htKakaoReturn() {
   } catch (e) { alertError(e.message); }
 }
 window.addEventListener("load", () => {
+  htGrPreview();
   htKakaoInit();
   htKakaoReturn();
   setTimeout(htGoogleInit, 200);
@@ -6965,6 +6979,24 @@ function htGrRender(reset) {
   document.getElementById("gr-more").classList.toggle("hidden", list.length <= htGr.shown);
 }
 function htGrMore() { htGr.shown += 30; htGrRender(false); }
+// 첫 화면 맛보기 — 로그인 없이 마감 임박 금융 공고 5건
+async function htGrPreview() {
+  try {
+    const d = await api("GET", "/announcements/preview");
+    if (!d.items || !d.items.length) return;
+    const esc = v => escapeHtml(v || "");
+    document.getElementById("gr-preview-list").innerHTML = d.items.map(it => {
+      const n = Math.round((new Date(it.end) - new Date(d.today)) / 86400000);
+      return `<a href="${esc(it.url)}" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:6px;background:#fff;border:1px solid var(--border);border-radius:12px;text-decoration:none;color:inherit;">
+        <span style="flex:0 0 auto;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:${n <= 7 ? "#FDECEC" : "#F2F4F7"};color:${n <= 7 ? "#B42318" : "#475467"};">${n === 0 ? "오늘 마감" : "D-" + n}</span>
+        <span style="flex:1;min-width:0;"><span style="display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(it.title)}</span>
+        <span style="display:block;font-size:12px;color:var(--text3);margin-top:2px;">${esc(it.org)} · ${it.regions && it.regions.length ? esc(it.regions.join("·")) : "전국"}</span></span></a>`;
+    }).join("");
+    if (d.total) document.getElementById("gr-preview-more").textContent = `전체 공고 ${d.total.toLocaleString()}건 보기`;
+    document.getElementById("gr-preview").classList.remove("hidden");
+  } catch (e) {}
+}
+function htGrPreviewMore() { if (token) goGrants(); else showPage("register"); }
 
 function goHistory() {
   if (!token) { showPage("login"); return; }

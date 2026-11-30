@@ -7760,3 +7760,16 @@ def announcements(user: models.User = Depends(get_current_user), db: Session = D
     items.sort(key=lambda it: (it.get("end") or "9999-99-99", it.get("begin") or ""))
     return {"items": items, "updated": (datetime.utcfromtimestamp(_BIZINFO_MEM["t"]) + timedelta(hours=9)).strftime("%Y-%m-%d %H:%M") if _BIZINFO_MEM["t"] else None,
             "today": today}
+
+
+@app.get("/announcements/preview")
+def announcements_preview(db: Session = Depends(get_db)):
+    """첫 화면 맛보기 (로그인 없이) — 지금 접수 중인 금융 공고 중 마감 임박 5건 + 전체 건수만"""
+    if not BIZINFO_API_KEY:
+        return {"items": [], "total": 0}
+    today = (datetime.utcnow() + timedelta(hours=9)).strftime("%Y-%m-%d")
+    live = [it for it in _bizinfo_items(db) if not it.get("end") or it["end"] >= today]
+    soon = sorted([it for it in live if it.get("field") == "금융" and it.get("end") and (not it.get("begin") or it["begin"] <= today)],
+                  key=lambda it: it["end"])[:5]
+    keep = ("id", "title", "url", "org", "field", "begin", "end", "regions")
+    return {"items": [{k: it.get(k) for k in keep} for it in soon], "total": len(live), "today": today}
