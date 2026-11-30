@@ -2217,6 +2217,7 @@ async function doRegister() {
     updateCreditBadges();
     htAfterAuth("dashboard");
     toast("가입 완료! 환영합니다 🎉");
+    setTimeout(htPushAskAfterSignup, 600);
   } catch (e) { errEl.textContent = e.message; errEl.style.display = "block"; }
 }
 
@@ -2308,14 +2309,16 @@ function htGoogleRender() {
 }
 async function htGoogleCallback(resp) {
   try {
-    let d = await api("POST", "/auth/google", { credential: resp.credential });
+    let d = await api("POST", "/auth/google", { credential: resp.credential }), isNew = false;
     if (d.need_terms) {
+      isNew = true;
       const ok = await htGoogleTerms(d.email);
       if (!ok) return;
       d = await api("POST", "/auth/google", { credential: resp.credential, terms_agreed: true });
     }
     try { localStorage.setItem("fa_last_email", d.email); } catch (e) {}
     htLoginApply(d);
+    if (isNew) setTimeout(htPushAskAfterSignup, 600);
   } catch (e) { alertError(e.message); }
 }
 function htGoogleTerms(email) {
@@ -5786,6 +5789,29 @@ async function htPushEnable() {
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: htB64ToBytes(public_key) });
   await api("POST", "/push/subscribe", sub.toJSON());
   return true;
+}
+// 가입 직후 알림 켜기 — 브라우저는 사용자가 버튼을 눌러야만 권한 창을 띄울 수 있어서 한 번 눌러 켜도록 안내
+async function htPushAskAfterSignup() {
+  try {
+    if (!token || !htPushSupported()) return;                 // 미지원(아이폰 홈 화면 미추가 등)은 내 정보에서 켜도록 둠
+    if (Notification.permission === "denied") return;
+    if (Notification.permission === "granted") { await htPushEnable(); return; }   // 이미 허용된 기기는 바로 켬
+  } catch (e) { return; }
+  const bg = document.createElement("div");
+  bg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9500;display:flex;align-items:center;justify-content:center;padding:16px;";
+  bg.innerHTML = `<div style="background:#fff;border-radius:16px;padding:22px 20px;max-width:340px;width:100%;color:#1a1a18;text-align:center;">
+    <div style="font-size:30px;margin-bottom:6px;">🔔</div>
+    <div style="font-size:16px;font-weight:700;margin-bottom:6px;">알림을 켜 두세요</div>
+    <div style="font-size:13px;color:#6b7a8d;line-height:1.6;margin-bottom:16px;">소진공·정책자금 접수 일정과<br>지원금 소식을 바로 알려드려요.</div>
+    <button type="button" class="btn btn-primary btn-full" id="pa-ok">알림 켜기</button>
+    <button type="button" class="btn btn-full" style="margin-top:8px;border:none;color:#6b7a8d;" id="pa-later">나중에</button></div>`;
+  document.body.appendChild(bg);
+  bg.querySelector("#pa-later").onclick = () => bg.remove();
+  bg.querySelector("#pa-ok").onclick = async () => {
+    bg.remove();
+    try { if (await htPushEnable()) toast("알림을 켰어요. 내 정보에서 언제든 끌 수 있어요."); }
+    catch (e) { alertError(e.message || "알림을 켜지 못했어요."); }
+  };
 }
 async function htPushToggle() {
   const btn = document.getElementById("push-toggle-btn");
