@@ -1975,6 +1975,8 @@ def _ht_estimate_limit_core(inp, today=None):
     sj0 = next((o for o in orgs if o["key"] == "sojin"), None)
     # 소진공 특별자금 — 요건에 맞으면 줄 추가 (금액은 같은 산식, 자금별 최대 한도로만 상한)
     _ht_semas_special(inp, ctx, orgs, mk, per, sales, small, bam, used, mature, floor_u)
+    if sj0 and not sj0.get("weak_review") and any(str(f).startswith("혁신성장촉진자금") for f in sj0.get("funds") or []):
+        sj0["weak_review"] = _safe(_ht_weak_review, inp, ctx, bam, ctx["credit_score"], youth)   # 혁신성장촉진자금도 같은 정책우선도 기준
     if sj0 and sj0["status"] != "blocked" and not sj0.get("funds"):
         orgs.remove(sj0)                      # 소진공은 직접대출 자금(요건 있음)만 취급 — 대리대출(일반경영안정 등)은 제외, 해당 자금 없으면 신청 기관에서 뺌
         sj0 = None

@@ -5787,7 +5787,7 @@ function htHopeHtml(L, small, noHead) {
 function htOrgFundsHtml(o) {
   if (o && o.weak_review) window.htWeakRv = o.weak_review;
   const lv = { high: "승인 가능성 높음", mid: "승인 가능성 보통", low: "승인 가능성 낮음" };
-  return o && o.funds && o.funds.length ? [...new Set(o.funds)].map(f => escapeHtml(f) + (f === "신용취약소상공인자금" && o.weak_review
+  return o && o.funds && o.funds.length ? [...new Set(o.funds)].map(f => escapeHtml(f) + ((f === "신용취약소상공인자금" || f.startsWith("혁신성장촉진자금")) && o.weak_review
     ? ` <button type="button" class="ht-link no-print" style="font-size:inherit;padding:0;margin-left:4px;color:#185FA5;text-decoration:underline;background:none;border:0;cursor:pointer;" onclick="htWeakOpen()">${lv[o.weak_review.level] || "검토"} ›</button>` : "")).join("<br>") : "";
 }
 // Pro — 신용취약소상공인자금 승인 가능성 검토 (재창업 검토 창 재사용)
@@ -5796,9 +5796,9 @@ function htWeakOpen() {
   if (!rv || !rv.checks) return;
   const lv = { high: ["높음", "#0F6E56"], mid: ["보통", "#B8860B"], low: ["낮음", "#A32D2D"] }[rv.level] || ["-", "#6b7a8d"];
   const mark = { ok: "✓", warn: "!", no: "✕" }, cls = { ok: "ok", warn: "check", no: "no" };
-  document.querySelector("#rt-modal .modal-title").textContent = "신용취약소상공인자금 검토";
+  document.querySelector("#rt-modal .modal-title").textContent = "소진공 정책우선도 검토";
   document.getElementById("rt-modal-body").innerHTML =
-    `<div class="rt-closed"><b>승인 가능성: <span style="color:${lv[1]};">${lv[0]}</span></b></div>` +
+    `<div class="rt-closed"><b>승인 가능성: <span style="color:${lv[1]};">${lv[0]}</span></b><br><span style="color:var(--text3);font-size:12px;">신용취약소상공인자금·혁신성장촉진자금 공통</span></div>` +
     rv.checks.map(x => `<div class="rt-row"><span class="rt-mark ${cls[x.s] || "check"}">${mark[x.s] || ""}</span><div><b>${escapeHtml(x.t)}</b><small>${escapeHtml(x.d || "")}</small></div></div>`).join("");
   document.getElementById("rt-modal").classList.remove("hidden");
 }
