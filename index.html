@@ -5787,7 +5787,7 @@ function htHopeHtml(L, small, noHead) {
 function htOrgFundsHtml(o) {
   if (o && o.weak_review) window.htWeakRv = o.weak_review;
   const lv = { high: "승인 가능성 높음", mid: "승인 가능성 보통", low: "승인 가능성 낮음" };
-  return o && o.funds && o.funds.length ? [...new Set(o.funds)].map(f => escapeHtml(f) + ((f === "신용취약소상공인자금" || f.startsWith("혁신성장촉진자금")) && o.weak_review
+  return o && o.funds && o.funds.length ? [...new Set(o.funds)].map(f => escapeHtml(f) + ((f === "신용취약소상공인자금" || (f.startsWith("혁신성장촉진자금") && !/2년 연속 매출 성장|졸업후보기업|소진공 성실상환|백년소상공인/.test(f))) && o.weak_review
     ? ` <button type="button" class="ht-link no-print" style="font-size:inherit;padding:0;margin-left:4px;color:#185FA5;text-decoration:underline;background:none;border:0;cursor:pointer;" onclick="htWeakOpen()">${lv[o.weak_review.level] || "검토"} ›</button>` : "")).join("<br>") : "";
 }
 // Pro — 신용취약소상공인자금 승인 가능성 검토 (재창업 검토 창 재사용)
