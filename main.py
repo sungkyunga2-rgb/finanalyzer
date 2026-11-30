@@ -480,14 +480,30 @@ class KakaoLoginBody(BaseModel):
     terms_agreed: bool = False
 
 
-def _kakao_user_or_new(db, email, nickname, terms_agreed):
+def _kakao_phone(v):
+    """카카오 전화번호 '+82 10-1234-5678' → '010-1234-5678'"""
+    d = _re2.sub(r"\D", "", str(v or ""))
+    if d.startswith("82"):
+        d = "0" + d[2:]
+    return f"{d[:3]}-{d[3:-4]}-{d[-4:]}" if len(d) in (10, 11) and d.startswith("01") else ""
+
+
+def _kakao_user_or_new(db, email, nickname, terms_agreed, name="", phone=""):
     user = db.query(models.User).filter(_email_eq(email)).first()
     if user:
+        changed = False                               # 비어 있는 대표자명·휴대폰만 카카오 값으로 채움
+        if name and not (user.rep_name or "").strip():
+            user.rep_name = name[:50]; changed = True
+        if phone and not (user.phone or "").strip():
+            user.phone = phone; changed = True
+        if changed:
+            db.commit()
         return user
     if not terms_agreed:
         return None
     user = models.User(email=email, password_hash="!kakao:" + uuid.uuid4().hex, token=str(uuid.uuid4()), credits=0,
-                       nickname=(nickname or email.split("@")[0])[:20], terms_agreed_at=datetime.utcnow())
+                       nickname=(nickname or email.split("@")[0])[:20], terms_agreed_at=datetime.utcnow(),
+                       rep_name=(name or "")[:50], phone=phone or "")
     db.add(user)
     db.commit()
     db.refresh(user)
@@ -507,7 +523,7 @@ def auth_kakao(body: KakaoLoginBody, db: Session = Depends(get_db)):
         t = _kakao_tickets.pop(body.ticket, None)
         if not t:
             raise HTTPException(status_code=400, detail="가입 시간이 지났어요. 카카오로 다시 시작해 주세요.")
-        user = _kakao_user_or_new(db, t["email"], t["nick"], body.terms_agreed)
+        user = _kakao_user_or_new(db, t["email"], t["nick"], body.terms_agreed, t.get("name", ""), t.get("phone", ""))
         if not user:
             raise HTTPException(status_code=400, detail="약관에 동의해야 가입할 수 있어요.")
         return _login_payload(db, user)
@@ -534,10 +550,12 @@ def auth_kakao(body: KakaoLoginBody, db: Session = Depends(get_db)):
     if not email or acc.get("is_email_verified") is False or acc.get("is_email_valid") is False:
         raise HTTPException(status_code=401, detail="카카오 계정의 이메일을 확인할 수 없어요. 카카오 계정에 인증된 이메일이 있어야 가입할 수 있어요.")
     nick = ((acc.get("profile") or {}).get("nickname") or (me.get("properties") or {}).get("nickname") or "")
-    user = _kakao_user_or_new(db, email, nick, False)
+    kname = str(acc.get("name") or "").strip()                  # 동의항목 '이름'을 켠 경우에만 옴
+    kphone = _kakao_phone(acc.get("phone_number"))              # 동의항목 '전화번호'를 켠 경우에만 옴
+    user = _kakao_user_or_new(db, email, nick, False, kname, kphone)
     if not user:
         tk = uuid.uuid4().hex
-        _kakao_tickets[tk] = {"email": email, "nick": nick, "exp": now + 600}
+        _kakao_tickets[tk] = {"email": email, "nick": nick, "name": kname, "phone": kphone, "exp": now + 600}
         return {"need_terms": True, "email": email, "ticket": tk}
     return _login_payload(db, user)
 
