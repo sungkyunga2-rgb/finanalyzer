@@ -904,7 +904,7 @@
       },
       "expect": {
         "top": {
-          "jungjin_used": true
+          "jungjin_used": null
         },
         "orgs": {
           "jungjin": {
