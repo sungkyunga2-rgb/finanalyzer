@@ -395,6 +395,55 @@ def login(body: UserLogin, db: Session = Depends(get_db)):
         "basic_biz": _basic_biz_of(db, user),
     }
 
+# 구글 로그인 — 처음이면 약관 동의 후 자동 가입, 같은 이메일 계정이 있으면 그 계정으로 로그인
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID") or "11882497940-ivkjqb6ledqq5usbq250ccbstuhju9eo.apps.googleusercontent.com"
+
+
+class GoogleLoginBody(BaseModel):
+    credential: str
+    terms_agreed: bool = False
+
+
+def _login_payload(db, user):
+    return {
+        "token": user.token, "email": user.email, "credits": user.credits,
+        "company_name": user.company_name, "rep_name": user.rep_name, "nickname": user.nickname,
+        "business_number": user.business_number,
+        "subscribed": user_has_subscription_access(db, user),
+        "tier": user_plan_tier(db, user),
+        "basic_biz": _basic_biz_of(db, user),
+    }
+
+
+@app.post("/auth/google")
+def auth_google(body: GoogleLoginBody, db: Session = Depends(get_db)):
+    import httpx as _hx
+    try:
+        r = _hx.get("https://oauth2.googleapis.com/tokeninfo", params={"id_token": body.credential}, timeout=10)
+        info = r.json() if r.status_code == 200 else {}
+    except Exception as e:
+        print(f"[google] 토큰 확인 오류: {e!r}")
+        raise HTTPException(status_code=502, detail="구글 로그인 확인에 실패했어요. 잠시 후 다시 시도해 주세요.")
+    if (info.get("aud") != GOOGLE_CLIENT_ID or info.get("iss") not in ("accounts.google.com", "https://accounts.google.com")
+            or str(info.get("email_verified")).lower() != "true" or not info.get("email")):
+        raise HTTPException(status_code=401, detail="구글 계정을 확인할 수 없어요. 다시 시도해 주세요.")
+    email = str(info["email"]).strip().lower()
+    user = db.query(models.User).filter(_email_eq(email)).first()
+    if not user:
+        if not body.terms_agreed:                      # 처음 — 화면에서 약관 동의 받은 뒤 다시 호출
+            return {"need_terms": True, "email": email, "name": info.get("name") or ""}
+        import hashlib
+        user = models.User(
+            email=email, password_hash=hashlib.sha256(uuid.uuid4().hex.encode()).hexdigest(),   # 비밀번호 로그인은 '비밀번호 찾기'로 설정
+            token=str(uuid.uuid4()), credits=0, nickname=(info.get("given_name") or info.get("name") or email.split("@")[0])[:20],
+            terms_agreed_at=datetime.utcnow())
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        print(f"[google] 새 회원 가입: {email.split('@')[0][:3]}***")
+    return _login_payload(db, user)
+
+
 # 내 크레딧 조회
 @app.get("/me")
 def me(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
