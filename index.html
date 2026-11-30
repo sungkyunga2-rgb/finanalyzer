@@ -1232,6 +1232,7 @@
               <label class="ht-f"><span>자본금</span><input type="text" inputmode="numeric" id="ht-capital" oninput="formatMoneyInput(this)" /></label>
               <label class="ht-f"><span>이익잉여금 (결손금은 -)</span><input type="text" inputmode="text" id="ht-retained" oninput="htSignedMoney(this)" placeholder="법인만" /></label>
               <label class="ht-f"><span>영업이익 (연)</span><input type="text" inputmode="text" id="ht-opincome" oninput="htSignedMoney(this)" /></label>
+              <label class="ht-f"><span>전년 영업이익</span><input type="text" inputmode="text" id="ht-prev-opincome" oninput="htSignedMoney(this)" /></label>
               <label class="ht-f"><span>이자비용 (연)</span><input type="text" inputmode="numeric" id="ht-interest" oninput="formatMoneyInput(this)" /></label>
               <label class="ht-f"><span>당기순이익 (연)</span><input type="text" inputmode="text" id="ht-netincome" oninput="htSignedMoney(this)" /></label>
               <label class="ht-f"><span>단기차입금</span><input type="text" inputmode="numeric" id="ht-short-borrow" oninput="formatMoneyInput(this)" /></label>
@@ -3182,6 +3183,12 @@ function htFillFromFinancial(d) {
   const fin = { "ht-assets": sum(d.current_assets, d.noncurrent_assets), "ht-debt": sum(d.current_liabilities, d.noncurrent_liabilities),
                 "ht-capital": num(d.capital_stock), "ht-retained": num(d.retained_earnings), "ht-opincome": num(d.operating_income), "ht-interest": num(d.interest_expense), "ht-netincome": num(d.net_income),
                 "ht-short-borrow": num(d.short_borrowings), "ht-long-borrow": num(d.long_borrowings) };
+  { // 전년 영업이익 — 여러 연도가 든 파일이나 전기 칸이 있는 결산서에서
+    const ob = Array.isArray(d.operating_income_by_year) ? d.operating_income_by_year : [];
+    const fy = Number(d.fiscal_year) || Math.max(0, ...ob.map(r => Number(r.year) || 0));
+    const pv = ob.find(r => Number(r.year) === fy - 1);
+    if (pv && num(pv.operating_income) !== null) fin["ht-prev-opincome"] = num(pv.operating_income);
+  }
   // 업체 정보: 지역·업태/종목(2개까지)·대표자 나이 — 인식된 값은 덮어씀
   const bizKeys = ["location", "industry", "item", "industry2", "item2"].filter(k => d[k]);
   if (bizKeys.length || d.rep_age || ry.length) {
@@ -4125,7 +4132,7 @@ const HT_FIELDS = [
   ["employees", "ht-employees", "int"], ["emp_avg", "ht-emp-avg", "num"], ["emp_keep", "ht-emp-keep", "check"], ["emp_increase", "ht-emp-inc", "int"], ["naeil", "ht-naeil", "text"], ["umbrella", "ht-umbrella", "text"],
   ["factory", "ht-factory", "text"],
   ["fin.assets", "ht-assets", "money"], ["fin.liabilities", "ht-debt", "money"], ["fin.capital_stock", "ht-capital", "money"], ["fin.retained_earnings", "ht-retained", "signed"],
-  ["fin.operating_income", "ht-opincome", "signed"], ["fin.interest_expense", "ht-interest", "money"], ["fin.net_income", "ht-netincome", "signed"],
+  ["fin.operating_income", "ht-opincome", "signed"], ["fin.prev_operating_income", "ht-prev-opincome", "signed"], ["fin.interest_expense", "ht-interest", "money"], ["fin.net_income", "ht-netincome", "signed"],
   ["fin.short_borrowings", "ht-short-borrow", "money"], ["fin.long_borrowings", "ht-long-borrow", "money"],
 
 ];
@@ -5192,6 +5199,10 @@ function htRelayInputsInit() {
   }
 }
 
+// 중진공 기대출이 입력돼 있으면 원클릭 때 전년 재무제표도 받아 긴급경영안정자금(영업이익 감소)을 판단
+function htHasJungjinLoan() {
+  try { return (htReadForm().loans || []).some(l => /중진공|중소벤처기업진흥|중소기업진흥/.test(l.org || "")); } catch (e) { return false; }
+}
 async function htCertStart() {
   if (document.getElementById("htLoanNote").style.display !== "none" && !htBanksSel.length) return alertError("대출을 불러올 거래 은행을 1곳 이상 골라 주세요.");
   if (!htCertReady(htCertFiles)) return alertError(document.getElementById("htCertSaved").style.display !== "none" ? "사용할 인증서를 목록에서 선택해 주세요." : "인증서를 선택해 주세요. (signCert.der + signPri.key 또는 .pfx)");
@@ -5204,7 +5215,7 @@ async function htCertStart() {
   try {
     const res = await api("POST", "/codef/hometax/cert", {
       cert_type: htCertFiles.type, cert_file: htCertFiles.cert, key_file: htCertFiles.key, password: pwEl.value, banks: htBanksSel.slice(),
-      business_number: (document.getElementById("ht-biz") || {}).value || "",
+      business_number: (document.getElementById("ht-biz") || {}).value || "", jungjin_loan: htHasJungjinLoan(),
     });
     pwEl.value = "";
     const keep = document.getElementById("htCertKeep");
@@ -5272,7 +5283,7 @@ async function htAuthStart() {
   try {
     const res = await api("POST", "/codef/hometax/start", {
       user_name: name, birth, phone, provider: htAuthState.provider, telecom,
-      business_number: (document.getElementById("ht-biz") || {}).value || "",
+      business_number: (document.getElementById("ht-biz") || {}).value || "", jungjin_loan: htHasJungjinLoan(),
       member: true,                       // 회원 인증 먼저 → 회원이 아니면 서버가 비회원 인증으로 자동 전환
     });
     if (res.status === "done" || res.status === "collecting") return await htAuthFinish(res);

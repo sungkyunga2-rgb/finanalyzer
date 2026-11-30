@@ -913,6 +913,16 @@ def _fin_years(data):
     if fy and rev is not None:
         by[fy] = rev                                    # 상세 추출한 최근 연도 매출이 우선
     data["revenue_by_year"] = [{"year": y, "revenue": by[y]} for y in sorted(by)][-3:] or None
+    ob = {}
+    for r in (data.get("operating_income_by_year") or []) if isinstance(data.get("operating_income_by_year"), list) else []:
+        if isinstance(r, dict):
+            y, v = yr(r.get("year")), _doc_num(r.get("operating_income"))
+            if y and v is not None:
+                ob[y] = v
+    op = _doc_num(data.get("operating_income"))
+    if fy and op is not None:
+        ob[fy] = op
+    data["operating_income_by_year"] = [{"year": y, "operating_income": ob[y]} for y in sorted(ob)][-3:] or None
     return data
 
 
@@ -929,6 +939,7 @@ async def _analyze_financial(body, user, db, consume: bool):
 - 위 추출 항목(revenue, 자산·부채·자본, 손익, 차입금 등)은 모두 **가장 최근 사업연도 한 해의 페이지에서만** 가져오세요. 다른 연도의 숫자를 절대 섞지 마세요. 자체 검증도 그 연도의 숫자끼리만 합니다.
 - fiscal_year: 위 값을 가져온 사업연도(숫자, 예: 2025). 연도가 하나뿐이어도 적으세요.
 - revenue_by_year: 파일에 들어 있는 모든 사업연도의 손익계산서 매출액 [{"year":2023,"revenue":숫자}, ...] (연도 하나면 그 하나만)
+- operating_income_by_year: 같은 방식으로 연도별 영업이익(영업손실은 마이너스) [{"year":2023,"operating_income":숫자}, ...]. 손익계산서에 "당기"·"전기" 두 칸이 있으면 전기 칸도 그 전 해 값으로 넣으세요.
 
 ━━━ 인식 절차 (반드시 2단계로 진행) ━━━
 1단계: 표/양식의 각 행에서 "계정과목명(라벨 문구)"과 "금액"을 짝지어 먼저 읽으세요. 이때 라벨 문구는 한 글자씩 정확히 확인하세요 (예: "매출액"과 "매출총이익", "자본금"과 "자본총계", "영업이익"과 "영업외수익"처럼 이름이 비슷한 항목을 혼동하지 않도록 주의).
@@ -982,7 +993,7 @@ operating_income(영업이익), interest_expense(이자비용), net_income(당�
 {"company_name":문자열또는null,"rep_name":문자열또는null,"business_number":문자열또는null,"address":문자열또는null,"business_type":문자열또는null,"business_item":문자열또는null,"birth_date":문자열또는null,"revenue":숫자또는null,"current_assets":숫자또는null,"noncurrent_assets":숫자또는null,"current_liabilities":숫자또는null,
 "noncurrent_liabilities":숫자또는null,"capital_stock":숫자또는null,"retained_earnings":숫자또는null,"total_equity":숫자또는null,
 "operating_income":숫자또는null,"interest_expense":숫자또는null,"net_income":숫자또는null,"short_borrowings":숫자또는null,"long_borrowings":숫자또는null,
-"fiscal_year":숫자또는null,"revenue_by_year":[{"year":숫자,"revenue":숫자}] 또는 null,
+"fiscal_year":숫자또는null,"revenue_by_year":[{"year":숫자,"revenue":숫자}] 또는 null,"operating_income_by_year":[{"year":숫자,"operating_income":숫자}] 또는 null,
 "comment":"인식 관련 메모 1~2문장. 자체 검증에서 불일치가 있었다면 반드시 언급"}"""
 
     # 다중 이미지(최대 10장) 지원. images가 있으면 우선 사용, 없으면 단일 image_base64로 하위호환 처리
@@ -2074,6 +2085,9 @@ def _ht_estimate_limit_core(inp, today=None):
     jj_ytd_annual = jj_ysales / jj_ym * 12 if (jj_ym and 1 <= jj_ym <= 12 and jj_ysales is not None) else None
     jj_drop10 = (len(jj_ys) >= 2 and jj_ys[-1] <= jj_ys[-2] * 0.9) or (bool(jj_ys) and jj_ytd_annual is not None and jj_ytd_annual <= jj_ys[-1] * 0.9)
     jj_fin = inp.get("fin") or {}
+    jj_op, jj_op0 = _ht_num(jj_fin.get("operating_income")), _ht_num(jj_fin.get("prev_operating_income"))
+    if jj_op is not None and jj_op0 is not None and jj_op < jj_op0 and (jj_op0 - jj_op) >= abs(jj_op0) * 0.1:
+        jj_drop10 = True                      # 영업이익 10% 이상 감소 (전년이 적자였으면 적자 폭이 10% 이상 커진 경우)
     if _ht_jungjin_excluded(ind_text) or (_ht_num(jj_fin.get("assets")) or 0) > 70000000000 or (ctx["equity"] or 0) > 20000000000:
         block("jungjin")                      # 융자제외 업종(별표1) / 민간금융 이용 가능 우량기업(자본 200억·자산 700억 초과)
     jj_again = None
@@ -2747,28 +2761,33 @@ async def _hy_collect_run(job_id, st, cookie, fill):
         print(f"[hyphen] 330 납세증명 실패: {msg} (사업자 구분 {fill.get('biz_type') or '-'}, 주민번호 {'있음' if st.get('_rrn') else '없음'})")
         failed.append("납세증명서(국세 체납)" + (" — 대표자 주민번호를 못 받음" if "주민등록번호가 있어야" in (msg or "") else ""))
     # ③ 표준재무제표증명 (08~22시) — 최근 연도, 없으면 그 전 해 → PDF → AI 인식
+    async def fin_year(yy):
+        extra = {"txnrmStrtYm": f"{yy}01", "txnrmEndYm": f"{yy}12", "pdfYn": "Y"}
+        if fill.get("biz_type") != "corp":
+            extra["incClCd"] = "40"
+        j = await call("/in0076000328", extra)
+        part = None if _hy_err(j)[0] else _hy_pdf_part(j)
+        if not part:
+            return None
+        db = SessionLocal()
+        try:
+            user = db.query(models.User).filter(models.User.id == st["user_id"]).first()
+            r = await _analyze_financial(AnalysisRequest(images=[ImageItem(data=part["inline_data"]["data"], mime="application/pdf")]), user, db, consume=False)
+        except Exception as e:
+            print(f"[hyphen] 재무제표 PDF 인식 오류: {e!r}")
+            r = None
+        finally:
+            db.close()
+        return (r or {}).get("data") or {}
+
     if 8 <= now.hour < 22:
         prog("재무제표")
         fin_ok = False
         # 개인사업자는 간편장부라 재무제표가 없는 경우가 대부분 → 작년 1번만 (조회 건수 = 비용 절약)
         for yy in ((now.year - 1, now.year - 2) if fill.get("biz_type") == "corp" else (now.year - 1,)):
-            extra = {"txnrmStrtYm": f"{yy}01", "txnrmEndYm": f"{yy}12", "pdfYn": "Y"}
-            if fill.get("biz_type") != "corp":
-                extra["incClCd"] = "40"
-            j = await call("/in0076000328", extra)
-            part = None if _hy_err(j)[0] else _hy_pdf_part(j)
-            if not part:
+            fd = await fin_year(yy)
+            if fd is None:
                 continue
-            db = SessionLocal()
-            try:
-                user = db.query(models.User).filter(models.User.id == st["user_id"]).first()
-                r = await _analyze_financial(AnalysisRequest(images=[ImageItem(data=part["inline_data"]["data"], mime="application/pdf")]), user, db, consume=False)
-            except Exception as e:
-                print(f"[hyphen] 재무제표 PDF 인식 오류: {e!r}")
-                r = None
-            finally:
-                db.close()
-            fd = (r or {}).get("data") or {}
             num = lambda v: _doc_num(v)
             add = lambda a, b: None if num(a) is None and num(b) is None else (num(a) or 0) + (num(b) or 0)
             fin = {"assets": add(fd.get("current_assets"), fd.get("noncurrent_assets")), "liabilities": add(fd.get("current_liabilities"), fd.get("noncurrent_liabilities")),
@@ -2777,6 +2796,11 @@ async def _hy_collect_run(job_id, st, cookie, fill):
                    "short_borrowings": num(fd.get("short_borrowings")), "long_borrowings": num(fd.get("long_borrowings"))}
             fin = {k: v for k, v in fin.items() if v is not None}
             if fin:
+                # 중진공 기대출이 있으면 전년도도 받아 영업이익 비교 (긴급경영안정자금 — 영업이익 10% 감소)
+                if st.get("jungjin_loan") and fin.get("operating_income") is not None:
+                    pv = await fin_year(yy - 1)
+                    if pv and _doc_num(pv.get("operating_income")) is not None:
+                        fin["prev_operating_income"] = _doc_num(pv.get("operating_income"))
                 fill["fin"] = fin
                 got.append("재무제표")
                 fin_ok = True
@@ -2960,7 +2984,7 @@ async def _hy_cert_start(body, user):
     banks = [b for b in dict.fromkeys(body.banks or []) if b in BANK_NAMES][:6]
     job_id = uuid.uuid4().hex
     st = {"user_id": user.id, "login": login, "biz": biz, "phone": _re2.sub(r"\D", "", user.phone or ""), "t": _time.time(),
-          "tries": 0, "cert": True, "banks": banks, "rep_name": fill.get("rep_name") or ""}
+          "tries": 0, "cert": True, "banks": banks, "rep_name": fill.get("rep_name") or "", "jungjin_loan": bool(body.jungjin_loan)}
     st["_closed245"] = [r for r in (d.get("bmanBscInfrInqrDVOList") or []) if isinstance(r, dict) and "폐업" in str(r.get("txprStatNm") or "")][:5]
     st["_rrn"] = str(d.get("rprsResno") or "")
     if _rrn_woman(st["_rrn"]) is not None:
@@ -3154,7 +3178,7 @@ async def _hy_start(body, user):
     for k in [k for k, v in _hy_live.items() if _time.time() - v["t"] > 900]:
         _hy_live.pop(k, None)
     job_id = uuid.uuid4().hex
-    _hy_live[job_id] = {"user_id": user.id, "login": login, "biz": biz, "login_path": lp, "login_extra": cert, "phone": login["mobileNo"], "step_data": step_data, "t": _time.time(), "tries": 0}
+    _hy_live[job_id] = {"user_id": user.id, "login": login, "biz": biz, "login_path": lp, "login_extra": cert, "phone": login["mobileNo"], "step_data": step_data, "t": _time.time(), "tries": 0, "jungjin_loan": bool(getattr(body, "jungjin_loan", False))}
     db = SessionLocal()
     try:
         db.query(models.CodefJob).filter(models.CodefJob.created_at < datetime.utcnow() - timedelta(hours=1)).delete()
@@ -3316,6 +3340,7 @@ class CodefStartBody(BaseModel):
     telecom: str = ""             # provider=5 일 때: 0 SKT, 1 KT, 2 LG U+
     business_number: str = ""     # 여러 사업장이면 이 사업자번호로 조회
     member: bool = True           # 홈택스 회원 여부 (회원: loginType 5 / 비회원: 6)
+    jungjin_loan: bool = False    # 화면에 중진공 기대출이 있음 → 전년 재무제표도 조회(영업이익 감소 판단)
 
 
 def _hometax_login_params(b: CodefStartBody, user_id: int):
@@ -3340,6 +3365,7 @@ class CodefCertBody(BaseModel):
     business_number: str = ""
     banks: list[str] = []         # 대출을 불러올 거래 은행 기관코드 (선택, 최대 6곳)
     check_disability: bool = False   # 대표자 장애인 여부 확인 (정부24, 민감정보 — 별도 동의한 경우만)
+    jungjin_loan: bool = False    # 화면에 중진공 기대출이 있음 → 전년 재무제표도 조회(영업이익 감소 판단)
 
 
 
