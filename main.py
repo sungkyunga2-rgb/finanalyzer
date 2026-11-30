@@ -1538,6 +1538,52 @@ def _ht_small_biz(inp):
     return emp < (10 if mfg else 5)
 
 
+def _ht_weak_review(inp, ctx, bam, score, youth):
+    """신용취약소상공인자금 승인 가능성 검토 (실무 경험 기준, 공문 외) — 항목마다 문제 + 보완을 한 문장으로.
+    s: ok / warn / no. 기준 숫자는 화면에 내보내지 않음"""
+    checks = []
+    add = lambda t, s, d: checks.append({"t": t, "s": s, "d": d})
+    # ① 업력 — 1년 내외(6개월~1년 6개월) 우대
+    if bam is None:
+        add("업력", "warn", "창업년월을 입력하면 함께 판단해요")
+    elif bam < 6:
+        add("업력", "warn", f"업력 {bam}개월 — 아직 짧은 편이에요. 매출 실적이 몇 달 더 쌓인 뒤 신청하면 유리해요")
+    elif bam <= 18:
+        add("업력", "ok", f"업력 {bam // 12}년 {bam % 12}개월 — 우대받기 좋은 시기예요" if bam >= 12 else f"업력 {bam}개월 — 우대받기 좋은 시기예요")
+    elif bam <= 36:
+        add("업력", "warn", f"업력 {bam // 12}년 {bam % 12}개월 — 우대 시기는 지났어요. 최근 매출 흐름·사업 안정성을 자료로 보여주면 좋아요")
+    else:
+        add("업력", "no", f"업력 {bam // 12}년 — 업력이 길어 우대받기 어려워요. 최근 매출 회복·운영 계획을 구체적으로 준비하세요")
+    # ② 신용점수 — 700~800점대가 승인 가능성 가장 높음
+    if score is None:
+        add("신용점수", "warn", "신용점수를 입력하면 함께 판단해요")
+    elif score < 600:
+        add("신용점수", "no", f"신용점수 {score}점 — 부결될 수 있어요. 연체를 정리하고 점수를 올린 뒤 신청하세요")
+    elif score < 700:
+        add("신용점수", "warn", f"신용점수 {score}점 — 점수가 다소 낮아요. 연체 정리·카드 사용 등으로 점수를 조금 더 올린 뒤 신청하면 승인 가능성이 높아져요")
+    else:
+        add("신용점수", "ok", f"신용점수 {score}점 — 승인받기 좋은 점수예요")
+    # ③ 첫거래 — 정책기관(소진공·재단·신보·기보·중진공) 이용 이력 없음
+    orgs_used = sorted({_ht_loan_org(l.get("org")) for l in ctx["loans"]} & {"sojin", "jaedan", "kodit", "kibo", "jungjin"})
+    nm = {"sojin": "소진공", "jaedan": "재단", "kodit": "신보", "kibo": "기보", "jungjin": "중진공"}
+    if orgs_used:
+        add("첫거래", "no", f"{'·'.join(nm[o] for o in orgs_used)} 이용 이력이 있어 첫거래 우대를 받기 어려워요. 기존 자금의 사용처와 상환 상황을 정리해 설명할 수 있게 준비하세요")
+    else:
+        add("첫거래", "ok", "정책자금 첫거래 기업이에요 — 우대받기 좋아요")
+    # ④ 가점 — 여성·장애인·청년
+    rep = inp.get("rep") or {}
+    bonus = [n for n, ok in (("여성", rep.get("woman")), ("장애인", rep.get("disabled")), ("청년", youth)) if ok]
+    if bonus:
+        add("가점", "ok", f"{'·'.join(bonus)} 대표 — 가점을 받을 수 있어요")
+    else:
+        add("가점", "warn", "여성·장애인·청년 가점 해당 없음 — 다른 항목으로 충분히 보완돼요")
+    ss = [c["s"] for c in checks if c["t"] != "가점"]
+    level = "low" if "no" in ss else ("mid" if "warn" in ss else "high")
+    if level == "mid" and bonus and ss.count("warn") == 1:
+        level = "high"                                  # 주의 1개는 가점으로 보완
+    return {"level": level, "checks": checks}
+
+
 def _ht_loan_org(name):
     n = _re.sub(r"\s", "", _ht_s(name))
     if not n:
@@ -1922,6 +1968,7 @@ def _ht_estimate_limit_core(inp, today=None):
         if sj:
             sj["weak"] = True
             sj.setdefault("funds", []).append("신용취약소상공인자금")
+            sj["weak_review"] = _safe(_ht_weak_review, inp, ctx, bam, score, youth)   # Pro 검토 창 (Basic은 마스킹으로 빠짐)
             if fixed < R["minAmount"]: sj["low"] = 0; sj["high"] = 0; sj["status"] = "exhausted"
             else: sj["high"] = fixed; sj["low"] = max(R["minAmount"], fixed - 10000000); sj["status"] = "ok"
 
