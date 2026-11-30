@@ -2304,7 +2304,7 @@ function htProfileAsk(d) {
     const f = (id, label, ph, v, type) => `<div class="field" style="margin-bottom:10px;"><label style="font-size:12.5px;">${label}</label><input id="${id}" type="${type || "text"}" placeholder="${ph}" value="${escapeHtml(v || "")}" /></div>`;
     bg.innerHTML = `<div style="background:#fff;border-radius:16px;padding:22px 20px;max-width:380px;width:100%;color:#1a1a18;max-height:90vh;overflow:auto;">
       <div style="font-size:16px;font-weight:700;margin-bottom:6px;">가입 정보 입력</div>
-      <div style="font-size:13px;color:#6b7a8d;margin-bottom:14px;line-height:1.6;">분석 리포트와 결제에 쓰이는 정보예요. 처음 한 번만 입력하면 돼요.</div>
+      <div style="font-size:13px;color:#6b7a8d;margin-bottom:14px;line-height:1.6;">분석 리포트와 결제에 쓰이는 정보예요. 처음 한 번만 입력하면 돼요.<br>지원금과 정책자금 일정이 등록된 휴대폰 번호로 발송됩니다.</div>
       ${f("pf-company", "회사명", "예: (주)피나", d.company_name)}${f("pf-rep", "대표자명", "예: 홍길동", d.rep_name)}
       ${f("pf-phone", "휴대폰", "예: 010-1234-5678", d.phone, "tel")}${f("pf-biz", "사업자등록번호", "예: 123-45-67890", d.business_number)}
       <div id="pf-err" class="error-msg"></div>
