@@ -428,7 +428,33 @@ def _login_payload(db, user):
         "tier": user_plan_tier(db, user),
         "basic_biz": _basic_biz_of(db, user),
         "has_password": _has_password(user),
+        "phone": user.phone or "",
+        # 구글·카카오 가입은 가입 정보(회사명·대표자명·휴대폰·사업자번호)가 비어 있음 → 로그인 직후 입력 창
+        "need_profile": (not _has_password(user)) and not all(str(getattr(user, k) or "").strip() for k in ("company_name", "rep_name", "phone", "business_number")),
     }
+
+
+class ProfileBody(BaseModel):
+    company_name: str = ""
+    rep_name: str = ""
+    phone: str = ""
+    business_number: str = ""
+
+
+@app.post("/auth/complete-profile")
+def complete_profile(body: ProfileBody, user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """소셜 가입 회원의 가입 정보 입력 (이메일 가입 때 받는 항목과 같음)"""
+    vals = {k: str(getattr(body, k) or "").strip() for k in ("company_name", "rep_name", "phone", "business_number")}
+    if not all(vals.values()):
+        raise HTTPException(status_code=400, detail="회사명, 대표자명, 휴대폰, 사업자등록번호를 모두 입력해 주세요.")
+    if len(_re2.sub(r"\D", "", vals["phone"])) < 10:
+        raise HTTPException(status_code=400, detail="휴대폰 번호를 확인해 주세요.")
+    if len(_re2.sub(r"\D", "", vals["business_number"])) != 10:
+        raise HTTPException(status_code=400, detail="사업자등록번호 10자리를 확인해 주세요.")
+    for k, v in vals.items():
+        setattr(user, k, v[:100])
+    db.commit()
+    return _login_payload(db, user)
 
 
 @app.post("/auth/google")
