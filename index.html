@@ -704,7 +704,7 @@
         <span class="credit-badge hidden" id="landing-credits">잔여횟수 0건</span>
         <button class="btn hidden" id="landing-dashboard-btn" onclick="showPage('dashboard')">분석하기</button>
         <button class="btn hidden" id="landing-history-btn" onclick="goHistory()">분석이력</button>
-        <button class="btn hidden" id="landing-grants-btn" onclick="goGrants()">지원공고</button>
+        <button class="btn" id="landing-grants-btn" onclick="goGrants()">지원공고</button>
         <a class="btn landing-comm-btn" href="#" onclick="goCommunity()">커뮤니티</a>
         <button class="btn hidden" id="landing-myinfo-btn" onclick="showPage('myinfo')">내 정보</button>
         <button class="btn hidden" id="landing-charge-btn" onclick="showPage('charge')">구독</button>
@@ -761,7 +761,7 @@
       <a class="btn" href="#" onclick="event.preventDefault();htGrPreviewMore()" id="gr-preview-more">전체 공고 보기</a>
     </div>
     <div id="gr-preview-list"></div>
-    <div style="font-size:12.5px;color:var(--text3);margin-top:8px;">기업마당 공고 기준 · 전체 공고와 분야·지역 검색은 Basic·Pro 구독 회원이 볼 수 있어요.</div>
+    <div style="font-size:12.5px;color:var(--text3);margin-top:8px;">기업마당 공고 기준 · 전체 공고는 분야·지역별로 찾아볼 수 있어요.</div>
   </div>
   <div class="community-promo" style="max-width:1080px;margin:0 auto 60px;padding:32px 28px;background:var(--accent-bg);border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;">
     <div>
@@ -1374,9 +1374,9 @@
     <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;line-height:1.6;">기업마당에 올라온 정부·지자체 지원사업 중 <strong>접수 중이거나 접수 예정</strong>인 공고예요. <span id="gr-updated" style="color:var(--text3);"></span></p>
     <div id="gr-locked" class="card hidden" style="text-align:center;padding:28px 18px;">
       <div style="font-size:28px;margin-bottom:6px;">📢</div>
-      <div style="font-weight:700;margin-bottom:6px;">구독 회원 전용이에요</div>
-      <div id="gr-locked-msg" style="font-size:13px;color:var(--text2);margin-bottom:14px;">Basic·Pro 구독 중이면 지원사업 공고를 모아서 볼 수 있어요.</div>
-      <button class="btn btn-primary" onclick="showPage('charge')">요금제 보기</button>
+      <div style="font-weight:700;margin-bottom:6px;">공고를 불러오지 못했어요</div>
+      <div id="gr-locked-msg" style="font-size:13px;color:var(--text2);margin-bottom:14px;">잠시 후 다시 시도해 주세요.</div>
+      <button class="btn btn-primary" onclick="htGr.items=null;goGrants()">다시 불러오기</button>
     </div>
     <div id="gr-wrap" class="hidden">
       <div class="card" style="padding:14px;margin-bottom:12px;">
@@ -2022,7 +2022,6 @@ function updateLandingHeader() {
   document.getElementById("landing-register-btn").classList.toggle("hidden", loggedIn);
   document.getElementById("landing-dashboard-btn").classList.toggle("hidden", !loggedIn);
   document.getElementById("landing-history-btn").classList.toggle("hidden", !loggedIn);
-  document.getElementById("landing-grants-btn").classList.toggle("hidden", !loggedIn);
   document.getElementById("landing-myinfo-btn").classList.toggle("hidden", !loggedIn);
   document.getElementById("landing-charge-btn").classList.toggle("hidden", !loggedIn);
   document.getElementById("landing-logout-btn").classList.toggle("hidden", !loggedIn);
@@ -2077,6 +2076,7 @@ function renderHeaderNav(pageName) {
   if (!el) return;
   if (!token) {        // 로그인 전 (요금제 화면 등)
     el.innerHTML = `<button class="btn" onclick="showPage('landing')">홈</button>
+      ${pageName === "grants" ? "" : `<button class="btn" onclick="goGrants()">지원공고</button>`}
       <button class="btn" onclick="showPage('login')">로그인</button>
       <button class="btn btn-primary" onclick="showPage('register')">시작하기</button>`;
     return;
@@ -6919,7 +6919,6 @@ window.currentHistoryId = null;   // 현재 화면에 표시된 분석 결과의
 const GR_FIELDS = ["전체", "금융", "창업", "경영", "기술", "수출", "인력", "내수", "기타"];
 const htGr = { items: null, field: "금융", shown: 30, today: "" };
 async function goGrants() {
-  if (!token) { showPage("login"); return; }
   showPage("grants");
   const sel = document.getElementById("gr-region");
   if (sel.options.length === 1) {
@@ -6939,7 +6938,6 @@ async function goGrants() {
   } catch (e) {
     wrap.classList.add("hidden"); lock.classList.remove("hidden");
     document.getElementById("gr-locked-msg").textContent = e.message || "공고를 불러오지 못했어요.";
-    lock.querySelector("button").classList.toggle("hidden", !/구독/.test(e.message || ""));
   }
 }
 function htGrDays(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
@@ -6996,7 +6994,7 @@ async function htGrPreview() {
     document.getElementById("gr-preview").classList.remove("hidden");
   } catch (e) {}
 }
-function htGrPreviewMore() { if (token) goGrants(); else showPage("register"); }
+function htGrPreviewMore() { goGrants(); }
 
 function goHistory() {
   if (!token) { showPage("login"); return; }

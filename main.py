@@ -7627,7 +7627,7 @@ def export_incall(body: IncallExportBody, user: models.User = Depends(get_curren
 
 
 # ══════════════════════════════════════════════════════════════
-#  지원사업 공고 (기업마당 지원사업정보 API) — 구독 회원(Basic·Pro) 전용
+#  지원사업 공고 (기업마당 지원사업정보 API) — 전체 공개 (로그인 없이)
 #  서버가 6시간마다 받아 app_settings에 보관 → 화면은 저장본을 걸러서 봄 (API 호출 수 최소화)
 #  분야 코드: 01 금융 02 기술 03 인력 04 수출 05 내수 06 창업 07 경영 09 기타
 # ══════════════════════════════════════════════════════════════
@@ -7749,10 +7749,8 @@ def _bizinfo_items(db):
 
 
 @app.get("/announcements")
-def announcements(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """지원사업 공고 목록 — 접수 중·예정만 (마감 지난 공고 제외). 거르기는 화면에서"""
-    if not user_plan_tier(db, user):
-        raise HTTPException(status_code=403, detail="지원사업 공고는 구독 회원(Basic·Pro)만 볼 수 있어요.")
+def announcements(db: Session = Depends(get_db)):
+    """지원사업 공고 목록 (전체 공개) — 접수 중·예정만 (마감 지난 공고 제외). 거르기는 화면에서"""
     if not BIZINFO_API_KEY:
         raise HTTPException(status_code=503, detail="공고 연동을 준비 중이에요.")
     today = (datetime.utcnow() + timedelta(hours=9)).strftime("%Y-%m-%d")
