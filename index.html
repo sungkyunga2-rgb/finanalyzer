@@ -1553,8 +1553,9 @@
 
     <!-- 비밀번호 변경 -->
     <div class="card hidden" id="myinfo-pw-card">
-      <div class="card-title" style="margin-bottom:.75rem;">비밀번호 변경</div>
-      <div class="field">
+      <div class="card-title" style="margin-bottom:.75rem;" id="pwchange-title">비밀번호 변경</div>
+      <p id="pwchange-nopw" class="hidden" style="font-size:13px;color:var(--text2);margin-bottom:.75rem;">구글로 가입한 계정이라 비밀번호가 없어요. 이메일로도 로그인하려면 비밀번호를 설정하세요.</p>
+      <div class="field" id="pwchange-current-row">
         <label>현재 비밀번호</label>
         <input type="password" id="pwchange-current" placeholder="현재 비밀번호" />
       </div>
@@ -1567,7 +1568,7 @@
         <input type="password" id="pwchange-new2" placeholder="새 비밀번호 확인" />
       </div>
       <div id="pwchange-error" class="error-msg"></div>
-      <button class="btn btn-primary btn-full" onclick="doChangePassword()">비밀번호 변경</button>
+      <button class="btn btn-primary btn-full" onclick="doChangePassword()" id="pwchange-btn">비밀번호 변경</button>
     </div>
 
     <!-- 결제 / 분석 내역 -->
@@ -1607,8 +1608,8 @@
   <div class="main" style="max-width:400px;">
     <h2 style="font-size:20px;font-weight:600;margin-bottom:1.5rem;letter-spacing:-0.02em;color:var(--danger);">회원 탈퇴</h2>
     <div class="card">
-      <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;">탈퇴 시 계정 정보와 잔여횟수가 모두 삭제되며 복구할 수 없습니다. 계속하시려면 비밀번호를 입력해주세요.</p>
-      <div class="field">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;">탈퇴 시 계정 정보와 잔여횟수가 모두 삭제되며 복구할 수 없습니다. <span id="withdraw-pw-hint">계속하시려면 비밀번호를 입력해주세요.</span></p>
+      <div class="field" id="withdraw-pw-row">
         <label>비밀번호 확인</label>
         <input type="password" id="withdraw-pw" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter')doWithdraw()" />
       </div>
@@ -2063,10 +2064,13 @@ function showPage(name) {
     document.getElementById("myinfo-history-card").classList.add("hidden");
     document.getElementById("myinfo-withdraw-card").classList.add("hidden");
     document.getElementById("myinfo-refund-card").classList.add("hidden");
+    htPwUi();
+    if (userHasPw === false) verifyMyInfo();      // 구글 가입(비밀번호 없음) — 로그인 상태로 바로 확인
   }
   if (name === "withdraw") {
     document.getElementById("withdraw-pw").value = "";
     document.getElementById("withdraw-error").style.display = "none";
+    htPwUi();
   }
 }
 
@@ -2200,6 +2204,7 @@ async function doRegister() {
       terms_agreed: true
     });
     token = d.token; userEmail = d.email; userCredits = d.credits; userHasSub = !!d.subscribed; userTier = d.tier || "";
+    htSetHasPw(true);
     userCompanyName = company;
     userRepName = d.rep_name || name;
     userBizNumber = d.business_number || biz;
@@ -2270,6 +2275,7 @@ async function doLogin() {
   } catch (e) { errEl.textContent = e.message; errEl.style.display = "block"; }
 }
 function htLoginApply(d) {
+    htSetHasPw(d.has_password);
     token = d.token; userEmail = d.email; userCredits = d.credits; userHasSub = !!d.subscribed; userTier = d.tier || ""; userBasicBiz = d.basic_biz || "";
     userCompanyName = d.company_name || "";
     userRepName = d.rep_name || "";
@@ -2390,8 +2396,27 @@ function doLogout() {
   localStorage.removeItem("fa_credits");
   localStorage.removeItem("fa_company");
   localStorage.removeItem("fa_rep");
-  localStorage.removeItem("fa_biz");
+  localStorage.removeItem("fa_biz"); localStorage.removeItem("fa_haspw"); userHasPw = true;
   showPage("landing");
+}
+
+// ── 비밀번호 없는(구글 가입) 계정 화면 처리 ─────────────────────
+let userHasPw = (localStorage.getItem("fa_haspw") !== "0");
+function htSetHasPw(v) {
+  if (v === undefined || v === null) return;
+  userHasPw = !!v;
+  try { localStorage.setItem("fa_haspw", userHasPw ? "1" : "0"); } catch (e) {}
+}
+function htPwUi() {
+  const noPw = userHasPw === false;
+  try { localStorage.setItem("fa_haspw", noPw ? "0" : "1"); } catch (e) {}
+  const t = (id) => document.getElementById(id);
+  if (t("pwchange-title")) t("pwchange-title").textContent = noPw ? "비밀번호 설정" : "비밀번호 변경";
+  if (t("pwchange-btn")) t("pwchange-btn").textContent = noPw ? "비밀번호 설정" : "비밀번호 변경";
+  if (t("pwchange-nopw")) t("pwchange-nopw").classList.toggle("hidden", !noPw);
+  if (t("pwchange-current-row")) t("pwchange-current-row").classList.toggle("hidden", noPw);
+  if (t("withdraw-pw-row")) t("withdraw-pw-row").classList.toggle("hidden", noPw);
+  if (t("withdraw-pw-hint")) t("withdraw-pw-hint").textContent = noPw ? "계속하시려면 아래 버튼을 눌러주세요." : "계속하시려면 비밀번호를 입력해주세요.";
 }
 
 // ── 내 정보 확인 ──────────────────────────────────────────────
@@ -2399,9 +2424,10 @@ async function verifyMyInfo() {
   const pw = document.getElementById("myinfo-pw").value;
   const errEl = document.getElementById("myinfo-error");
   errEl.style.display = "none";
-  if (!pw) { errEl.textContent = "비밀번호를 입력해주세요."; errEl.style.display = "block"; return; }
+  if (!pw && userHasPw !== false) { errEl.textContent = "비밀번호를 입력해주세요."; errEl.style.display = "block"; return; }
   try {
-    const d = await api("POST", "/auth/verify", { password: pw });
+    const d = await api("POST", "/auth/verify", { password: pw || "" });
+    if (d.has_password !== undefined) { userHasPw = !!d.has_password; htPwUi(); }
     document.getElementById("mi-company").textContent = d.company_name || "-";
     document.getElementById("mi-name").textContent = d.rep_name || "-";
     document.getElementById("mi-phone").textContent = d.phone || "-";
@@ -2477,7 +2503,8 @@ async function doChangePassword() {
   const n2 = document.getElementById("pwchange-new2").value;
   const errEl = document.getElementById("pwchange-error");
   errEl.style.display = "none";
-  if (!cur || !n1 || !n2) {
+  const noPw = userHasPw === false;
+  if ((!cur && !noPw) || !n1 || !n2) {
     errEl.textContent = "모든 항목을 입력해주세요.";
     errEl.style.display = "block";
     return;
@@ -2493,8 +2520,9 @@ async function doChangePassword() {
     return;
   }
   try {
-    await api("POST", "/auth/change-password", { current_password: cur, new_password: n1 });
-    toast("비밀번호가 변경되었습니다.");
+    await api("POST", "/auth/change-password", { current_password: cur || "", new_password: n1 });
+    toast(noPw ? "비밀번호가 설정되었습니다. 이제 이메일로도 로그인할 수 있어요." : "비밀번호가 변경되었습니다.");
+    if (noPw) { userHasPw = true; htPwUi(); }
     document.getElementById("pwchange-current").value = "";
     document.getElementById("pwchange-new").value = "";
     document.getElementById("pwchange-new2").value = "";
@@ -2509,14 +2537,14 @@ async function doWithdraw() {
   const pw = document.getElementById("withdraw-pw").value;
   const errEl = document.getElementById("withdraw-error");
   errEl.style.display = "none";
-  if (!pw) {
+  if (!pw && userHasPw !== false) {
     errEl.textContent = "비밀번호를 입력해주세요.";
     errEl.style.display = "block";
     return;
   }
   if (!confirm("정말로 탈퇴하시겠습니까? 이 작업은 되돌릴 수 없습니다.")) return;
   try {
-    await api("POST", "/auth/withdraw", { password: pw });
+    await api("POST", "/auth/withdraw", { password: pw || "" });
     toast("회원 탈퇴가 완료되었습니다.");
     doLogout();
   } catch (e) {
@@ -8052,6 +8080,7 @@ let selectedPlan = null;
 async function refreshMe() {
   try {
     const d = await api("GET", "/me");
+    htSetHasPw(d.has_password);
     userCredits = d.credits;
     userHasSub = !!d.subscribed; userTier = d.tier || ""; userBasicBiz = d.basic_biz || "";
     localStorage.setItem("fa_credits", userCredits);

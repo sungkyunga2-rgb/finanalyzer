@@ -389,11 +389,26 @@ def login(body: UserLogin, db: Session = Depends(get_db)):
     return {
         "token": user.token, "email": user.email, "credits": user.credits,
         "company_name": user.company_name, "rep_name": user.rep_name, "nickname": user.nickname,
-        "business_number": user.business_number,
+        "business_number": user.business_number, "has_password": True,
         "subscribed": user_has_subscription_access(db, user),
         "tier": user_plan_tier(db, user),
         "basic_biz": _basic_biz_of(db, user),
     }
+
+NO_PW_PREFIX = "!google:"          # 구글로 가입해 비밀번호가 없는 계정 표시 (sha256 값과 겹치지 않음)
+
+
+def _has_password(user):
+    return not str(user.password_hash or "").startswith(NO_PW_PREFIX)
+
+
+def _pw_ok(user, pw):
+    """비밀번호 확인 — 비밀번호가 없는 구글 가입 계정은 로그인 상태 자체로 본인 확인"""
+    import hashlib
+    if not _has_password(user):
+        return True
+    return hashlib.sha256((pw or "").encode()).hexdigest() == user.password_hash
+
 
 # 구글 로그인 — 처음이면 약관 동의 후 자동 가입, 같은 이메일 계정이 있으면 그 계정으로 로그인
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID") or "11882497940-ivkjqb6ledqq5usbq250ccbstuhju9eo.apps.googleusercontent.com"
@@ -412,6 +427,7 @@ def _login_payload(db, user):
         "subscribed": user_has_subscription_access(db, user),
         "tier": user_plan_tier(db, user),
         "basic_biz": _basic_biz_of(db, user),
+        "has_password": _has_password(user),
     }
 
 
@@ -434,7 +450,7 @@ def auth_google(body: GoogleLoginBody, db: Session = Depends(get_db)):
             return {"need_terms": True, "email": email, "name": info.get("name") or ""}
         import hashlib
         user = models.User(
-            email=email, password_hash=hashlib.sha256(uuid.uuid4().hex.encode()).hexdigest(),   # 비밀번호 로그인은 '비밀번호 찾기'로 설정
+            email=email, password_hash=NO_PW_PREFIX + uuid.uuid4().hex,   # 비밀번호 없음 — 원하면 내 정보에서 설정
             token=str(uuid.uuid4()), credits=0, nickname=(info.get("given_name") or info.get("name") or email.split("@")[0])[:20],
             terms_agreed_at=datetime.utcnow())
         db.add(user)
@@ -449,7 +465,7 @@ def auth_google(body: GoogleLoginBody, db: Session = Depends(get_db)):
 def me(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     tier = user_plan_tier(db, user)
     _maybe_run_alerts()
-    return {"email": user.email, "credits": user.credits, "subscribed": bool(tier), "tier": tier, "basic_biz": _basic_biz_of(db, user)}
+    return {"email": user.email, "credits": user.credits, "subscribed": bool(tier), "tier": tier, "basic_biz": _basic_biz_of(db, user), "has_password": _has_password(user)}
 
 # 비밀번호 재확인 후 상세 정보 조회
 class PasswordVerify(BaseModel):
@@ -461,11 +477,10 @@ def verify_password(
     user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    import hashlib
-    pw_hash = hashlib.sha256(body.password.encode()).hexdigest()
-    if pw_hash != user.password_hash:
+    if not _pw_ok(user, body.password):
         raise HTTPException(status_code=401, detail="비밀번호가 일치하지 않습니다.")
     return {
+        "has_password": _has_password(user),
         "email": user.email,
         "company_name": user.company_name,
         "rep_name": user.rep_name,
@@ -521,8 +536,7 @@ def change_password(
     db: Session = Depends(get_db)
 ):
     import hashlib
-    current_hash = hashlib.sha256(body.current_password.encode()).hexdigest()
-    if current_hash != user.password_hash:
+    if not _pw_ok(user, body.current_password):          # 구글 가입 계정은 현재 비밀번호 없이 새로 설정
         raise HTTPException(status_code=401, detail="현재 비밀번호가 일치하지 않습니다.")
     if len(body.new_password) < 4:
         raise HTTPException(status_code=400, detail="새 비밀번호는 4자 이상이어야 합니다.")
@@ -560,9 +574,7 @@ def withdraw(
     user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    import hashlib
-    pw_hash = hashlib.sha256(body.password.encode()).hexdigest()
-    if pw_hash != user.password_hash:
+    if not _pw_ok(user, body.password):
         raise HTTPException(status_code=401, detail="비밀번호가 일치하지 않습니다.")
     live_sub = db.query(models.Subscription).filter(
         models.Subscription.user_id == user.id, models.Subscription.status.in_(("active", "past_due"))
