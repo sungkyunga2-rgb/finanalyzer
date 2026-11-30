@@ -7624,3 +7624,139 @@ def export_incall(body: IncallExportBody, user: models.User = Depends(get_curren
     fn = f"인콜일지_{name}_{today.strftime('%Y%m%d')}.docx"
     return Response(content=data, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(fn)}", "Access-Control-Expose-Headers": "Content-Disposition"})
+
+
+# ══════════════════════════════════════════════════════════════
+#  지원사업 공고 (기업마당 지원사업정보 API) — 구독 회원(Basic·Pro) 전용
+#  서버가 6시간마다 받아 app_settings에 보관 → 화면은 저장본을 걸러서 봄 (API 호출 수 최소화)
+#  분야 코드: 01 금융 02 기술 03 인력 04 수출 05 내수 06 창업 07 경영 09 기타
+# ══════════════════════════════════════════════════════════════
+BIZINFO_API_KEY = os.getenv("BIZINFO_API_KEY", "").strip()
+BIZINFO_REFRESH_SEC = 6 * 3600
+BIZINFO_FIELDS = {"01": "금융", "02": "기술", "03": "인력", "04": "수출", "05": "내수", "06": "창업", "07": "경영", "09": "기타"}
+_BIZINFO_MEM = {"t": 0.0, "items": None, "busy": False}
+
+
+def _bizinfo_clean(v, n=None):
+    t = _re2.sub(r"<[^>]+>", " ", str(v or ""))
+    t = _re2.sub(r"&nbsp;|&#160;", " ", t)
+    t = _re2.sub(r"&lt;", "<", _re2.sub(r"&gt;", ">", _re2.sub(r"&amp;", "&", t)))
+    t = _re2.sub(r"\s+", " ", t).strip()
+    return t[:n] if n else t
+
+
+def _bizinfo_item(r, field_code):
+    """API 한 건 → 화면용. 신청기간 '20251201 ~ 20251231' / '상시' / '예산 소진시' 등"""
+    period = _bizinfo_clean(r.get("reqstBeginEndDe"))
+    ds = _re2.findall(r"(20\d{2})[-.]?(\d{2})[-.]?(\d{2})", period)
+    begin = f"{ds[0][0]}-{ds[0][1]}-{ds[0][2]}" if ds else ""
+    end = f"{ds[-1][0]}-{ds[-1][1]}-{ds[-1][2]}" if len(ds) >= 2 else ""
+    tags = [t.strip() for t in str(r.get("hashTags") or "").split(",") if t.strip()]
+    regions = sorted({_sido(t) for t in tags if _sido(t)})
+    url = str(r.get("pblancUrl") or "")
+    if url.startswith("/"):
+        url = "https://www.bizinfo.go.kr" + url
+    return {
+        "id": str(r.get("pblancId") or ""),
+        "title": _bizinfo_clean(r.get("pblancNm"), 200),
+        "url": url,
+        "org": _bizinfo_clean(r.get("jrsdInsttNm"), 60),
+        "exec": _bizinfo_clean(r.get("excInsttNm"), 60),
+        "field": _bizinfo_clean(r.get("pldirSportRealmLclasCodeNm"), 20) or BIZINFO_FIELDS.get(field_code, ""),
+        "target": _bizinfo_clean(r.get("trgetNm"), 80),
+        "summary": _bizinfo_clean(r.get("bsnsSumryCn"), 300),
+        "period": period[:60],
+        "begin": begin, "end": end,
+        "always": not end and bool(_re2.search(r"상시|소진|수시|별도", period)),
+        "regions": regions,                       # 비어 있으면 전국
+        "created": _bizinfo_clean(r.get("creatPnttm"), 10),
+    }
+
+
+def _bizinfo_fetch():
+    """기업마당에서 분야별 공고를 받아 하나로 (같은 공고 중복 제거)"""
+    import httpx as _hx
+    out = {}
+    for code in BIZINFO_FIELDS:
+        try:
+            r = _hx.get("https://www.bizinfo.go.kr/uss/rss/bizinfoApi.do",
+                        params={"crtfcKey": BIZINFO_API_KEY, "dataType": "json", "searchCnt": 300, "searchLclasId": code}, timeout=30)
+            j = r.json() if r.status_code == 200 else {}
+        except Exception as e:
+            print(f"[bizinfo] {code} 조회 오류: {e!r}")
+            continue
+        arr = j.get("jsonArray") if isinstance(j, dict) else None
+        if isinstance(arr, dict):
+            arr = arr.get("item")
+        if isinstance(arr, dict):
+            arr = [arr]
+        if not isinstance(arr, list):
+            print(f"[bizinfo] {code} 응답 형식 확인 필요: {str(j)[:200]}")
+            continue
+        for row in arr:
+            if isinstance(row, dict):
+                it = _bizinfo_item(row, code)
+                if it["id"] and it["title"]:
+                    out.setdefault(it["id"], it)
+    return list(out.values())
+
+
+def _bizinfo_refresh(force=False):
+    import json as _j
+    if not BIZINFO_API_KEY or _BIZINFO_MEM["busy"]:
+        return
+    if not force and _time.time() - _BIZINFO_MEM["t"] < BIZINFO_REFRESH_SEC and _BIZINFO_MEM["items"] is not None:
+        return
+    _BIZINFO_MEM["busy"] = True
+    try:
+        items = _bizinfo_fetch()
+        if items:
+            _BIZINFO_MEM.update(t=_time.time(), items=items)
+            db = SessionLocal()
+            try:
+                row = db.query(models.AppSetting).filter(models.AppSetting.key == "bizinfo_cache").first()
+                val = _j.dumps({"t": _BIZINFO_MEM["t"], "items": items}, ensure_ascii=False)
+                if row:
+                    row.value = val
+                else:
+                    db.add(models.AppSetting(key="bizinfo_cache", value=val))
+                db.commit()
+            finally:
+                db.close()
+            print(f"[bizinfo] 공고 {len(items)}건 갱신")
+        else:
+            _BIZINFO_MEM["t"] = _time.time() - BIZINFO_REFRESH_SEC + 1800     # 실패하면 30분 뒤 다시
+    finally:
+        _BIZINFO_MEM["busy"] = False
+
+
+def _bizinfo_items(db):
+    import json as _j
+    import threading as _th
+    if _BIZINFO_MEM["items"] is None:                     # 서버 재시작 직후 — 저장본부터
+        row = db.query(models.AppSetting).filter(models.AppSetting.key == "bizinfo_cache").first()
+        try:
+            saved = _j.loads(row.value) if row and row.value else None
+        except Exception:
+            saved = None
+        if saved and isinstance(saved.get("items"), list):
+            _BIZINFO_MEM.update(t=float(saved.get("t") or 0), items=saved["items"])
+    if _BIZINFO_MEM["items"] is None:
+        _bizinfo_refresh(force=True)                       # 처음 한 번은 기다려서 받음
+    elif _time.time() - _BIZINFO_MEM["t"] >= BIZINFO_REFRESH_SEC:
+        _th.Thread(target=_bizinfo_refresh, daemon=True).start()
+    return _BIZINFO_MEM["items"] or []
+
+
+@app.get("/announcements")
+def announcements(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """지원사업 공고 목록 — 접수 중·예정만 (마감 지난 공고 제외). 거르기는 화면에서"""
+    if not user_plan_tier(db, user):
+        raise HTTPException(status_code=403, detail="지원사업 공고는 구독 회원(Basic·Pro)만 볼 수 있어요.")
+    if not BIZINFO_API_KEY:
+        raise HTTPException(status_code=503, detail="공고 연동을 준비 중이에요.")
+    today = (datetime.utcnow() + timedelta(hours=9)).strftime("%Y-%m-%d")
+    items = [it for it in _bizinfo_items(db) if not it.get("end") or it["end"] >= today]
+    items.sort(key=lambda it: (it.get("end") or "9999-99-99", it.get("begin") or ""))
+    return {"items": items, "updated": (datetime.utcfromtimestamp(_BIZINFO_MEM["t"]) + timedelta(hours=9)).strftime("%Y-%m-%d %H:%M") if _BIZINFO_MEM["t"] else None,
+            "today": today}

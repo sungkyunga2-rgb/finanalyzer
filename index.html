@@ -1351,6 +1351,40 @@
   </div>
 </div>
 
+<!-- ───────────────────────── 지원사업 공고 (기업마당) ───────────────────────── -->
+<div id="page-grants" class="page">
+  <header>
+    <a class="logo" href="#" onclick="showPage('landing')"><span class="logo-kr"><span class="c1">피</span><span class="c2">나</span></span><span class="logo-en">Fin<span class="accent">Analyzer</span></span></a>
+    <div class="header-right" data-nav="grants"></div>
+  </header>
+  <div class="main">
+    <h2 style="font-size:20px;font-weight:600;margin-bottom:.4rem;letter-spacing:-0.02em;">지원사업 공고</h2>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;line-height:1.6;">기업마당에 올라온 정부·지자체 지원사업 중 <strong>접수 중이거나 접수 예정</strong>인 공고예요. <span id="gr-updated" style="color:var(--text3);"></span></p>
+    <div id="gr-locked" class="card hidden" style="text-align:center;padding:28px 18px;">
+      <div style="font-size:28px;margin-bottom:6px;">📢</div>
+      <div style="font-weight:700;margin-bottom:6px;">구독 회원 전용이에요</div>
+      <div id="gr-locked-msg" style="font-size:13px;color:var(--text2);margin-bottom:14px;">Basic·Pro 구독 중이면 지원사업 공고를 모아서 볼 수 있어요.</div>
+      <button class="btn btn-primary" onclick="showPage('charge')">요금제 보기</button>
+    </div>
+    <div id="gr-wrap" class="hidden">
+      <div class="card" style="padding:14px;margin-bottom:12px;">
+        <div id="gr-fields" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <select id="gr-region" onchange="htGrRender(true)" style="flex:0 0 auto;min-width:110px;padding:9px 10px;border:1px solid var(--border);border-radius:10px;font-size:13.5px;background:#fff;"><option value="">전체 지역</option></select>
+          <input id="gr-q" type="search" placeholder="공고명·기관 검색" oninput="htGrRender(true)" style="flex:1 1 160px;min-width:0;padding:9px 10px;border:1px solid var(--border);border-radius:10px;font-size:13.5px;background:#fff;" />
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--text2);">
+          <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="gr-soon" onchange="htGrRender(true)" /> 마감 임박 (7일 이내)</label>
+          <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="gr-open" onchange="htGrRender(true)" /> 지금 접수 중만</label>
+        </div>
+      </div>
+      <div id="gr-count" style="font-size:12.5px;color:var(--text3);margin:0 2px 8px;"></div>
+      <div id="gr-list"></div>
+      <button class="btn btn-full hidden" id="gr-more" onclick="htGrMore()" style="margin-top:10px;">더 보기</button>
+    </div>
+  </div>
+</div>
+
 <!-- ───────────────────────── 팀 관리 (요금제별 사용자 수) ───────────────────────── -->
 <div id="page-team" class="page">
   <header>
@@ -1997,6 +2031,7 @@ const NAV_ITEMS = [
   { key: "home",      label: "홈",      action: "showPage('landing')" },
   { key: "dashboard", label: "분석하기", action: "showPage('dashboard')" },
   { key: "history",   label: "분석이력", action: "goHistory()" },
+  { key: "grants",    label: "지원공고", action: "goGrants()" },
   { key: "community", label: "커뮤니티", action: "goCommunity()" },
   { key: "myinfo",    label: "내 정보",  action: "showPage('myinfo')" },
   { key: "charge",    label: "구독",     action: "showPage('charge')" },
@@ -2006,6 +2041,7 @@ const NAV_ITEMS = [
 const NAV_CURRENT = {
   dashboard: "dashboard",
   history: "history",
+  grants: "grants",
   community: "community",
   communityWrite: "community",
   communityDetail: "community",
@@ -6864,6 +6900,71 @@ async function teamLeave() {
 // ── 분석 이력 ───────────────────────────────────────────────────
 let historyItems = [];
 window.currentHistoryId = null;   // 현재 화면에 표시된 분석 결과의 이력 id
+
+// ── 지원사업 공고 (기업마당) — 구독 회원 전용 ──────────────────────
+const GR_FIELDS = ["전체", "금융", "창업", "경영", "기술", "수출", "인력", "내수", "기타"];
+const htGr = { items: null, field: "금융", shown: 30, today: "" };
+async function goGrants() {
+  if (!token) { showPage("login"); return; }
+  showPage("grants");
+  const sel = document.getElementById("gr-region");
+  if (sel.options.length === 1) {
+    HT_SIDO.forEach(r => sel.add(new Option(r, r)));
+    try { const loc = htReadForm().location; if (loc && HT_SIDO.includes(loc)) sel.value = loc; } catch (e) {}   // 분석 중인 업체 지역
+  }
+  document.getElementById("gr-fields").innerHTML = GR_FIELDS.map(f => `<button type="button" class="btn" data-f="${f}" onclick="htGr.field='${f}';htGrRender(true)" style="padding:6px 12px;font-size:13px;border-radius:999px;">${f}</button>`).join("");
+  const lock = document.getElementById("gr-locked"), wrap = document.getElementById("gr-wrap");
+  if (htGr.items) { lock.classList.add("hidden"); wrap.classList.remove("hidden"); return htGrRender(true); }
+  document.getElementById("gr-list").innerHTML = `<div style="text-align:center;color:var(--text3);font-size:13px;padding:30px 0;">공고를 불러오는 중...</div>`;
+  wrap.classList.remove("hidden"); lock.classList.add("hidden");
+  try {
+    const d = await api("GET", "/announcements");
+    htGr.items = d.items || []; htGr.today = d.today || new Date().toISOString().slice(0, 10);
+    document.getElementById("gr-updated").textContent = d.updated ? `(${d.updated} 기준)` : "";
+    htGrRender(true);
+  } catch (e) {
+    wrap.classList.add("hidden"); lock.classList.remove("hidden");
+    document.getElementById("gr-locked-msg").textContent = e.message || "공고를 불러오지 못했어요.";
+    lock.querySelector("button").classList.toggle("hidden", !/구독/.test(e.message || ""));
+  }
+}
+function htGrDays(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
+function htGrRender(reset) {
+  if (!htGr.items) return;
+  if (reset) htGr.shown = 30;
+  document.querySelectorAll("#gr-fields .btn").forEach(b => b.classList.toggle("btn-primary", b.dataset.f === htGr.field));
+  const region = document.getElementById("gr-region").value, q = document.getElementById("gr-q").value.trim().toLowerCase();
+  const soon = document.getElementById("gr-soon").checked, open = document.getElementById("gr-open").checked, today = htGr.today;
+  const list = htGr.items.filter(it => {
+    if (htGr.field !== "전체" && it.field !== htGr.field) return false;
+    if (region && it.regions && it.regions.length && !it.regions.includes(region)) return false;   // 지역 없음 = 전국
+    if (q && !(`${it.title} ${it.org} ${it.exec} ${it.target}`.toLowerCase().includes(q))) return false;
+    if (soon && !(it.end && htGrDays(today, it.end) <= 7)) return false;
+    if (open && it.begin && it.begin > today) return false;
+    return true;
+  });
+  document.getElementById("gr-count").textContent = `${list.length.toLocaleString()}건`;
+  const pill = (bg, c, t) => `<span style="background:${bg};color:${c};padding:2px 8px;border-radius:999px;">${t}</span>`;
+  const badge = it => {
+    if (it.begin && it.begin > today) return pill("#EEF4FB", "#185FA5", "접수 예정 · " + it.begin.slice(5).replace("-", "."));
+    if (it.end) { const n = htGrDays(today, it.end); return n <= 7 ? pill("#FDECEC", "#B42318", n === 0 ? "오늘 마감" : "D-" + n) : pill("#F2F4F7", "#475467", "D-" + n); }
+    return pill("#F2F4F7", "#475467", it.always ? "상시" : "기간 확인");
+  };
+  const esc = v => escapeHtml(v || "");
+  document.getElementById("gr-list").innerHTML = list.slice(0, htGr.shown).map(it => `
+    <a href="${esc(it.url)}" target="_blank" rel="noopener" class="card" style="display:block;padding:14px 16px;margin-bottom:8px;text-decoration:none;color:inherit;">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11.5px;font-weight:600;margin-bottom:6px;">
+        <span style="background:#EEF7F1;color:#18794E;padding:2px 8px;border-radius:999px;">${esc(it.field || "기타")}</span>
+        ${badge(it)}
+        <span style="color:var(--text3);font-weight:500;">${it.regions && it.regions.length ? esc(it.regions.join("·")) : "전국"}</span>
+      </div>
+      <div style="font-size:14.5px;font-weight:600;line-height:1.45;margin-bottom:4px;">${esc(it.title)}</div>
+      <div style="font-size:12.5px;color:var(--text2);">${esc([it.org, it.exec && it.exec !== it.org ? it.exec : ""].filter(Boolean).join(" · "))}</div>
+      <div style="font-size:12px;color:var(--text3);margin-top:4px;">${it.begin && it.end ? it.begin.replace(/-/g, ".") + " ~ " + it.end.replace(/-/g, ".") : esc(it.period || "")}${it.target ? " · 대상 " + esc(it.target) : ""}</div>
+    </a>`).join("") || `<div class="card" style="text-align:center;color:var(--text3);font-size:13px;padding:30px 0;">조건에 맞는 공고가 없어요.</div>`;
+  document.getElementById("gr-more").classList.toggle("hidden", list.length <= htGr.shown);
+}
+function htGrMore() { htGr.shown += 30; htGrRender(false); }
 
 function goHistory() {
   if (!token) { showPage("login"); return; }
