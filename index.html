@@ -770,7 +770,8 @@
     <h2 style="font-size:22px;font-weight:700;margin-bottom:1.5rem;letter-spacing:-0.02em;">계정 만들기</h2>
     <div class="card" style="margin-bottom:12px;">
       <div class="g-btn" data-text="signup_with" style="display:flex;justify-content:center;min-height:44px;"></div>
-      <div style="font-size:11.5px;color:var(--text3);text-align:center;margin-top:8px;">구글 계정으로 바로 가입할 수 있어요. 또는 아래에서 이메일로 가입하세요.</div>
+      <button type="button" class="k-btn hidden" onclick="htKakaoGo()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:400px;margin:8px auto 0;height:44px;border:none;border-radius:6px;background:#FEE500;color:rgba(0,0,0,.85);font-size:14px;font-weight:600;cursor:pointer;"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오로 시작하기</button>
+      <div style="font-size:11.5px;color:var(--text3);text-align:center;margin-top:8px;" id="social-signup-hint">구글 계정으로 바로 가입할 수 있어요. 또는 아래에서 이메일로 가입하세요.</div>
     </div>
     <div class="card">
       <div class="field">
@@ -851,6 +852,7 @@
       <button class="btn btn-primary btn-full mt1" onclick="doLogin()">로그인</button>
       <div style="display:flex;align-items:center;gap:10px;margin:14px 0 10px;font-size:12px;color:var(--text3);"><span style="flex:1;height:1px;background:var(--border);"></span>또는<span style="flex:1;height:1px;background:var(--border);"></span></div>
       <div class="g-btn" data-text="signin_with" style="display:flex;justify-content:center;min-height:44px;"></div>
+      <button type="button" class="k-btn hidden" onclick="htKakaoGo()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:400px;margin:8px auto 0;height:44px;border:none;border-radius:6px;background:#FEE500;color:rgba(0,0,0,.85);font-size:14px;font-weight:600;cursor:pointer;"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오 로그인</button>
       <div class="text-center" style="margin-top:12px;font-size:12px;color:var(--text3);">
         <a href="#" onclick="showPage('findId')" style="color:var(--text2);">아이디 찾기</a>
         <span style="margin:0 6px;">|</span>
@@ -1555,7 +1557,7 @@
     <!-- 비밀번호 변경 -->
     <div class="card hidden" id="myinfo-pw-card">
       <div class="card-title" style="margin-bottom:.75rem;" id="pwchange-title">비밀번호 변경</div>
-      <p id="pwchange-nopw" class="hidden" style="font-size:13px;color:var(--text2);margin-bottom:.75rem;">구글로 가입한 계정이라 비밀번호가 없어요. 이메일로도 로그인하려면 비밀번호를 설정하세요.</p>
+      <p id="pwchange-nopw" class="hidden" style="font-size:13px;color:var(--text2);margin-bottom:.75rem;">구글·카카오로 가입한 계정이라 비밀번호가 없어요. 이메일로도 로그인하려면 비밀번호를 설정하세요.</p>
       <div class="field" id="pwchange-current-row">
         <label>현재 비밀번호</label>
         <input type="password" id="pwchange-current" placeholder="현재 비밀번호" />
@@ -1807,7 +1809,7 @@
       ② 성명, 회사명 : 서비스이용에 따른 민원사항의 처리를 위한 본인식별<br/>
       ③ 전화번호 : 고지사항 전달, 본인 의사확인, 불만처리 등 의사소통 경로의 확보<br/>
       ④ 회사 기본 재무정보 : 컨설팅을 위한 회사 기본 재무정보 파악<br/>
-      ⑤ 구글 계정으로 가입·로그인하는 경우 : 구글이 제공하는 이메일 주소, 이름 — 회원 식별 및 로그인 (구글 계정 비밀번호는 받지 않습니다)</p>
+      ⑤ 구글 계정으로 가입·로그인하는 경우 : 구글이 제공하는 이메일 주소, 이름 — 회원 식별 및 로그인 (구글 계정 비밀번호는 받지 않습니다)<br/>⑥ 카카오 계정으로 가입·로그인하는 경우 : 카카오가 제공하는 이메일 주소 — 회원 식별 및 로그인 (카카오 계정 비밀번호는 받지 않습니다)</p>
       <br/>
       <p><strong>5. 개인정보의 보유 및 이용기간</strong></p>
       <p>정보주체 및 회원으로써 회사에 제공하는 서비스를 이용하는 동안 회사는 회원 및 정보주체들의 개인정보를 1년간 보존합니다. 본 동의는 언제든지 철회할 수 있으며, 개인정보의 이용과 관련하여 고객님께 불편을 드린 경우 언제라도 연락 주시면 신속하게 조치하겠습니다.</p>
@@ -2322,12 +2324,12 @@ async function htGoogleCallback(resp) {
     if (isNew) setTimeout(htPushAskAfterSignup, 600);
   } catch (e) { alertError(e.message); }
 }
-function htGoogleTerms(email) {
+function htGoogleTerms(email, title) {
   return new Promise(res => {
     const bg = document.createElement("div");
     bg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9600;display:flex;align-items:center;justify-content:center;padding:16px;";
     bg.innerHTML = `<div style="background:#fff;border-radius:16px;padding:22px 20px;max-width:360px;width:100%;color:#1a1a18;">
-      <div style="font-size:16px;font-weight:700;margin-bottom:6px;">구글 계정으로 가입</div>
+      <div style="font-size:16px;font-weight:700;margin-bottom:6px;">${escapeHtml(title || "구글 계정으로 가입")}</div>
       <div style="font-size:13px;color:#6b7a8d;margin-bottom:14px;line-height:1.6;">${escapeHtml(email)} 계정으로 피나에 가입해요.</div>
       <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5;"><input type="checkbox" id="g-terms" style="margin-top:3px;" />
         <span>이용약관 및 개인정보처리방침에 동의합니다. (필수)<br><a href="#" id="g-see-terms" style="color:#185FA5;font-size:12px;">약관 보기</a></span></label>
@@ -2341,7 +2343,50 @@ function htGoogleTerms(email) {
     bg.querySelector("#g-ok").onclick = () => { if (!bg.querySelector("#g-terms").checked) return alertError("이용약관 및 개인정보처리방침에 동의해 주세요."); done(true); };
   });
 }
+// ── 카카오 로그인 — 카카오 인가 화면 → 이 페이지로 돌아오면(?code=) 서버가 확인 ──
+let htKakaoId = "";
+function htKakaoRedirect() { return location.origin + location.pathname.replace(/index\.html$/, ""); }
+async function htKakaoInit() {
+  try {
+    const c = await api("GET", "/auth/kakao/config");
+    if (!c.enabled || !c.client_id) return;
+    htKakaoId = c.client_id;
+    document.querySelectorAll(".k-btn").forEach(b => b.classList.remove("hidden"));
+    const hint = document.getElementById("social-signup-hint");
+    if (hint) hint.textContent = "구글·카카오 계정으로 바로 가입할 수 있어요. 또는 아래에서 이메일로 가입하세요.";
+  } catch (e) {}
+}
+function htKakaoGo() {
+  if (!htKakaoId) return alertError("카카오 로그인을 준비 중이에요. 잠시 후 다시 눌러 주세요.");
+  const st = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  try { sessionStorage.setItem("fa_kakao_state", st); } catch (e) {}
+  location.href = "https://kauth.kakao.com/oauth/authorize?response_type=code&client_id=" + encodeURIComponent(htKakaoId)
+    + "&redirect_uri=" + encodeURIComponent(htKakaoRedirect()) + "&state=" + encodeURIComponent(st);
+}
+async function htKakaoReturn() {
+  const q = new URLSearchParams(location.search);
+  const code = q.get("code"), state = q.get("state"), err = q.get("error");
+  if (!code && !err) return;
+  let saved = ""; try { saved = sessionStorage.getItem("fa_kakao_state") || ""; sessionStorage.removeItem("fa_kakao_state"); } catch (e) {}
+  history.replaceState(null, "", location.pathname + location.hash);      // 주소창에서 code 지우기
+  if (err) { if (err !== "access_denied") alertError("카카오 로그인을 마치지 못했어요. 다시 시도해 주세요."); return; }
+  if (!saved || saved !== state) return alertError("카카오 로그인 확인에 실패했어요. 다시 시도해 주세요.");
+  try {
+    let d = await api("POST", "/auth/kakao", { code, redirect_uri: htKakaoRedirect() }), isNew = false;
+    if (d.need_terms) {
+      const ok = await htGoogleTerms(d.email, "카카오 계정으로 가입");
+      if (!ok) return;
+      isNew = true;
+      d = await api("POST", "/auth/kakao", { ticket: d.ticket, terms_agreed: true });
+    }
+    try { localStorage.setItem("fa_last_email", d.email); } catch (e) {}
+    htLoginApply(d);
+    if (isNew) setTimeout(htPushAskAfterSignup, 600);
+  } catch (e) { alertError(e.message); }
+}
 window.addEventListener("load", () => {
+  htKakaoInit();
+  htKakaoReturn();
   setTimeout(htGoogleInit, 200);
   if (/^#(terms|privacy)$/.test(location.hash)) setTimeout(() => showPage(location.hash.slice(1)), 300);   // 새 창에서 약관 보기
 });

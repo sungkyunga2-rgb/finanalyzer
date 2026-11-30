@@ -399,7 +399,7 @@ NO_PW_PREFIX = "!google:"          # 구글로 가입해 비밀번호가 없는 
 
 
 def _has_password(user):
-    return not str(user.password_hash or "").startswith(NO_PW_PREFIX)
+    return not str(user.password_hash or "").startswith("!")      # "!google:" / "!kakao:" — 소셜 가입(비밀번호 없음)
 
 
 def _pw_ok(user, pw):
@@ -457,6 +457,88 @@ def auth_google(body: GoogleLoginBody, db: Session = Depends(get_db)):
         db.commit()
         db.refresh(user)
         print(f"[google] 새 회원 가입: {email.split('@')[0][:3]}***")
+    return _login_payload(db, user)
+
+
+# ── 카카오 로그인 (REST: 인가 코드 → 서버에서 토큰 교환 → 이메일) ──────────
+KAKAO_REST_KEY = os.getenv("KAKAO_REST_KEY", "").strip()
+KAKAO_CLIENT_SECRET = os.getenv("KAKAO_CLIENT_SECRET", "").strip()
+KAKAO_REDIRECT_URIS = [u.strip() for u in (os.getenv("KAKAO_REDIRECT_URIS") or "https://sungkyunga2-rgb.github.io/finanalyzer/").split(",") if u.strip()]
+_kakao_tickets = {}        # 약관 동의 대기 — 인가 코드는 한 번만 쓸 수 있어 확인한 이메일을 잠시(10분) 보관
+
+
+@app.get("/auth/kakao/config")
+def auth_kakao_config():
+    """화면용 — REST 키는 인가 주소에 그대로 노출되는 값(client_id)이라 공개해도 됨"""
+    return {"enabled": bool(KAKAO_REST_KEY), "client_id": KAKAO_REST_KEY}
+
+
+class KakaoLoginBody(BaseModel):
+    code: str = ""
+    redirect_uri: str = ""
+    ticket: str = ""
+    terms_agreed: bool = False
+
+
+def _kakao_user_or_new(db, email, nickname, terms_agreed):
+    user = db.query(models.User).filter(_email_eq(email)).first()
+    if user:
+        return user
+    if not terms_agreed:
+        return None
+    user = models.User(email=email, password_hash="!kakao:" + uuid.uuid4().hex, token=str(uuid.uuid4()), credits=0,
+                       nickname=(nickname or email.split("@")[0])[:20], terms_agreed_at=datetime.utcnow())
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    print(f"[kakao] 새 회원 가입: {email.split('@')[0][:3]}***")
+    return user
+
+
+@app.post("/auth/kakao")
+def auth_kakao(body: KakaoLoginBody, db: Session = Depends(get_db)):
+    import httpx as _hx
+    if not KAKAO_REST_KEY:
+        raise HTTPException(status_code=503, detail="카카오 로그인이 아직 설정되지 않았어요.")
+    now = _time.time()
+    for k in [k for k, v in _kakao_tickets.items() if v["exp"] < now]:
+        _kakao_tickets.pop(k, None)
+    if body.ticket:                                   # 약관 동의 후 가입 마무리
+        t = _kakao_tickets.pop(body.ticket, None)
+        if not t:
+            raise HTTPException(status_code=400, detail="가입 시간이 지났어요. 카카오로 다시 시작해 주세요.")
+        user = _kakao_user_or_new(db, t["email"], t["nick"], body.terms_agreed)
+        if not user:
+            raise HTTPException(status_code=400, detail="약관에 동의해야 가입할 수 있어요.")
+        return _login_payload(db, user)
+    if body.redirect_uri not in KAKAO_REDIRECT_URIS or not body.code:
+        raise HTTPException(status_code=400, detail="카카오 로그인 요청이 올바르지 않아요.")
+    try:
+        data = {"grant_type": "authorization_code", "client_id": KAKAO_REST_KEY, "redirect_uri": body.redirect_uri, "code": body.code}
+        if KAKAO_CLIENT_SECRET:
+            data["client_secret"] = KAKAO_CLIENT_SECRET
+        tr = _hx.post("https://kauth.kakao.com/oauth/token", data=data, timeout=10)
+        tok = tr.json() if tr.status_code == 200 else {}
+        if not tok.get("access_token"):
+            print(f"[kakao] 토큰 교환 실패 {tr.status_code}: {str(tr.text)[:200]}")
+            raise HTTPException(status_code=401, detail="카카오 로그인 확인에 실패했어요. 다시 시도해 주세요.")
+        ur = _hx.get("https://kapi.kakao.com/v2/user/me", headers={"Authorization": f"Bearer {tok['access_token']}"}, timeout=10)
+        me = ur.json() if ur.status_code == 200 else {}
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"[kakao] 확인 오류: {e!r}")
+        raise HTTPException(status_code=502, detail="카카오 로그인 확인에 실패했어요. 잠시 후 다시 시도해 주세요.")
+    acc = me.get("kakao_account") or {}
+    email = str(acc.get("email") or "").strip().lower()
+    if not email or acc.get("is_email_verified") is False or acc.get("is_email_valid") is False:
+        raise HTTPException(status_code=401, detail="카카오 계정의 이메일을 확인할 수 없어요. 카카오 계정에 인증된 이메일이 있어야 가입할 수 있어요.")
+    nick = ((acc.get("profile") or {}).get("nickname") or (me.get("properties") or {}).get("nickname") or "")
+    user = _kakao_user_or_new(db, email, nick, False)
+    if not user:
+        tk = uuid.uuid4().hex
+        _kakao_tickets[tk] = {"email": email, "nick": nick, "exp": now + 600}
+        return {"need_terms": True, "email": email, "ticket": tk}
     return _login_payload(db, user)
 
 
