@@ -1388,6 +1388,10 @@
         <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--text2);">
           <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="gr-soon" onchange="htGrRender(true)" /> 마감 임박 (7일 이내)</label>
           <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="gr-open" onchange="htGrRender(true)" /> 현재 접수중인 공고</label>
+          <span id="gr-mine-wrap" class="hidden" style="display:flex;gap:6px;align-items:center;">
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="gr-mine" onchange="htGrRender(true)" /> <b id="gr-mine-name" style="color:var(--text);"></b> 맞춤 공고</label>
+            <select id="gr-mine-biz" class="hidden" onchange="htGrMineName();htGrRender(true)" style="padding:4px 6px;border:1px solid var(--border);border-radius:8px;font-size:12.5px;background:#fff;"></select>
+          </span>
         </div>
       </div>
       <div id="gr-semas" class="card hidden" style="padding:14px 16px;margin-bottom:12px;border-color:#BFD7F2;"></div>
@@ -7017,9 +7021,9 @@ async function goGrants() {
   const sel = document.getElementById("gr-region");
   if (sel.options.length === 1) {
     HT_SIDO.forEach(r => sel.add(new Option(r, r)));
-    try { const loc = htReadForm().location; if (loc && HT_SIDO.includes(loc)) sel.value = loc; } catch (e) {}   // 분석 중인 업체 지역
   }
   document.getElementById("gr-fields").innerHTML = GR_FIELDS.map(f => `<button type="button" class="btn" data-f="${f}" onclick="htGr.field='${f}';htGrRender(true)" style="padding:6px 12px;font-size:13px;border-radius:999px;">${f}</button>`).join("");
+  htGrMineLoad();
   const lock = document.getElementById("gr-locked"), wrap = document.getElementById("gr-wrap");
   if (htGr.items) { lock.classList.add("hidden"); wrap.classList.remove("hidden"); return htGrRender(true); }
   document.getElementById("gr-list").innerHTML = `<div style="text-align:center;color:var(--text3);font-size:13px;padding:30px 0;">공고를 불러오는 중...</div>`;
@@ -7036,6 +7040,31 @@ async function goGrants() {
     document.getElementById("gr-locked-msg").textContent = e.message || "공고를 불러오지 못했어요.";
   }
 }
+// (업체명) 맞춤 공고 — 알림 받는 업체(구독 회원) 또는 지금 분석 중인 업체 기준: 지역(전국 포함) + 금융, 업력 7년 미만이면 창업
+async function htGrMineLoad() {
+  let list = [];
+  if (token) { try { list = (await api("GET", "/watch/list")).items || []; } catch (e) {} }
+  if (!list.length) {
+    try { const f = htReadForm(); if (f.company_name && f.location) list = [{ id: "form", company_name: f.company_name, location: f.location, founded: f.founded || "" }]; } catch (e) {}
+  }
+  htGr.mine = list;
+  const wrap = document.getElementById("gr-mine-wrap"), sel = document.getElementById("gr-mine-biz");
+  wrap.classList.toggle("hidden", !list.length);
+  sel.classList.toggle("hidden", list.length < 2);
+  sel.innerHTML = list.map((w, i) => `<option value="${i}">${escapeHtml(w.company_name || "업체")}</option>`).join("");
+  htGrMineName();
+}
+function htGrMineName() {
+  const w = (htGr.mine || [])[Number(document.getElementById("gr-mine-biz").value) || 0];
+  document.getElementById("gr-mine-name").textContent = w ? (w.company_name || "내 업체") : "";
+}
+function htGrMineMatch(it, w, today) {
+  if (it.regions && it.regions.length && w.location && !it.regions.includes(w.location)) return false;
+  const m = /^(\d{4})-(\d{2})/.exec(w.founded || ""), t = new Date(today);
+  const months = m ? (t.getFullYear() - Number(m[1])) * 12 + (t.getMonth() + 1 - Number(m[2])) : null;
+  if (!(it.field === "금융" || (it.field === "창업" && months !== null && months < 84))) return false;
+  return !/예비\s*창업/.test(`${it.title || ""} ${it.target || ""}`);
+}
 function htGrDays(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
 function htGrRender(reset) {
   if (!htGr.items) return;
@@ -7043,12 +7072,14 @@ function htGrRender(reset) {
   document.querySelectorAll("#gr-fields .btn").forEach(b => b.classList.toggle("btn-primary", b.dataset.f === htGr.field));
   const region = document.getElementById("gr-region").value, q = document.getElementById("gr-q").value.trim().toLowerCase();
   const soon = document.getElementById("gr-soon").checked, open = document.getElementById("gr-open").checked, today = htGr.today;
+  const mine = document.getElementById("gr-mine").checked ? (htGr.mine || [])[Number(document.getElementById("gr-mine-biz").value) || 0] : null;
   const list = htGr.items.filter(it => {
     if (htGr.field !== "전체" && it.field !== htGr.field) return false;
     if (region && it.regions && it.regions.length && !it.regions.includes(region)) return false;   // 지역 없음 = 전국
     if (q && !(`${it.title} ${it.org} ${it.exec} ${it.target}`.toLowerCase().includes(q))) return false;
     if (soon && !(it.end && htGrDays(today, it.end) <= 7)) return false;
     if (open && it.begin && it.begin > today) return false;
+    if (mine && !htGrMineMatch(it, mine, today)) return false;
     return true;
   });
   document.getElementById("gr-count").textContent = `${list.length.toLocaleString()}건`;

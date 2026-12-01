@@ -8123,7 +8123,8 @@ def run_watch_alerts(db, force=False):
 @app.get("/watch/list")
 def watch_list(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     rows = db.query(models.WatchBiz).filter(models.WatchBiz.user_id == user.id).order_by(models.WatchBiz.updated_at.desc()).all()
-    return {"items": [{"id": w.id, "company_name": w.company_name, "business_number": _biz_fmt(w.business_number or ""), "location": w.location} for w in rows]}
+    return {"items": [{"id": w.id, "company_name": w.company_name, "business_number": _biz_fmt(w.business_number or ""), "location": w.location,
+                       "founded": w.founded or ""} for w in rows]}
 
 
 @app.delete("/watch/{wid}")
