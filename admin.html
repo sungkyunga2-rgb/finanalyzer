@@ -161,6 +161,7 @@
     <button class="btn-ghost btn-full" onclick="toggleFunnel()" id="funnelToggleBtn" style="margin-top:8px;">📊 운영 지표 보기</button>
     <button class="btn-ghost btn-full" onclick="toggleStats()" id="statsToggleBtn" style="margin-top:8px;">📈 방문 통계 보기</button>
     <button class="btn-ghost btn-full" onclick="togglePush()" id="pushToggleBtn" style="margin-top:8px;">🔔 일정 알림 보내기</button>
+    <button class="btn-ghost btn-full" onclick="refreshGrants(this)" style="margin-top:8px;">🔄 지원공고 지금 다시 받기</button>
   </div>
 
   <!-- 전체 회원 목록 -->
@@ -853,6 +854,13 @@ async function toggleFunnel() {
     card.classList.remove("hidden");
     btn.textContent = "📊 운영 지표 닫기";
   } catch (e) { toast("오류: " + e.message); btn.textContent = "📊 운영 지표 보기"; }
+}
+
+async function refreshGrants(btn) {
+  btn.disabled = true;
+  try { await api("POST", "/admin/announcements/refresh"); toast("공고를 다시 받는 중이에요. 1~2분 뒤 지원공고를 새로고침해 보세요."); }
+  catch (e) { toast("오류: " + e.message); }
+  finally { setTimeout(() => { btn.disabled = false; }, 5000); }
 }
 
 async function toggleStats() {

@@ -8368,3 +8368,17 @@ def _kst_items(db):
 
 def _title_key(t):
     return _re2.sub(r"[\s\[\]()「」『』<>\"'·ㆍ,.\-_:]+", "", str(t or "")).lower()
+
+
+@app.post("/admin/announcements/refresh")
+def admin_announcements_refresh(_: bool = Depends(check_admin)):
+    """지원공고 지금 다시 받기 (기업마당·K-Startup·소진공·중진공) — 6시간을 기다리지 않음"""
+    import threading as _th
+    def job():
+        for name, fn in (("bizinfo", lambda: _bizinfo_refresh(force=True)), ("semas", _semas_refresh), ("kosmes", _kosmes_refresh), ("kstartup", _kst_refresh)):
+            try:
+                fn()
+            except Exception as e:
+                print(f"[{name}] 새로고침 오류: {e!r}")
+    _th.Thread(target=job, daemon=True).start()
+    return {"started": True}
