@@ -7841,7 +7841,12 @@ def announcements(db: Session = Depends(get_db)):
     except Exception as e:
         print(f"[semas] 오류: {e!r}")
         semas = []
-    return {"items": items, "semas": semas, "semas_url": SEMAS_NOTICE_URL, "updated": (datetime.utcfromtimestamp(_BIZINFO_MEM["t"]) + timedelta(hours=9)).strftime("%Y-%m-%d %H:%M") if _BIZINFO_MEM["t"] else None,
+    try:
+        kosmes = _kosmes_items(db)
+    except Exception as e:
+        print(f"[kosmes] 오류: {e!r}")
+        kosmes = []
+    return {"items": items, "semas": semas, "semas_url": SEMAS_NOTICE_URL, "kosmes": kosmes, "kosmes_url": KOSMES_NOTICE_URL, "updated": (datetime.utcfromtimestamp(_BIZINFO_MEM["t"]) + timedelta(hours=9)).strftime("%Y-%m-%d %H:%M") if _BIZINFO_MEM["t"] else None,
             "today": today}
 
 
@@ -8180,3 +8185,88 @@ def brand_set(body: BrandBody, user: models.User = Depends(get_current_user), db
     user.brand_name, user.brand_logo = name, logo
     db.commit()
     return {"name": name, "logo": logo}
+
+
+# ── 중진공 정책자금 공지 (kosmes.or.kr 공지사항 '자금지원' 분류 — 로그인 없이 공개) ──────────
+#  6시간마다 최근 공지 20건 중 자금지원만 지원공고에 '중진공'으로 표시. 새 공고·신청·접수 공지는 웹푸시 1번
+KOSMES_NOTICE_URL = "https://www.kosmes.or.kr/nsh/SH/NTS/SHNTS001M0.do"
+_KOSMES_MEM = {"t": 0.0, "items": None, "busy": False}
+
+
+def _kosmes_fetch():
+    import httpx as _hx
+    try:
+        r = _hx.post("https://www.kosmes.or.kr/sh/nts/notice_list.json",
+                     data={"nowPage": "1", "pageCount": "10", "rowCount": "30", "param": "proc=List", "bKind": "popluar", "activatedTab": "01"},
+                     headers={"X-Requested-With": "XMLHttpRequest", "Accept": "application/json", "Referer": KOSMES_NOTICE_URL, "User-Agent": "Mozilla/5.0"},
+                     timeout=20)
+        rows = (r.json() or {}).get("ds_infoList") or []
+    except Exception as e:
+        print(f"[kosmes] 공지 조회 오류: {e!r}")
+        return []
+    out, seen = [], set()
+    for x in rows:
+        if not isinstance(x, dict) or not x.get("TITL_NM") or str(x.get("CATG_CD") or "") != "자금지원":
+            continue
+        seq = str(x.get("SLNO") or "")
+        if not seq or seq in seen:
+            continue
+        seen.add(seq)
+        out.append({"seq": seq, "title": _bizinfo_clean(x.get("TITL_NM"), 200), "cls": "자금지원",
+                    "date": _bizinfo_clean(x.get("REG_DTM"), 10), "until": _bizinfo_clean(x.get("VALI_DT"), 10)})
+    return out
+
+
+def _kosmes_refresh():
+    import json as _j
+    if _KOSMES_MEM["busy"]:
+        return
+    _KOSMES_MEM["busy"] = True
+    try:
+        items = _kosmes_fetch()
+        if not items:
+            _KOSMES_MEM["t"] = _time.time() - BIZINFO_REFRESH_SEC + 1800
+            return
+        db = SessionLocal()
+        try:
+            row = db.query(models.AppSetting).filter(models.AppSetting.key == "kosmes_notices").first()
+            try:
+                prev = _j.loads(row.value) if row and row.value else None
+            except Exception:
+                prev = None
+            if prev is not None:
+                old = {str(s) for s in prev.get("seqs", [])}
+                new = [it for it in items if it["seq"] not in old and _re2.search(r"공고|신청|접수", it["title"])]
+                if new:
+                    subs = db.query(models.PushSubscription).all()
+                    body = new[0]["title"][:120] + (f" 외 {len(new) - 1}건" if len(new) > 1 else "")
+                    ok = sum(1 for sb in subs if _push_send(db, sb, "중진공 정책자금 새 공지", body, "./#grants"))
+                    print(f"[kosmes] 새 공지 {len(new)}건 → 알림 {ok}/{len(subs)}")
+            seqs = sorted({it["seq"] for it in items} | ({str(s) for s in prev.get("seqs", [])} if prev else set()), key=lambda s: -int(s) if s.isdigit() else 0)[:200]
+            val = _j.dumps({"t": _time.time(), "items": items, "seqs": seqs}, ensure_ascii=False)
+            if row:
+                row.value = val
+            else:
+                db.add(models.AppSetting(key="kosmes_notices", value=val))
+            db.commit()
+        finally:
+            db.close()
+        _KOSMES_MEM.update(t=_time.time(), items=items)
+    finally:
+        _KOSMES_MEM["busy"] = False
+
+
+def _kosmes_items(db):
+    import json as _j
+    import threading as _th
+    if _KOSMES_MEM["items"] is None:
+        row = db.query(models.AppSetting).filter(models.AppSetting.key == "kosmes_notices").first()
+        try:
+            saved = _j.loads(row.value) if row and row.value else None
+        except Exception:
+            saved = None
+        if saved and isinstance(saved.get("items"), list):
+            _KOSMES_MEM.update(t=float(saved.get("t") or 0), items=saved["items"])
+    if _KOSMES_MEM["items"] is None or _time.time() - _KOSMES_MEM["t"] >= BIZINFO_REFRESH_SEC:
+        _th.Thread(target=_kosmes_refresh, daemon=True).start()
+    return _KOSMES_MEM["items"] or []
