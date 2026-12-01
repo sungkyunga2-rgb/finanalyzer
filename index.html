@@ -1554,6 +1554,7 @@
         <button class="btn btn-primary" id="push-toggle-btn" onclick="htPushToggle()" style="white-space:nowrap;">알림 켜기</button>
       </div>
       <div id="push-alert-list" style="margin-top:10px;"></div>
+      <div id="watch-list" style="margin-top:10px;"></div>
       <button class="btn hidden" id="push-test-btn" onclick="htPushTest()" style="margin-top:8px;font-size:13px;">테스트 알림 보내기</button>
       <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--text2);margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
         <input type="checkbox" id="mkt-toggle" style="margin-top:3px;" onchange="htMarketingSet(this)" />
@@ -2117,6 +2118,7 @@ function showPage(name) {
   if (name === "myinfo") {
     htPushRefresh();
     htMarketingLoad();
+    htWatchLoad();
     document.getElementById("myinfo-pw").value = "";
     document.getElementById("myinfo-error").style.display = "none";
     document.getElementById("myinfo-verify-card").classList.remove("hidden");
@@ -2484,6 +2486,7 @@ window.addEventListener("load", () => {
   setTimeout(htGoogleInit, 200);
   if (/^#(terms|privacy)$/.test(location.hash)) setTimeout(() => showPage(location.hash.slice(1)), 300);   // 새 창에서 약관 보기
   if (location.hash === "#grants") setTimeout(goGrants, 300);                                              // 소진공 새 공지 알림에서 열기
+  if (location.hash === "#recheck") setTimeout(() => showPage(token ? "dashboard" : "login"), 300);       // 부가세 신고 뒤 재점검 안내에서 열기
 });
 { const _showPage = showPage; showPage = function (n) { const r = _showPage.apply(this, arguments); setTimeout(htGoogleRender, 60); return r; }; }
 
@@ -5866,6 +5869,8 @@ async function doHometaxAnalyze() {
     dr = await api("POST", "/hometax/limit", { input, consume: true });   // 이용 확인 + 예상 한도(서버 계산)
     input.__full = dr.full !== false;
     input.__okOrgs = dr.ok_orgs || 0;
+    if (dr.watched && !(window.Notification && Notification.permission === "granted"))
+      setTimeout(() => toast("내 정보에서 알림을 켜면 이 업체 맞춤 공고와 재점검 안내를 받을 수 있어요."), 1500);
     if (dr.tier === "basic" && !userBasicBiz) { const b = String(input.business_number || "").replace(/\D/g, ""); userBasicBiz = `${b.slice(0, 3)}-${b.slice(3, 5)}-${b.slice(5)}`; }
     userCredits = dr.remaining_credits;
     localStorage.setItem("fa_credits", userCredits);
@@ -6026,6 +6031,22 @@ async function htMarketingSet(el) {
     toast(el.checked ? "일정 안내 수신에 동의했어요." : "일정 안내 수신 동의를 철회했어요.");
   } catch (e) { el.checked = !el.checked; alertError(e.message); }
   finally { el.disabled = false; }
+}
+// 맞춤 공고·재점검 알림 받는 업체 (구독 회원이 분석한 업체 자동 등록)
+async function htWatchLoad() {
+  const el = document.getElementById("watch-list");
+  if (!el || !token) return;
+  try {
+    const d = await api("GET", "/watch/list");
+    el.innerHTML = (d.items || []).length ? `<div style="font-size:12.5px;font-weight:600;color:var(--text2);padding-top:10px;border-top:1px solid var(--border);">맞춤 공고 · 재점검 알림 받는 업체</div>
+      <div style="font-size:11.5px;color:var(--text3);margin:2px 0 4px;">업체에 맞는 새 공고(하루 1번)와 부가세 신고 뒤 한도 재확인 안내를 보내드려요.</div>` +
+      d.items.map(w => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;padding:6px 0;">
+        <span><b>${escapeHtml(w.company_name || "업체")}</b>${w.business_number ? ` · ${escapeHtml(w.business_number)}` : ""}${w.location ? ` · ${escapeHtml(w.location)}` : ""}</span>
+        <button class="btn" style="padding:5px 9px;font-size:12px;" onclick="htWatchDel(${w.id})">삭제</button></div>`).join("") : "";
+  } catch (e) { el.innerHTML = ""; }
+}
+async function htWatchDel(id) {
+  try { await api("DELETE", "/watch/" + id); htWatchLoad(); } catch (e) { alertError(e.message); }
 }
 async function htPushDelAlert(id) {
   try { await api("DELETE", "/push/alerts/" + id); htPushRefresh(); } catch (e) { alertError(e.message); }

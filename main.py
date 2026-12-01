@@ -3968,7 +3968,13 @@ def hometax_limit(body: HometaxLimitBody, user: models.User = Depends(get_curren
                 print(f"[bojeung] 오류: {e!r}")
     if full and tier == "basic":
         L = _ht_mask_basic(L)
-    return {"full": full, "limit": L if full else None, "ok_orgs": ok_orgs, "tier": tier,
+    watched = False
+    if body.consume and subscribed:
+        try:
+            watched = _watch_upsert(db, user, tier, body.input or {})
+        except Exception as e:
+            print(f"[watch] 등록 오류: {e!r}")
+    return {"full": full, "limit": L if full else None, "ok_orgs": ok_orgs, "tier": tier, "watched": watched,
             "credits_used": used, "remaining_credits": user.credits, "subscribed": subscribed}
 
 
@@ -5035,6 +5041,8 @@ def delete_user_all(db: Session, user):
     cleanup_user_team(db, user)   # 팀 소속/초대 정리 (대표면 팀 해산)
     cleanup_user_push(db, user)   # 알림 구독·알림 예약 삭제
     db.query(M.Subscription).filter(M.Subscription.user_id == uid).delete(synchronize_session=False)   # 해지된 구독 기록
+    db.query(M.WatchBiz).filter(M.WatchBiz.user_id == uid).delete(synchronize_session=False)
+    db.query(M.FundAlert).filter(M.FundAlert.user_id == uid).delete(synchronize_session=False)
     db.flush()
     db.delete(user)
     db.commit()
@@ -7275,6 +7283,10 @@ def _maybe_run_alerts():
             run_fund_alerts(d)
         except Exception as e:
             print(f"[alerts] 실행 오류: {e!r}")
+        try:
+            run_watch_alerts(d)
+        except Exception as e:
+            print(f"[watch] 실행 오류: {e!r}")
         finally:
             d.close()
     _threading.Thread(target=job, daemon=True).start()
@@ -7413,7 +7425,9 @@ def push_alert_delete(alert_id: int, user: models.User = Depends(get_current_use
 @app.post("/admin/alerts/run")
 def admin_alerts_run(force: bool = False, _: bool = Depends(check_admin), db: Session = Depends(get_db)):
     """외부 크론에서 하루 1회 호출 (한국 시간 9~20시 사이 권장)"""
-    return run_fund_alerts(db, force=force)
+    r = run_fund_alerts(db, force=force)
+    r["watch"] = run_watch_alerts(db, force=force)
+    return r
 
 
 # ══════════════════════════════════════════════════════════════
@@ -7708,7 +7722,7 @@ def _bizinfo_item(r, field_code):
         "begin": begin, "end": end,
         "always": not end and bool(_re2.search(r"상시|소진|수시|별도", period)),
         "regions": regions,                       # 비어 있으면 전국
-        "created": _bizinfo_clean(r.get("creatPnttm"), 10),
+        "created": (lambda d: f"{d[0]}-{d[1]}-{d[2]}" if d else "")(_re2.search(r"(20\d{2})[-.]?(\d{2})[-.]?(\d{2})", str(r.get("creatPnttm") or "")) and _re2.search(r"(20\d{2})[-.]?(\d{2})[-.]?(\d{2})", str(r.get("creatPnttm") or "")).groups()),   # 등록일 YYYY-MM-DD
     }
 
 
@@ -7772,12 +7786,12 @@ def _bizinfo_refresh(force=False):
             _BIZINFO_MEM.update(t=_time.time(), items=items)
             db = SessionLocal()
             try:
-                row = db.query(models.AppSetting).filter(models.AppSetting.key == "bizinfo_cache_v2").first()
+                row = db.query(models.AppSetting).filter(models.AppSetting.key == "bizinfo_cache_v3").first()
                 val = _j.dumps({"t": _BIZINFO_MEM["t"], "items": items}, ensure_ascii=False)
                 if row:
                     row.value = val
                 else:
-                    db.add(models.AppSetting(key="bizinfo_cache_v2", value=val))
+                    db.add(models.AppSetting(key="bizinfo_cache_v3", value=val))
                 db.commit()
             finally:
                 db.close()
@@ -7792,7 +7806,7 @@ def _bizinfo_items(db):
     import json as _j
     import threading as _th
     if _BIZINFO_MEM["items"] is None:                     # 서버 재시작 직후 — 저장본부터
-        row = db.query(models.AppSetting).filter(models.AppSetting.key == "bizinfo_cache_v2").first()
+        row = db.query(models.AppSetting).filter(models.AppSetting.key == "bizinfo_cache_v3").first()
         try:
             saved = _j.loads(row.value) if row and row.value else None
         except Exception:
@@ -7980,3 +7994,138 @@ def admin_funnel(weeks: int = 8, _: bool = Depends(check_admin), db: Session = D
     total_users = db.query(models.User).count()
     active_subs = db.query(models.Subscription).filter(models.Subscription.status.in_(["active", "cancel_scheduled"])).count()
     return {"weeks": out, "total": tot, "cost_per_call": HY_COST_PER_CALL, "users": total_users, "active_subs": active_subs}
+
+
+# ══════════════════════════════════════════════════════════════
+#  구독 회원 업체 알림 — ① 맞춤 공고(하루 1번 모아서) ② 부가세 신고 뒤 재점검 안내
+#  분석(이용 차감)할 때 업체를 자동 등록. 홈택스 재조회는 대표자 인증이 필요해 자동으로 하지 않고 '다시 확인' 안내만 보냄
+# ══════════════════════════════════════════════════════════════
+WATCH_MAX_PRO = 100
+_WATCH_LOCK = _threading.Lock()
+
+
+def _watch_upsert(db, user, tier, inp):
+    biz = _biz_digits(inp.get("business_number"))
+    name = _ht_s(inp.get("company_name")).strip()[:120]
+    if not biz and not name:
+        return False
+    q = db.query(models.WatchBiz).filter(models.WatchBiz.user_id == user.id)
+    w = (q.filter(models.WatchBiz.business_number == biz) if biz else q.filter(models.WatchBiz.company_name == name)).first()
+    now = datetime.utcnow()
+    if not w:
+        w = models.WatchBiz(user_id=user.id, business_number=biz, grant_checked_at=now)       # 등록 전 공고는 보내지 않음
+        db.add(w)
+    w.company_name = name or w.company_name
+    w.biz_type = "corp" if inp.get("biz_type") == "corp" else "personal"
+    w.location = _sido(_ht_s(inp.get("location"))) or _ht_s(inp.get("location"))[:16]
+    w.founded = _ht_s(inp.get("founded"))[:10]
+    w.updated_at = now
+    db.commit()
+    rows = q.order_by(models.WatchBiz.updated_at.desc()).all()
+    keep = 1 if tier == "basic" else WATCH_MAX_PRO            # Basic은 1개 업체
+    for old in rows[keep:]:
+        db.delete(old)
+    db.commit()
+    return True
+
+
+def _watch_months(w, today):
+    try:
+        y, mo = int(w.founded[:4]), int(w.founded[5:7])
+        return (today.year - y) * 12 + today.month - mo
+    except (ValueError, TypeError):
+        return None
+
+
+def _watch_match(w, it, today_s):
+    """업체에 맞는 공고 — 지역(전국 포함) + 금융, 업력 7년 미만이면 창업도. 예비창업 전용·마감 지난 공고 제외"""
+    if it.get("end") and it["end"] < today_s:
+        return False
+    if it.get("regions") and w.location not in it["regions"]:
+        return False
+    months = _watch_months(w, datetime.strptime(today_s, "%Y-%m-%d").date())
+    young = months is not None and months < 84
+    if it.get("field") == "금융":
+        pass
+    elif it.get("field") == "창업" and young:
+        pass
+    else:
+        return False
+    if _re2.search(r"예비\s*창업", it.get("title", "") + " " + it.get("target", "")):
+        return False
+    return True
+
+
+def _watch_recheck_key(w, today):
+    """부가세 신고(1·7월 25일 확정, 법인은 4·10월 예정도) 다음 날~그달 말 → 안내 키"""
+    months = (1, 4, 7, 10) if w.biz_type == "corp" else (1, 7)
+    if today.month in months and today.day >= 26:
+        return f"{today.year}-{today.month:02d}"
+    return ""
+
+
+def run_watch_alerts(db, force=False):
+    now = datetime.utcnow() + timedelta(hours=9)
+    if not force and not (9 <= now.hour < 20):
+        return {"skipped": "night"}
+    if not _WATCH_LOCK.acquire(blocking=False):
+        return {"skipped": "busy"}
+    try:
+        today, today_s = now.date(), now.strftime("%Y-%m-%d")
+        try:
+            items = _bizinfo_items(db) if BIZINFO_API_KEY else []
+        except Exception:
+            items = _BIZINFO_MEM["items"] or []
+        by_user = {}
+        for w in db.query(models.WatchBiz).all():
+            by_user.setdefault(w.user_id, []).append(w)
+        sent_g = sent_r = 0
+        for uid, ws in by_user.items():
+            subs = db.query(models.PushSubscription).filter(models.PushSubscription.user_id == uid).all()
+            user = db.query(models.User).filter(models.User.id == uid).first()
+            if not subs or not user or not user_plan_tier(db, user):
+                continue
+            # ① 맞춤 공고 — 하루 1번, 마지막 확인 뒤 올라온 공고만
+            due = [w for w in ws if not w.grant_checked_at or (w.grant_checked_at + timedelta(hours=9)).date() < today]
+            if due and items:
+                hits = []
+                for w in due:
+                    since = ((w.grant_checked_at or datetime.utcnow()) + timedelta(hours=9)).strftime("%Y-%m-%d")
+                    m = [it for it in items if (it.get("created") or "") >= since and _watch_match(w, it, today_s)]
+                    if m:
+                        hits.append((w, m))
+                    w.grant_checked_at = datetime.utcnow()
+                if hits:
+                    w0, m0 = hits[0]
+                    n = sum(len(m) for _, m in hits)
+                    title = f"{w0.company_name or '등록한 업체'}{' 외 ' + str(len(hits) - 1) + '곳' if len(hits) > 1 else ''} 맞춤 새 공고 {n}건"
+                    if any(_push_send(db, sb, title, m0[0]["title"][:120], "./#grants") for sb in subs):
+                        sent_g += 1
+            # ② 재점검 안내 — 신고 시기마다 1번
+            rk = [(w, _watch_recheck_key(w, today)) for w in ws]
+            rk = [(w, k) for w, k in rk if k and w.recheck_key != k]
+            if rk:
+                w0 = rk[0][0]
+                title = "부가세 신고가 끝났어요"
+                body = f"{w0.company_name or '등록한 업체'}{' 외 ' + str(len(rk) - 1) + '곳' if len(rk) > 1 else ''} — 최신 매출로 예상 한도를 다시 확인해 보세요."
+                if any(_push_send(db, sb, title, body, "./#recheck") for sb in subs):
+                    sent_r += 1
+                for w, k in rk:
+                    w.recheck_key = k
+            db.commit()
+        return {"grants": sent_g, "recheck": sent_r, "users": len(by_user)}
+    finally:
+        _WATCH_LOCK.release()
+
+
+@app.get("/watch/list")
+def watch_list(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = db.query(models.WatchBiz).filter(models.WatchBiz.user_id == user.id).order_by(models.WatchBiz.updated_at.desc()).all()
+    return {"items": [{"id": w.id, "company_name": w.company_name, "business_number": _biz_fmt(w.business_number or ""), "location": w.location} for w in rows]}
+
+
+@app.delete("/watch/{wid}")
+def watch_delete(wid: int, user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    db.query(models.WatchBiz).filter(models.WatchBiz.id == wid, models.WatchBiz.user_id == user.id).delete()
+    db.commit()
+    return {"ok": True}

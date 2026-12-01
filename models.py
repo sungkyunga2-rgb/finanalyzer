@@ -251,3 +251,19 @@ class DailyStat(Base):
     day  = Column(String(10), index=True)        # "2026-12-01"
     kind = Column(String(32), index=True)
     n    = Column(Integer, default=0)
+
+
+class WatchBiz(Base):
+    """구독 회원이 분석한 업체 — 맞춤 공고 알림·분기 재점검 안내용 (주민번호·인증 정보 없음, 회원이 지우면 삭제)"""
+    __tablename__ = "watch_biz"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, index=True, nullable=False)
+    business_number = Column(String(16), default="")
+    company_name = Column(String(128), default="")
+    biz_type = Column(String(16), default="")           # corp / personal
+    location = Column(String(16), default="")           # 시·도 (서울, 경기 …)
+    founded = Column(String(10), default="")            # 창업년월 YYYY-MM
+    grant_checked_at = Column(DateTime, nullable=True)  # 이 시각 이후 올라온 공고만 알림
+    recheck_key = Column(String(16), default="")        # 마지막으로 재점검 안내한 신고 시기 (예: 2026-07)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow)
