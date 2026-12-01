@@ -8121,10 +8121,30 @@ def run_watch_alerts(db, force=False):
 
 
 @app.get("/watch/list")
-def watch_list(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+def watch_list(with_history: bool = False, user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """알림 받는 업체. with_history=1이면 (지원공고 맞춤 공고용) 분석 이력의 원클릭 업체도 덧붙임 — 최근 순, 같은 업체는 하나"""
+    import json as _j
     rows = db.query(models.WatchBiz).filter(models.WatchBiz.user_id == user.id).order_by(models.WatchBiz.updated_at.desc()).all()
-    return {"items": [{"id": w.id, "company_name": w.company_name, "business_number": _biz_fmt(w.business_number or ""), "location": w.location,
-                       "founded": w.founded or ""} for w in rows]}
+    items = [{"id": w.id, "company_name": w.company_name, "business_number": _biz_fmt(w.business_number or ""), "location": w.location,
+              "founded": w.founded or ""} for w in rows]
+    if with_history:
+        seen = {(_biz_digits(i["business_number"]) or i["company_name"]) for i in items}
+        for h in db.query(models.AnalysisHistory).filter(models.AnalysisHistory.user_id == user.id, models.AnalysisHistory.source_type == "hometax") \
+                   .order_by(models.AnalysisHistory.created_at.desc()).limit(60).all():
+            try:
+                inp = (_j.loads(h.data_json or "{}") or {}).get("hometax") or {}
+            except Exception:
+                continue
+            loc = _sido(_ht_s(inp.get("location"))) or _ht_s(inp.get("location"))
+            key = _biz_digits(inp.get("business_number")) or _ht_s(inp.get("company_name"))
+            if not loc or not key or key in seen:
+                continue
+            seen.add(key)
+            items.append({"id": f"h{h.id}", "company_name": _ht_s(inp.get("company_name")) or "업체", "business_number": _biz_fmt(_biz_digits(inp.get("business_number"))),
+                          "location": loc, "founded": _ht_s(inp.get("founded"))[:10]})
+            if len(items) >= 100:
+                break
+    return {"items": items}
 
 
 @app.delete("/watch/{wid}")

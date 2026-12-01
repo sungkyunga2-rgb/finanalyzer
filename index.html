@@ -7043,7 +7043,7 @@ async function goGrants() {
 // (업체명) 맞춤 공고 — 알림 받는 업체(구독 회원) 또는 지금 분석 중인 업체 기준: 지역(전국 포함) + 금융, 업력 7년 미만이면 창업
 async function htGrMineLoad() {
   let list = [];
-  if (token) { try { list = (await api("GET", "/watch/list")).items || []; } catch (e) {} }
+  if (token) { try { list = (await api("GET", "/watch/list?with_history=1")).items || []; } catch (e) {} }
   if (!list.length) {
     try { const f = htReadForm(); if (f.company_name && f.location) list = [{ id: "form", company_name: f.company_name, location: f.location, founded: f.founded || "" }]; } catch (e) {}
   }
