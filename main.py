@@ -7651,18 +7651,28 @@ def _bizinfo_item(r, field_code):
     ds = _re2.findall(r"(20\d{2})[-.]?(\d{2})[-.]?(\d{2})", period)
     begin = f"{ds[0][0]}-{ds[0][1]}-{ds[0][2]}" if ds else ""
     end = f"{ds[-1][0]}-{ds[-1][1]}-{ds[-1][2]}" if len(ds) >= 2 else ""
-    tags = [t.strip() for t in str(r.get("hashTags") or "").split(",") if t.strip()]
-    regions = sorted({_sido(t) for t in tags if _sido(t)})
+    tags = [t.strip().lstrip("#") for t in str(r.get("hashTags") or r.get("hashtags") or "").split(",") if t.strip()]
+    title = _bizinfo_clean(r.get("pblancNm"), 200)
+    # 지역: 공고명 앞 [충북]·[서울] → 해시태그의 시·도 → 소관기관이 시·도면 그 지역. 없으면 전국
+    m0 = _re2.match(r"\s*\[([^\]]{2,8})\]", title)
+    regions = sorted({_sido(m0.group(1))} - {""}) if m0 else []
+    if not regions:
+        regions = sorted({_sido(t) for t in tags if _sido(t)})
+    if not regions and _sido(_bizinfo_clean(r.get("jrsdInsttNm"))):
+        regions = [_sido(_bizinfo_clean(r.get("jrsdInsttNm")))]
+    field = _bizinfo_clean(r.get("pldirSportRealmLclasCodeNm"), 20)
+    if field not in BIZINFO_FIELDS.values():
+        field = next((t for t in tags if t in BIZINFO_FIELDS.values()), "")
     url = str(r.get("pblancUrl") or "")
     if url.startswith("/"):
         url = "https://www.bizinfo.go.kr" + url
     return {
         "id": str(r.get("pblancId") or ""),
-        "title": _bizinfo_clean(r.get("pblancNm"), 200),
+        "title": title,
         "url": url,
         "org": _bizinfo_clean(r.get("jrsdInsttNm"), 60),
         "exec": _bizinfo_clean(r.get("excInsttNm"), 60),
-        "field": _bizinfo_clean(r.get("pldirSportRealmLclasCodeNm"), 20) or BIZINFO_FIELDS.get(field_code, ""),
+        "field": field,                           # 비면 아래에서 받은 분야 코드로 채움
         "target": _bizinfo_clean(r.get("trgetNm"), 80),
         "summary": _bizinfo_clean(r.get("bsnsSumryCn"), 300),
         "period": period[:60],
@@ -7676,7 +7686,7 @@ def _bizinfo_item(r, field_code):
 def _bizinfo_fetch():
     """기업마당에서 분야별 공고를 받아 하나로 (같은 공고 중복 제거)"""
     import httpx as _hx
-    out = {}
+    out, seen = {}, {}
     for code in BIZINFO_FIELDS:
         try:
             r = _hx.get("https://www.bizinfo.go.kr/uss/rss/bizinfoApi.do",
@@ -7693,12 +7703,31 @@ def _bizinfo_fetch():
         if not isinstance(arr, list):
             print(f"[bizinfo] {code} 응답 형식 확인 필요: {str(j)[:200]}")
             continue
+        if code == "01" and arr and isinstance(arr[0], dict):
+            print(f"[bizinfo] 응답 항목: {sorted(arr[0].keys())}")
         for row in arr:
             if isinstance(row, dict):
                 it = _bizinfo_item(row, code)
                 if it["id"] and it["title"]:
                     out.setdefault(it["id"], it)
+                    seen.setdefault(it["id"], set()).add(code)
+    # 분야 — 응답에 분야명이 없으면 그 분야로 조회했을 때만 나온 공고는 그 분야. 여러 분야에 다 나오면(분야 조건 무시) 공고명으로 추정
+    for pid, it in out.items():
+        if it["field"]:
+            continue
+        codes = seen.get(pid) or set()
+        it["field"] = BIZINFO_FIELDS[next(iter(codes))] if len(codes) == 1 else _bizinfo_guess_field(it["title"] + " " + it["summary"])
     return list(out.values())
+
+
+def _bizinfo_guess_field(t):
+    for f, pat in (("금융", r"융자|자금|보증|대출|이차보전|금리|투자유치|펀드"), ("수출", r"수출|해외|글로벌|무역|바이어"),
+                   ("창업", r"창업|스타트업|예비창업|재창업"), ("기술", r"R&D|연구개발|기술개발|특허|기술사업화|스마트공장|인증"),
+                   ("인력", r"인력|고용|채용|일자리|인턴|교육생|훈련"), ("내수", r"판로|마케팅|홍보|전시|박람회|입점|온라인|라이브커머스"),
+                   ("경영", r"컨설팅|경영|바우처|소상공인|상권|시설개선")):
+        if _re2.search(pat, t or ""):
+            return f
+    return "기타"
 
 
 def _bizinfo_refresh(force=False):
@@ -7714,12 +7743,12 @@ def _bizinfo_refresh(force=False):
             _BIZINFO_MEM.update(t=_time.time(), items=items)
             db = SessionLocal()
             try:
-                row = db.query(models.AppSetting).filter(models.AppSetting.key == "bizinfo_cache").first()
+                row = db.query(models.AppSetting).filter(models.AppSetting.key == "bizinfo_cache_v2").first()
                 val = _j.dumps({"t": _BIZINFO_MEM["t"], "items": items}, ensure_ascii=False)
                 if row:
                     row.value = val
                 else:
-                    db.add(models.AppSetting(key="bizinfo_cache", value=val))
+                    db.add(models.AppSetting(key="bizinfo_cache_v2", value=val))
                 db.commit()
             finally:
                 db.close()
@@ -7734,7 +7763,7 @@ def _bizinfo_items(db):
     import json as _j
     import threading as _th
     if _BIZINFO_MEM["items"] is None:                     # 서버 재시작 직후 — 저장본부터
-        row = db.query(models.AppSetting).filter(models.AppSetting.key == "bizinfo_cache").first()
+        row = db.query(models.AppSetting).filter(models.AppSetting.key == "bizinfo_cache_v2").first()
         try:
             saved = _j.loads(row.value) if row and row.value else None
         except Exception:
