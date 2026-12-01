@@ -1371,7 +1371,7 @@
   </header>
   <div class="main">
     <h2 style="font-size:20px;font-weight:600;margin-bottom:.4rem;letter-spacing:-0.02em;">지원사업 공고</h2>
-    <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;line-height:1.6;">기업마당·K-Startup에 올라온 정부·지자체·창업 지원사업 중 <strong>접수 중이거나 접수 예정</strong>인 공고예요. <span id="gr-updated" style="color:var(--text3);"></span></p>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;line-height:1.6;">기업마당·K-Startup·소진공·중진공에 올라온 지원사업과 정책자금 공지 중 <strong>접수 중이거나 접수 예정</strong>인 공고예요. <span id="gr-updated" style="color:var(--text3);"></span></p>
     <div id="gr-locked" class="card hidden" style="text-align:center;padding:28px 18px;">
       <div style="font-size:28px;margin-bottom:6px;">📢</div>
       <div style="font-weight:700;margin-bottom:6px;">공고를 불러오지 못했어요</div>
@@ -1380,7 +1380,11 @@
     </div>
     <div id="gr-wrap" class="hidden">
       <div class="card" style="padding:14px;margin-bottom:12px;">
-        <div id="gr-fields" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+        <div id="gr-fields" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;">
+          <span style="font-size:12.5px;color:var(--text3);margin-right:2px;">출처</span>
+          <span id="gr-srcs" style="display:flex;flex-wrap:wrap;gap:6px;"></span>
+        </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
           <select id="gr-region" onchange="htGrRender(true)" style="flex:0 0 auto;min-width:110px;padding:9px 10px;border:1px solid var(--border);border-radius:10px;font-size:13.5px;background:#fff;"><option value="">전체 지역</option></select>
           <input id="gr-q" type="search" placeholder="공고명·기관 검색" oninput="htGrRender(true)" style="flex:1 1 160px;min-width:0;padding:9px 10px;border:1px solid var(--border);border-radius:10px;font-size:13.5px;background:#fff;" />
@@ -1398,9 +1402,11 @@
           </div>
         </div>
       </div>
-      <div id="gr-semas" class="card hidden" style="padding:14px 16px;margin-bottom:12px;border-color:#BFD7F2;"></div>
-      <div id="gr-kosmes" class="card hidden" style="padding:14px 16px;margin-bottom:12px;border-color:#BFE3D6;"></div>
-      <div id="gr-count" style="font-size:12.5px;color:var(--text3);margin:0 2px 8px;"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:0 2px 8px;">
+        <div id="gr-count" style="font-size:12.5px;color:var(--text3);"></div>
+        <select id="gr-sort" onchange="htGrRender(true)" style="padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:#fff;">
+          <option value="new">최신 등록순</option><option value="end">마감 임박순</option></select>
+      </div>
       <div id="gr-list"></div>
       <button class="btn btn-full hidden" id="gr-more" onclick="htGrMore()" style="margin-top:10px;">더 보기</button>
     </div>
@@ -7020,14 +7026,16 @@ window.currentHistoryId = null;   // 현재 화면에 표시된 분석 결과의
 
 // ── 지원사업 공고 (기업마당) — 구독 회원 전용 ──────────────────────
 const GR_FIELDS = ["전체", "금융", "창업", "경영", "기술", "수출", "인력", "내수", "기타"];
-const htGr = { items: null, field: "전체", shown: 30, today: "" };
+const GR_SRCS = ["전체", "소진공", "중진공", "기업마당", "K-Startup"];
+const GR_SRC_STYLE = { "소진공": ["#EEF4FB", "#185FA5"], "중진공": ["#E1F5EE", "#0F6E56"], "K-Startup": ["#F3EEFB", "#6B3FA0"], "기업마당": ["#F2F4F7", "#475467"] };
+const htGr = { items: null, field: "전체", src: "전체", sort: "new", shown: 30, today: "" };
 async function goGrants() {
   showPage("grants");
   const sel = document.getElementById("gr-region");
-  if (sel.options.length === 1) {
-    HT_SIDO.forEach(r => sel.add(new Option(r, r)));
-  }
-  document.getElementById("gr-fields").innerHTML = GR_FIELDS.map(f => `<button type="button" class="btn" data-f="${f}" onclick="htGr.field='${f}';htGrRender(true)" style="padding:6px 12px;font-size:13px;border-radius:999px;">${f}</button>`).join("");
+  if (sel.options.length === 1) HT_SIDO.forEach(r => sel.add(new Option(r, r)));
+  const chip = (attr, v, cur, fn) => `<button type="button" class="btn" data-${attr}="${v}" onclick="${fn}" style="padding:6px 12px;font-size:13px;border-radius:999px;">${v}</button>`;
+  document.getElementById("gr-fields").innerHTML = GR_FIELDS.map(f => chip("f", f, htGr.field, `htGr.field='${f}';htGrRender(true)`)).join("");
+  document.getElementById("gr-srcs").innerHTML = GR_SRCS.map(f => chip("s", f, htGr.src, `htGr.src='${f}';htGrRender(true)`)).join("");
   htGrMineLoad();
   const lock = document.getElementById("gr-locked"), wrap = document.getElementById("gr-wrap");
   if (htGr.items) { lock.classList.add("hidden"); wrap.classList.remove("hidden"); return htGrRender(true); }
@@ -7036,9 +7044,13 @@ async function goGrants() {
   try {
     const d = await api("GET", "/announcements");
     if (!d.items || !d.items.length) throw new Error("공고를 받아오는 중이에요. 잠시 후 다시 불러와 주세요.");   // 빈 목록은 저장하지 않음
-    htGr.items = d.items; htGr.today = d.today || new Date().toISOString().slice(0, 10);
-    htGr.semas = d.semas || []; htGr.semasUrl = d.semas_url || "https://ols.semas.or.kr/ols/man/SMAN051M/page.do";
-    htGr.kosmes = d.kosmes || []; htGr.kosmesUrl = d.kosmes_url || "https://www.kosmes.or.kr/nsh/SH/NTS/SHNTS001M0.do";
+    // 소진공·중진공 공지도 한 목록으로 — 정책자금 공지라 분야는 금융, 마감일 없음(등록일 기준)
+    const notice = (n, src, url) => ({ id: src + n.seq, title: n.title, url: n.url || url, org: src === "소진공" ? "소상공인시장진흥공단" : "중소벤처기업진흥공단",
+      exec: "", field: "금융", target: "", src, kind: n.loan || n.cls || "", begin: "", end: "", notice: true, regions: [], created: n.date || "" });
+    htGr.items = d.items.map(it => Object.assign({ src: it.src || "기업마당" }, it))
+      .concat((d.semas || []).map(n => notice(n, "소진공", `https://ols.semas.or.kr/ols/man/SMAN052M/page.do?bltwtrSeq=${encodeURIComponent(n.seq)}&bbsTypeCd=01`)))
+      .concat((d.kosmes || []).map(n => notice(n, "중진공", d.kosmes_url || "https://www.kosmes.or.kr/nsh/SH/NTS/SHNTS001M0.do")));
+    htGr.today = d.today || new Date().toISOString().slice(0, 10);
     document.getElementById("gr-updated").textContent = d.updated ? `(${d.updated} 기준)` : "";
     htGrRender(true);
   } catch (e) {
@@ -7077,11 +7089,14 @@ function htGrRender(reset) {
   if (!htGr.items) return;
   if (reset) htGr.shown = 30;
   document.querySelectorAll("#gr-fields .btn").forEach(b => b.classList.toggle("btn-primary", b.dataset.f === htGr.field));
+  document.querySelectorAll("#gr-srcs .btn").forEach(b => b.classList.toggle("btn-primary", b.dataset.s === htGr.src));
+  htGr.sort = document.getElementById("gr-sort").value;
   const region = document.getElementById("gr-region").value, q = document.getElementById("gr-q").value.trim().toLowerCase();
   const soon = document.getElementById("gr-soon").checked, open = document.getElementById("gr-open").checked, today = htGr.today;
   const mine = document.getElementById("gr-mine").checked ? (htGr.mine || [])[Number(document.getElementById("gr-mine-biz").value) || 0] : null;
   const list = htGr.items.filter(it => {
     if (htGr.field !== "전체" && it.field !== htGr.field) return false;
+    if (htGr.src !== "전체" && it.src !== htGr.src) return false;
     if (region && it.regions && it.regions.length && !it.regions.includes(region)) return false;   // 지역 없음 = 전국
     if (q && !(`${it.title} ${it.org} ${it.exec} ${it.target}`.toLowerCase().includes(q))) return false;
     if (soon && !(it.end && htGrDays(today, it.end) <= 7)) return false;
@@ -7089,54 +7104,36 @@ function htGrRender(reset) {
     if (mine && !htGrMineMatch(it, mine, today)) return false;
     return true;
   });
+  // 정렬 — 최신 등록순(기본) / 마감 임박순 (마감일 없는 공지·상시는 뒤로)
+  list.sort(htGr.sort === "end"
+    ? (a, b) => (a.end || "9999-99-99").localeCompare(b.end || "9999-99-99") || (b.created || "").localeCompare(a.created || "")
+    : (a, b) => (b.created || "").localeCompare(a.created || "") || (a.end || "9999").localeCompare(b.end || "9999"));
   document.getElementById("gr-count").textContent = `${list.length.toLocaleString()}건`;
-  // 중진공 정책자금 공지 (자금지원) — 소진공 공지 아래
-  const km = document.getElementById("gr-kosmes");
-  const kl = (htGr.kosmes || []).filter(n => !q || n.title.toLowerCase().includes(q)).sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 5);
-  km.classList.toggle("hidden", !(kl.length && ["전체", "금융"].includes(htGr.field)));
-  if (kl.length) {
-    const e3 = v => escapeHtml(v || "");
-    km.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <div style="font-weight:700;font-size:14.5px;">중진공 정책자금 공지</div>
-        <a href="${e3(htGr.kosmesUrl)}" target="_blank" rel="noopener" style="font-size:12.5px;color:#0F6E56;">전체 보기 ›</a></div>` +
-      kl.map(n => `<a href="${e3(n.url || htGr.kosmesUrl)}" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:baseline;padding:7px 0;border-top:1px solid var(--border);text-decoration:none;color:inherit;">
-        <span style="flex:0 0 auto;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:#E1F5EE;color:#0F6E56;">자금지원</span>
-        <span style="flex:1;min-width:0;font-size:13.5px;line-height:1.45;">${e3(n.title)}${n.date && htGrDays(n.date, today) <= 7 ? ' <span style="color:#B42318;font-size:11px;font-weight:700;">NEW</span>' : ""}</span>
-        <span style="flex:0 0 auto;font-size:12px;color:var(--text3);">${e3((n.date || "").slice(5).replace("-", "."))}</span></a>`).join("");
-  }
-  // 소진공 정책자금 공지 — 분야 전체·금융일 때 맨 위에 (최근 등록 순 6건)
-  const sm = document.getElementById("gr-semas");
-  const sl = (htGr.semas || []).filter(n => !q || n.title.toLowerCase().includes(q)).sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 6);
-  sm.classList.toggle("hidden", !(sl.length && ["전체", "금융"].includes(htGr.field)));
-  if (sl.length) {
-    const e2 = v => escapeHtml(v || "");
-    sm.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <div style="font-weight:700;font-size:14.5px;">소진공 정책자금 공지</div>
-        <a href="${e2(htGr.semasUrl)}" target="_blank" rel="noopener" style="font-size:12.5px;color:#185FA5;">전체 보기 ›</a></div>` +
-      sl.map(n => `<a href="${e2(n.url || `https://ols.semas.or.kr/ols/man/SMAN052M/page.do?bltwtrSeq=${encodeURIComponent(n.seq)}&bbsTypeCd=01`)}" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:baseline;padding:7px 0;border-top:1px solid var(--border);text-decoration:none;color:inherit;">
-        <span style="flex:0 0 auto;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:${n.loan === "직접대출" ? "#EEF4FB" : "#F2F4F7"};color:${n.loan === "직접대출" ? "#185FA5" : "#475467"};">${e2(n.loan || "공지")}</span>
-        <span style="flex:1;min-width:0;font-size:13.5px;line-height:1.45;">${e2(n.title)}${n.date && htGrDays(n.date, today) <= 7 ? ' <span style="color:#B42318;font-size:11px;font-weight:700;">NEW</span>' : ""}</span>
-        <span style="flex:0 0 auto;font-size:12px;color:var(--text3);">${e2((n.date || "").slice(5).replace("-", "."))}</span></a>`).join("");
-  }
   const pill = (bg, c, t) => `<span style="background:${bg};color:${c};padding:2px 8px;border-radius:999px;">${t}</span>`;
   const badge = it => {
+    if (it.notice) return pill("#F2F4F7", "#475467", "공지" + (it.created ? " · " + it.created.slice(5).replace("-", ".") : ""));
     if (it.begin && it.begin > today) return pill("#EEF4FB", "#185FA5", "접수 예정 · " + it.begin.slice(5).replace("-", "."));
     if (it.end) { const n = htGrDays(today, it.end); return n <= 7 ? pill("#FDECEC", "#B42318", n === 0 ? "오늘 마감" : "D-" + n) : pill("#F2F4F7", "#475467", "D-" + n); }
     return pill("#F2F4F7", "#475467", it.always ? "상시" : "기간 확인");
   };
   const esc = v => escapeHtml(v || "");
-  document.getElementById("gr-list").innerHTML = list.slice(0, htGr.shown).map(it => `
+  document.getElementById("gr-list").innerHTML = list.slice(0, htGr.shown).map(it => {
+    const [sb, sc] = GR_SRC_STYLE[it.src] || GR_SRC_STYLE["기업마당"];
+    const kind = it.src === "K-Startup" && it.kind ? " · " + esc(it.kind.split(" · ").pop()) : (it.notice && it.kind ? " · " + esc(it.kind) : "");
+    const isNew = it.created && htGrDays(it.created, today) <= 7;
+    return `
     <a href="${esc(it.url)}" target="_blank" rel="noopener" class="card" style="display:block;padding:14px 16px;margin-bottom:8px;text-decoration:none;color:inherit;">
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11.5px;font-weight:600;margin-bottom:6px;">
-        <span style="background:#EEF7F1;color:#18794E;padding:2px 8px;border-radius:999px;">${esc(it.field || "기타")}</span>
-        ${it.src === "K-Startup" ? `<span style="background:#F3EEFB;color:#6B3FA0;padding:2px 8px;border-radius:999px;">K-Startup${it.kind ? " · " + esc(it.kind.split(" · ").pop()) : ""}</span>` : ""}
+        ${pill(sb, sc, esc(it.src) + kind)}
+        ${pill("#EEF7F1", "#18794E", esc(it.field || "기타"))}
         ${badge(it)}
         <span style="color:var(--text3);font-weight:500;">${it.regions && it.regions.length ? esc(it.regions.join("·")) : "전국"}</span>
+        ${isNew ? '<span style="color:#B42318;font-weight:700;">NEW</span>' : ""}
       </div>
       <div style="font-size:14.5px;font-weight:600;line-height:1.45;margin-bottom:4px;">${esc(it.title)}</div>
       <div style="font-size:12.5px;color:var(--text2);">${esc([it.org, it.exec && it.exec !== it.org ? it.exec : ""].filter(Boolean).join(" · "))}</div>
-      <div style="font-size:12px;color:var(--text3);margin-top:4px;">${it.begin && it.end ? it.begin.replace(/-/g, ".") + " ~ " + it.end.replace(/-/g, ".") : esc(it.period || "")}${it.target ? " · 대상 " + esc(it.target) : ""}</div>
-    </a>`).join("") || `<div class="card" style="text-align:center;color:var(--text3);font-size:13px;padding:30px 0;">조건에 맞는 공고가 없어요.</div>`;
+      ${it.notice ? "" : `<div style="font-size:12px;color:var(--text3);margin-top:4px;">${it.begin && it.end ? it.begin.replace(/-/g, ".") + " ~ " + it.end.replace(/-/g, ".") : esc(it.period || "")}${it.target ? " · 대상 " + esc(it.target) : ""}</div>`}
+    </a>`; }).join("") || `<div class="card" style="text-align:center;color:var(--text3);font-size:13px;padding:30px 0;">조건에 맞는 공고가 없어요.</div>`;
   document.getElementById("gr-more").classList.toggle("hidden", list.length <= htGr.shown);
 }
 function htGrMore() { htGr.shown += 30; htGrRender(false); }
