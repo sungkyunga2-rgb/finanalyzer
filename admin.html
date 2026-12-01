@@ -158,6 +158,7 @@
     <button class="btn-ghost btn-full" onclick="togglePromoList()" id="promoToggleBtn" style="margin-top:8px;">🎟️ 프로모션 코드 관리</button>
     <button class="btn-ghost btn-full" onclick="toggleTeamList()" id="teamToggleBtn" style="margin-top:8px;">👥 구독/팀 현황 보기</button>
     <button class="btn-ghost btn-full" onclick="toggleHistList()" id="histToggleBtn" style="margin-top:8px;">📊 회원 분석이력 보기</button>
+    <button class="btn-ghost btn-full" onclick="toggleFunnel()" id="funnelToggleBtn" style="margin-top:8px;">📊 운영 지표 보기</button>
     <button class="btn-ghost btn-full" onclick="toggleStats()" id="statsToggleBtn" style="margin-top:8px;">📈 방문 통계 보기</button>
     <button class="btn-ghost btn-full" onclick="togglePush()" id="pushToggleBtn" style="margin-top:8px;">🔔 일정 알림 보내기</button>
   </div>
@@ -180,6 +181,9 @@
 
   <!-- 회원 분석이력 -->
   <div class="card hidden" id="histCard"></div>
+
+  <!-- 운영 지표 (주별 퍼널) -->
+  <div class="card hidden" id="funnelCard"></div>
 
   <!-- 방문 통계 -->
   <div class="card hidden" id="statsCard"></div>
@@ -254,7 +258,7 @@ async function doLogin() {
 
 // 목록 카드는 한 번에 하나만 보이도록
 function hideOtherCards(keep) {
-  ["resultCard", "userListCard", "refundListCard", "communityListCard", "promoCard", "histCard", "teamCard", "statsCard", "pushCard"]
+  ["resultCard", "userListCard", "refundListCard", "communityListCard", "promoCard", "histCard", "teamCard", "statsCard", "pushCard", "funnelCard"]
     .filter(id => id !== keep)
     .forEach(id => { const el = document.getElementById(id); if (el) el.classList.add("hidden"); });
   const labels = {
@@ -265,11 +269,12 @@ function hideOtherCards(keep) {
     histToggleBtn: "📊 회원 분석이력 보기",
     teamToggleBtn: "👥 구독/팀 현황 보기",
     statsToggleBtn: "📈 방문 통계 보기",
+    funnelToggleBtn: "📊 운영 지표 보기",
   };
   const cardOf = {
     listToggleBtn: "userListCard", refundToggleBtn: "refundListCard",
     communityToggleBtn: "communityListCard", promoToggleBtn: "promoCard", histToggleBtn: "histCard",
-    teamToggleBtn: "teamCard", statsToggleBtn: "statsCard",
+    teamToggleBtn: "teamCard", statsToggleBtn: "statsCard", funnelToggleBtn: "funnelCard",
   };
   Object.keys(labels).forEach(btnId => {
     if (cardOf[btnId] === keep) return;
@@ -815,6 +820,39 @@ async function sendPush(test) {
     const r = await api("POST", "/admin/push/broadcast", { title, body, url, test_email: test ? email : "" });
     toast(`${test ? "테스트 " : ""}발송 완료: ${r.sent}/${r.total}대`);
   } catch (e) { toast("발송 실패: " + e.message); }
+}
+
+// ── 운영 지표: 가입 → 원클릭 → 예상 한도 → 문의·상담 → 결제 (주별) ──
+async function toggleFunnel() {
+  const card = document.getElementById("funnelCard"), btn = document.getElementById("funnelToggleBtn");
+  if (!card.classList.contains("hidden")) { card.classList.add("hidden"); btn.textContent = "📊 운영 지표 보기"; return; }
+  hideOtherCards("funnelCard");
+  btn.textContent = "불러오는 중...";
+  try {
+    const d = await api("GET", "/admin/funnel?weeks=8");
+    const T = d.total, pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "-", won = n => (n || 0).toLocaleString() + "원";
+    const steps = [["가입", T.signup], ["원클릭 시작", T.hy_start], ["원클릭 완료", T.hy_done], ["예상 한도 확인", T.limit_view], ["문의·상담", T.consult], ["결제", T.pay]];
+    const cols = [["signup", "가입"], ["hy_start", "원클릭 시작"], ["hy_done", "원클릭 완료"], ["limit_view", "한도 확인"], ["analysis", "분석 차감"], ["consult", "문의·상담"], ["pay", "결제"]];
+    card.innerHTML = `<div style="font-weight:700;font-size:15px;margin-bottom:4px;">📊 운영 지표 (최근 8주)</div>
+      <div style="font-size:12px;color:#6b7a8d;margin-bottom:12px;">전체 회원 ${d.users.toLocaleString()}명 · 구독 중 ${d.active_subs.toLocaleString()}명 · 운영 지표는 이 기능을 배포한 날부터 쌓여요.</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:14px;">
+        ${steps.map(([k, v], i) => `<div style="background:#F6F8FB;border-radius:10px;padding:10px 12px;">
+          <div style="font-size:11.5px;color:#6b7a8d;">${k}</div><div style="font-size:20px;font-weight:700;">${(v || 0).toLocaleString()}</div>
+          ${i ? `<div style="font-size:11px;color:#185FA5;">이전 단계의 ${pct(v, steps[i - 1][1])}</div>` : `<div style="font-size:11px;color:#9aa6b2;">&nbsp;</div>`}</div>`).join("")}
+      </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin-bottom:12px;">
+        <div>결제 금액 <b>${won(T.pay_amount)}</b></div>
+        <div>하이픈 호출 <b>${(T.hy_call || 0).toLocaleString()}건</b> · 추정 비용 <b>${won(T.hy_cost)}</b> <span style="color:#9aa6b2;">(건당 ${d.cost_per_call}원)</span></div>
+        <div>원클릭 1회당 호출 <b>${T.hy_done ? (T.hy_call / T.hy_done).toFixed(1) : "-"}건</b></div>
+      </div>
+      <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:12.5px;white-space:nowrap;">
+        <thead><tr style="background:#F6F8FB;"><th style="text-align:left;padding:6px 8px;">주(월요일)</th>${cols.map(c => `<th style="padding:6px 8px;text-align:right;">${c[1]}</th>`).join("")}<th style="padding:6px 8px;text-align:right;">결제 금액</th><th style="padding:6px 8px;text-align:right;">하이픈 비용</th></tr></thead>
+        <tbody>${d.weeks.slice().reverse().map(w => `<tr style="border-top:1px solid #eef0f3;"><td style="padding:6px 8px;">${w.week.slice(5).replace("-", ".")}</td>${cols.map(c => `<td style="padding:6px 8px;text-align:right;">${w[c[0]] || 0}</td>`).join("")}<td style="padding:6px 8px;text-align:right;">${won(w.pay_amount)}</td><td style="padding:6px 8px;text-align:right;">${won(w.hy_cost)}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <div style="font-size:11.5px;color:#9aa6b2;margin-top:8px;line-height:1.6;">원클릭 시작 = 간편인증·인증서 요청 / 완료 = 서류 받기까지 끝남 / 한도 확인 = 분석 결과(예상 한도)를 본 횟수 / 분석 차감 = 분석 횟수가 차감된 건 / 문의·상담 = 문의하기·상담 신청 접수</div>`;
+    card.classList.remove("hidden");
+    btn.textContent = "📊 운영 지표 닫기";
+  } catch (e) { toast("오류: " + e.message); btn.textContent = "📊 운영 지표 보기"; }
 }
 
 async function toggleStats() {

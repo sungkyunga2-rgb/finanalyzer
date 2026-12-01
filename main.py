@@ -2587,11 +2587,30 @@ async def _hyphen_post(path, body, timeout=120):
         return j
 
 
+def stat_inc(kind, n=1):
+    """운영 지표 +n (실패해도 서비스에는 영향 없음)"""
+    try:
+        day = (datetime.utcnow() + timedelta(hours=9)).strftime("%Y-%m-%d")
+        db = SessionLocal()
+        try:
+            row = db.query(models.DailyStat).filter(models.DailyStat.day == day, models.DailyStat.kind == kind).first()
+            if row:
+                row.n = (row.n or 0) + n
+            else:
+                db.add(models.DailyStat(day=day, kind=kind, n=n))
+            db.commit()
+        finally:
+            db.close()
+    except Exception as e:
+        print(f"[stat] {kind} 기록 실패: {e!r}")
+
+
 async def _hyphen_post_raw(path, body, timeout, test):
     headers = {"Content-Type": "application/json", "user-id": os.getenv("HYPHEN_USER_ID", ""), "Hkey": os.getenv("HYPHEN_HKEY", "")}
     if test:
         headers["hyphen-gustation"] = "Y"
     try:
+        stat_inc("hy_call")                              # 하이픈 호출 수 (비용 추정용)
         async with httpx.AsyncClient(timeout=timeout) as c:
             r = await c.post(HYPHEN_BASE + path, json=body, headers=headers)
         j = r.json()
@@ -3072,6 +3091,7 @@ async def _hy_collect_run(job_id, st, cookie, fill):
     final = dict({"got": got, "failed": failed, "pending": failed, "doing": "", "fill": fill}, **extra)
     _hy_cache_put(st.get("user_id"), biz, final)
     _job_save(job_id, "done", final)
+    stat_inc("hy_done")
 
 
 def _hy_cert_login(b):
@@ -3104,6 +3124,7 @@ def _hy_cert_login(b):
 
 
 async def _hy_cert_start(body, user):
+    stat_inc("hy_start")
     """하이픈 공동인증서 — 홈택스 로그인(승인 단계 없음) → 사업자 정보 → 나머지 서류·직원 수·은행 대출은 이어서"""
     login = _hy_cert_login(body)
     biz = _re2.sub(r"\D", "", body.business_number or "")
@@ -3292,6 +3313,7 @@ async def _hy_np_confirm(body, st):
 
 
 async def _hy_start(body, user):
+    stat_inc("hy_start")
     """하이픈 간편인증 1단계 — 휴대폰으로 인증 요청"""
     _hometax_login_params(body, user.id)            # 입력값 검사 (이름·생년월일·휴대폰·통신사)
     biz = _re2.sub(r"\D", "", body.business_number or "")
@@ -3922,6 +3944,7 @@ def hometax_limit(body: HometaxLimitBody, user: models.User = Depends(get_curren
     subscribed = bool(tier)
     used = 0
     if body.consume:
+        stat_inc("limit_view")                           # 분석 결과(예상 한도) 확인
         if tier == "basic":
             _basic_bind_check(db, user, (body.input or {}).get("business_number"))
         _check_plan_quota(db, user, tier)
@@ -6134,6 +6157,7 @@ def contact_us(body: ContactUsBody):
     msg = body.message.strip()
     if not msg:
         raise HTTPException(status_code=400, detail="문의 내용을 입력해주세요.")
+    stat_inc("consult")
 
     body_text = f"""FinAnalyzer 문의하기가 접수되었습니다.
 
@@ -7907,3 +7931,52 @@ def _semas_items(db):
     if _SEMAS_MEM["items"] is None or _time.time() - _SEMAS_MEM["t"] >= BIZINFO_REFRESH_SEC:
         _th.Thread(target=_semas_refresh, daemon=True).start()        # 소진공은 기다리지 않음 (다음에 보면 나옴)
     return _SEMAS_MEM["items"] or []
+
+
+# ── 관리자: 운영 지표 (주별 퍼널 + 하이픈 비용 추정) ──────────────────────
+HY_COST_PER_CALL = int(os.getenv("HYPHEN_COST_PER_CALL", "100") or 100)     # 하이픈 1건 단가(원) 추정
+
+
+@app.get("/admin/funnel")
+def admin_funnel(weeks: int = 8, _: bool = Depends(check_admin), db: Session = Depends(get_db)):
+    """가입 → 원클릭 시작 → 원클릭 완료 → 예상 한도 확인 → 문의·상담 → 결제 (월요일 시작 주 단위, KST)"""
+    weeks = max(1, min(weeks, 26))
+    KST = timedelta(hours=9)
+    today = (datetime.utcnow() + KST).date()
+    start = today - timedelta(days=today.weekday() + 7 * (weeks - 1))          # 가장 오래된 주의 월요일
+    rows = {(start + timedelta(weeks=i)).isoformat(): {"week": (start + timedelta(weeks=i)).isoformat(), "signup": 0, "hy_start": 0, "hy_done": 0,
+                                                        "limit_view": 0, "analysis": 0, "consult": 0, "pay": 0, "pay_amount": 0, "hy_call": 0}
+            for i in range(weeks)}
+
+    def wk(d):
+        return (d - timedelta(days=d.weekday())).isoformat()
+
+    for st in db.query(models.DailyStat).filter(models.DailyStat.day >= start.isoformat()).all():
+        try:
+            d = datetime.strptime(st.day, "%Y-%m-%d").date()
+        except ValueError:
+            continue
+        r = rows.get(wk(d))
+        if r is not None and st.kind in r:
+            r[st.kind] += st.n or 0
+    since = datetime.combine(start, datetime.min.time()) - KST
+    for u in db.query(models.User.created_at).filter(models.User.created_at >= since).all():
+        r = rows.get(wk((u[0] + KST).date())) if u[0] else None
+        if r is not None:
+            r["signup"] += 1
+    for a in db.query(models.AnalysisLog.created_at).filter(models.AnalysisLog.created_at >= since).all():
+        r = rows.get(wk((a[0] + KST).date())) if a[0] else None
+        if r is not None:
+            r["analysis"] += 1
+    for p in db.query(models.Payment.created_at, models.Payment.amount).filter(models.Payment.created_at >= since).all():
+        r = rows.get(wk((p[0] + KST).date())) if p[0] else None
+        if r is not None and (p[1] or 0) > 0:
+            r["pay"] += 1
+            r["pay_amount"] += p[1] or 0
+    out = list(rows.values())
+    for r in out:
+        r["hy_cost"] = r["hy_call"] * HY_COST_PER_CALL
+    tot = {k: sum(r[k] for r in out) for k in out[0] if k != "week"}
+    total_users = db.query(models.User).count()
+    active_subs = db.query(models.Subscription).filter(models.Subscription.status.in_(["active", "cancel_scheduled"])).count()
+    return {"weeks": out, "total": tot, "cost_per_call": HY_COST_PER_CALL, "users": total_users, "active_subs": active_subs}

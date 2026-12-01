@@ -242,3 +242,12 @@ class FundAlert(Base):
     due_on = Column(Date, nullable=False)               # 이 날부터 다시 신청 가능 (한국 날짜)
     sent_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class DailyStat(Base):
+    """운영 지표 — 날짜(KST)·종류별 건수 (원클릭 시작·완료, 예상한도 확인, 상담 신청, 하이픈 호출 수 등). 개인정보 없음"""
+    __tablename__ = "daily_stats"
+    id   = Column(Integer, primary_key=True, index=True)
+    day  = Column(String(10), index=True)        # "2026-12-01"
+    kind = Column(String(32), index=True)
+    n    = Column(Integer, default=0)
