@@ -7771,7 +7771,13 @@ def _bizinfo_items(db):
         if saved and isinstance(saved.get("items"), list):
             _BIZINFO_MEM.update(t=float(saved.get("t") or 0), items=saved["items"])
     if _BIZINFO_MEM["items"] is None:
-        _bizinfo_refresh(force=True)                       # 처음 한 번은 기다려서 받음
+        if _BIZINFO_MEM["busy"]:                           # 다른 요청(첫 화면 맛보기 등)이 받는 중 → 끝날 때까지 기다림
+            for _ in range(180):
+                if not _BIZINFO_MEM["busy"]:
+                    break
+                _time.sleep(0.5)
+        else:
+            _bizinfo_refresh(force=True)                   # 처음 한 번은 기다려서 받음
     elif _time.time() - _BIZINFO_MEM["t"] >= BIZINFO_REFRESH_SEC:
         _th.Thread(target=_bizinfo_refresh, daemon=True).start()
     return _BIZINFO_MEM["items"] or []

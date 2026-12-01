@@ -6932,7 +6932,8 @@ async function goGrants() {
   wrap.classList.remove("hidden"); lock.classList.add("hidden");
   try {
     const d = await api("GET", "/announcements");
-    htGr.items = d.items || []; htGr.today = d.today || new Date().toISOString().slice(0, 10);
+    if (!d.items || !d.items.length) throw new Error("공고를 받아오는 중이에요. 잠시 후 다시 불러와 주세요.");   // 빈 목록은 저장하지 않음
+    htGr.items = d.items; htGr.today = d.today || new Date().toISOString().slice(0, 10);
     document.getElementById("gr-updated").textContent = d.updated ? `(${d.updated} 기준)` : "";
     htGrRender(true);
   } catch (e) {
