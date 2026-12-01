@@ -1390,6 +1390,7 @@
           <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="gr-open" onchange="htGrRender(true)" /> 지금 접수 중만</label>
         </div>
       </div>
+      <div id="gr-semas" class="card hidden" style="padding:14px 16px;margin-bottom:12px;border-color:#BFD7F2;"></div>
       <div id="gr-count" style="font-size:12.5px;color:var(--text3);margin:0 2px 8px;"></div>
       <div id="gr-list"></div>
       <button class="btn btn-full hidden" id="gr-more" onclick="htGrMore()" style="margin-top:10px;">더 보기</button>
@@ -2482,6 +2483,7 @@ window.addEventListener("load", () => {
   htKakaoReturn();
   setTimeout(htGoogleInit, 200);
   if (/^#(terms|privacy)$/.test(location.hash)) setTimeout(() => showPage(location.hash.slice(1)), 300);   // 새 창에서 약관 보기
+  if (location.hash === "#grants") setTimeout(goGrants, 300);                                              // 소진공 새 공지 알림에서 열기
 });
 { const _showPage = showPage; showPage = function (n) { const r = _showPage.apply(this, arguments); setTimeout(htGoogleRender, 60); return r; }; }
 
@@ -6934,6 +6936,7 @@ async function goGrants() {
     const d = await api("GET", "/announcements");
     if (!d.items || !d.items.length) throw new Error("공고를 받아오는 중이에요. 잠시 후 다시 불러와 주세요.");   // 빈 목록은 저장하지 않음
     htGr.items = d.items; htGr.today = d.today || new Date().toISOString().slice(0, 10);
+    htGr.semas = d.semas || []; htGr.semasUrl = d.semas_url || "https://ols.semas.or.kr/ols/man/SMAN051M/page.do";
     document.getElementById("gr-updated").textContent = d.updated ? `(${d.updated} 기준)` : "";
     htGrRender(true);
   } catch (e) {
@@ -6957,6 +6960,20 @@ function htGrRender(reset) {
     return true;
   });
   document.getElementById("gr-count").textContent = `${list.length.toLocaleString()}건`;
+  // 소진공 정책자금 공지 — 분야 전체·금융일 때 맨 위에 (최근 등록 순 6건)
+  const sm = document.getElementById("gr-semas");
+  const sl = (htGr.semas || []).filter(n => !q || n.title.toLowerCase().includes(q)).sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 6);
+  sm.classList.toggle("hidden", !(sl.length && ["전체", "금융"].includes(htGr.field)));
+  if (sl.length) {
+    const e2 = v => escapeHtml(v || "");
+    sm.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="font-weight:700;font-size:14.5px;">소진공 정책자금 공지</div>
+        <a href="${e2(htGr.semasUrl)}" target="_blank" rel="noopener" style="font-size:12.5px;color:#185FA5;">전체 보기 ›</a></div>` +
+      sl.map(n => `<a href="${e2(htGr.semasUrl)}" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:baseline;padding:7px 0;border-top:1px solid var(--border);text-decoration:none;color:inherit;">
+        <span style="flex:0 0 auto;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:${n.loan === "직접대출" ? "#EEF4FB" : "#F2F4F7"};color:${n.loan === "직접대출" ? "#185FA5" : "#475467"};">${e2(n.loan || "공지")}</span>
+        <span style="flex:1;min-width:0;font-size:13.5px;line-height:1.45;">${e2(n.title)}${n.date && htGrDays(n.date, today) <= 7 ? ' <span style="color:#B42318;font-size:11px;font-weight:700;">NEW</span>' : ""}</span>
+        <span style="flex:0 0 auto;font-size:12px;color:var(--text3);">${e2((n.date || "").slice(5).replace("-", "."))}</span></a>`).join("");
+  }
   const pill = (bg, c, t) => `<span style="background:${bg};color:${c};padding:2px 8px;border-radius:999px;">${t}</span>`;
   const badge = it => {
     if (it.begin && it.begin > today) return pill("#EEF4FB", "#185FA5", "접수 예정 · " + it.begin.slice(5).replace("-", "."));

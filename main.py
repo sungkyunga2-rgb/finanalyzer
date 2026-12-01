@@ -7791,7 +7791,12 @@ def announcements(db: Session = Depends(get_db)):
     today = (datetime.utcnow() + timedelta(hours=9)).strftime("%Y-%m-%d")
     items = [it for it in _bizinfo_items(db) if not it.get("end") or it["end"] >= today]
     items.sort(key=lambda it: (it.get("end") or "9999-99-99", it.get("begin") or ""))
-    return {"items": items, "updated": (datetime.utcfromtimestamp(_BIZINFO_MEM["t"]) + timedelta(hours=9)).strftime("%Y-%m-%d %H:%M") if _BIZINFO_MEM["t"] else None,
+    try:
+        semas = _semas_items(db)
+    except Exception as e:
+        print(f"[semas] 오류: {e!r}")
+        semas = []
+    return {"items": items, "semas": semas, "semas_url": SEMAS_NOTICE_URL, "updated": (datetime.utcfromtimestamp(_BIZINFO_MEM["t"]) + timedelta(hours=9)).strftime("%Y-%m-%d %H:%M") if _BIZINFO_MEM["t"] else None,
             "today": today}
 
 
@@ -7806,3 +7811,94 @@ def announcements_preview(db: Session = Depends(get_db)):
                   key=lambda it: it["end"])[:5]
     keep = ("id", "title", "url", "org", "field", "begin", "end", "regions")
     return {"items": [{k: it.get(k) for k in keep} for it in soon], "total": len(live), "today": today}
+
+
+# ── 소진공 정책자금 공지 (ols.semas.or.kr 공지사항 목록 — 로그인 없이 공개) ──────────
+#  6시간마다 최근 공지 2쪽(20건)을 받아 지원공고 맨 위에 '소진공'으로 표시
+#  새 '신청·접수' 공지가 생기면 알림 켠 회원에게 웹푸시 1번 (처음 받을 때는 보내지 않음)
+SEMAS_NOTICE_URL = "https://ols.semas.or.kr/ols/man/SMAN051M/page.do"
+_SEMAS_MEM = {"t": 0.0, "items": None, "busy": False}
+
+
+def _semas_fetch():
+    import httpx as _hx
+    out = []
+    for page in (1, 2):
+        try:
+            r = _hx.post("https://ols.semas.or.kr/ols/man/SMAN051M/search.do",
+                         data={"bltwtrTitNm": "", "searchStd": "1", "pageNo": str(page)},
+                         headers={"X-Requested-With": "XMLHttpRequest", "Accept": "application/json", "Referer": SEMAS_NOTICE_URL,
+                                  "User-Agent": "Mozilla/5.0"}, timeout=20)
+            rows = (r.json() or {}).get("result") or []
+        except Exception as e:
+            print(f"[semas] 공지 {page}쪽 조회 오류: {e!r}")
+            break
+        for x in rows:
+            if not isinstance(x, dict) or not x.get("bltwtrTitNm"):
+                continue
+            out.append({"seq": str(x.get("bltwtrSeq") or ""), "title": _bizinfo_clean(x.get("bltwtrTitNm"), 200),
+                        "loan": _bizinfo_clean(x.get("loanSeCdNm"), 10), "cls": _bizinfo_clean(x.get("bltwtrClcd"), 10),
+                        "date": _bizinfo_clean(x.get("frstRegDt"), 10), "fixed": x.get("bbsFxnYn") == "Y"})
+        if len(rows) < 10:
+            break
+    seen, uniq = set(), []
+    for it in out:
+        if it["seq"] and it["seq"] not in seen:
+            seen.add(it["seq"]); uniq.append(it)
+    return uniq
+
+
+def _semas_refresh():
+    import json as _j
+    if _SEMAS_MEM["busy"]:
+        return
+    _SEMAS_MEM["busy"] = True
+    try:
+        items = _semas_fetch()
+        if not items:
+            _SEMAS_MEM["t"] = _time.time() - BIZINFO_REFRESH_SEC + 1800      # 실패하면 30분 뒤 다시
+            return
+        db = SessionLocal()
+        try:
+            row = db.query(models.AppSetting).filter(models.AppSetting.key == "semas_notices").first()
+            try:
+                prev = _j.loads(row.value) if row and row.value else None
+            except Exception:
+                prev = None
+            if prev is not None:                       # 처음 받을 때는 알림 안 보냄
+                old = {str(s) for s in prev.get("seqs", [])}
+                new = [it for it in items if it["seq"] not in old and _re2.search(r"신청|접수", it["title"])]
+                if new:
+                    subs = db.query(models.PushSubscription).all()
+                    title = "소진공 정책자금 새 공지"
+                    body = new[0]["title"][:120] + (f" 외 {len(new) - 1}건" if len(new) > 1 else "")
+                    ok = sum(1 for sb in subs if _push_send(db, sb, title, body, "./#grants"))
+                    print(f"[semas] 새 신청·접수 공지 {len(new)}건 → 알림 {ok}/{len(subs)}")
+            seqs = sorted({it["seq"] for it in items} | ({str(s) for s in prev.get("seqs", [])} if prev else set()), key=lambda s: -int(s) if s.isdigit() else 0)[:200]
+            val = _j.dumps({"t": _time.time(), "items": items, "seqs": seqs}, ensure_ascii=False)
+            if row:
+                row.value = val
+            else:
+                db.add(models.AppSetting(key="semas_notices", value=val))
+            db.commit()
+        finally:
+            db.close()
+        _SEMAS_MEM.update(t=_time.time(), items=items)
+    finally:
+        _SEMAS_MEM["busy"] = False
+
+
+def _semas_items(db):
+    import json as _j
+    import threading as _th
+    if _SEMAS_MEM["items"] is None:
+        row = db.query(models.AppSetting).filter(models.AppSetting.key == "semas_notices").first()
+        try:
+            saved = _j.loads(row.value) if row and row.value else None
+        except Exception:
+            saved = None
+        if saved and isinstance(saved.get("items"), list):
+            _SEMAS_MEM.update(t=float(saved.get("t") or 0), items=saved["items"])
+    if _SEMAS_MEM["items"] is None or _time.time() - _SEMAS_MEM["t"] >= BIZINFO_REFRESH_SEC:
+        _th.Thread(target=_semas_refresh, daemon=True).start()        # 소진공은 기다리지 않음 (다음에 보면 나옴)
+    return _SEMAS_MEM["items"] or []
