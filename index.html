@@ -1371,7 +1371,7 @@
   </header>
   <div class="main">
     <h2 style="font-size:20px;font-weight:600;margin-bottom:.4rem;letter-spacing:-0.02em;">지원사업 공고</h2>
-    <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;line-height:1.6;">기업마당에 올라온 정부·지자체 지원사업 중 <strong>접수 중이거나 접수 예정</strong>인 공고예요. <span id="gr-updated" style="color:var(--text3);"></span></p>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;line-height:1.6;">기업마당·K-Startup에 올라온 정부·지자체·창업 지원사업 중 <strong>접수 중이거나 접수 예정</strong>인 공고예요. <span id="gr-updated" style="color:var(--text3);"></span></p>
     <div id="gr-locked" class="card hidden" style="text-align:center;padding:28px 18px;">
       <div style="font-size:28px;margin-bottom:6px;">📢</div>
       <div style="font-weight:700;margin-bottom:6px;">공고를 불러오지 못했어요</div>
@@ -7099,7 +7099,7 @@ function htGrRender(reset) {
     km.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <div style="font-weight:700;font-size:14.5px;">중진공 정책자금 공지</div>
         <a href="${e3(htGr.kosmesUrl)}" target="_blank" rel="noopener" style="font-size:12.5px;color:#0F6E56;">전체 보기 ›</a></div>` +
-      kl.map(n => `<a href="${e3(htGr.kosmesUrl)}" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:baseline;padding:7px 0;border-top:1px solid var(--border);text-decoration:none;color:inherit;">
+      kl.map(n => `<a href="${e3(n.url || htGr.kosmesUrl)}" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:baseline;padding:7px 0;border-top:1px solid var(--border);text-decoration:none;color:inherit;">
         <span style="flex:0 0 auto;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:#E1F5EE;color:#0F6E56;">자금지원</span>
         <span style="flex:1;min-width:0;font-size:13.5px;line-height:1.45;">${e3(n.title)}${n.date && htGrDays(n.date, today) <= 7 ? ' <span style="color:#B42318;font-size:11px;font-weight:700;">NEW</span>' : ""}</span>
         <span style="flex:0 0 auto;font-size:12px;color:var(--text3);">${e3((n.date || "").slice(5).replace("-", "."))}</span></a>`).join("");
@@ -7113,7 +7113,7 @@ function htGrRender(reset) {
     sm.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <div style="font-weight:700;font-size:14.5px;">소진공 정책자금 공지</div>
         <a href="${e2(htGr.semasUrl)}" target="_blank" rel="noopener" style="font-size:12.5px;color:#185FA5;">전체 보기 ›</a></div>` +
-      sl.map(n => `<a href="${e2(htGr.semasUrl)}" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:baseline;padding:7px 0;border-top:1px solid var(--border);text-decoration:none;color:inherit;">
+      sl.map(n => `<a href="${e2(n.url || `https://ols.semas.or.kr/ols/man/SMAN052M/page.do?bltwtrSeq=${encodeURIComponent(n.seq)}&bbsTypeCd=01`)}" target="_blank" rel="noopener" style="display:flex;gap:8px;align-items:baseline;padding:7px 0;border-top:1px solid var(--border);text-decoration:none;color:inherit;">
         <span style="flex:0 0 auto;font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:${n.loan === "직접대출" ? "#EEF4FB" : "#F2F4F7"};color:${n.loan === "직접대출" ? "#185FA5" : "#475467"};">${e2(n.loan || "공지")}</span>
         <span style="flex:1;min-width:0;font-size:13.5px;line-height:1.45;">${e2(n.title)}${n.date && htGrDays(n.date, today) <= 7 ? ' <span style="color:#B42318;font-size:11px;font-weight:700;">NEW</span>' : ""}</span>
         <span style="flex:0 0 auto;font-size:12px;color:var(--text3);">${e2((n.date || "").slice(5).replace("-", "."))}</span></a>`).join("");
@@ -7129,6 +7129,7 @@ function htGrRender(reset) {
     <a href="${esc(it.url)}" target="_blank" rel="noopener" class="card" style="display:block;padding:14px 16px;margin-bottom:8px;text-decoration:none;color:inherit;">
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11.5px;font-weight:600;margin-bottom:6px;">
         <span style="background:#EEF7F1;color:#18794E;padding:2px 8px;border-radius:999px;">${esc(it.field || "기타")}</span>
+        ${it.src === "K-Startup" ? `<span style="background:#F3EEFB;color:#6B3FA0;padding:2px 8px;border-radius:999px;">K-Startup${it.kind ? " · " + esc(it.kind.split(" · ").pop()) : ""}</span>` : ""}
         ${badge(it)}
         <span style="color:var(--text3);font-weight:500;">${it.regions && it.regions.length ? esc(it.regions.join("·")) : "전국"}</span>
       </div>

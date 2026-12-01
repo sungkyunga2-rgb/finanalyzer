@@ -7835,6 +7835,11 @@ def announcements(db: Session = Depends(get_db)):
         raise HTTPException(status_code=503, detail="공고 연동을 준비 중이에요.")
     today = (datetime.utcnow() + timedelta(hours=9)).strftime("%Y-%m-%d")
     items = [it for it in _bizinfo_items(db) if not it.get("end") or it["end"] >= today]
+    try:                                                   # K-Startup — 기업마당에 같은 공고(제목 같음)가 있으면 빼고 합침
+        keys = {_title_key(it.get("title")) for it in items}
+        items += [it for it in _kst_items(db) if (not it.get("end") or it["end"] >= today) and _title_key(it.get("title")) not in keys]
+    except Exception as e:
+        print(f"[kstartup] 오류: {e!r}")
     items.sort(key=lambda it: (it.get("end") or "9999-99-99", it.get("begin") or ""))
     try:
         semas = _semas_items(db)
@@ -7887,6 +7892,7 @@ def _semas_fetch():
             if not isinstance(x, dict) or not x.get("bltwtrTitNm"):
                 continue
             out.append({"seq": str(x.get("bltwtrSeq") or ""), "title": _bizinfo_clean(x.get("bltwtrTitNm"), 200),
+                        "url": f"https://ols.semas.or.kr/ols/man/SMAN052M/page.do?bltwtrSeq={x.get('bltwtrSeq')}&bbsTypeCd={x.get('bbsTypeCd') or '01'}",
                         "loan": _bizinfo_clean(x.get("loanSeCdNm"), 10), "cls": _bizinfo_clean(x.get("bltwtrClcd"), 10),
                         "date": _bizinfo_clean(x.get("frstRegDt"), 10), "fixed": x.get("bbsFxnYn") == "Y"})
         if len(rows) < 10:
@@ -8213,6 +8219,7 @@ def _kosmes_fetch():
             continue
         seen.add(seq)
         out.append({"seq": seq, "title": _bizinfo_clean(x.get("TITL_NM"), 200), "cls": "자금지원",
+                    "url": f"https://www.kosmes.or.kr/nsh/SH/NTS/SHNTS001F0.do?seqNo={seq}&nowPage=1&searchC=&searchG=titleCon&searchT=&tabPage=01",
                     "date": _bizinfo_clean(x.get("REG_DTM"), 10), "until": _bizinfo_clean(x.get("VALI_DT"), 10)})
     return out
 
@@ -8270,3 +8277,94 @@ def _kosmes_items(db):
     if _KOSMES_MEM["items"] is None or _time.time() - _KOSMES_MEM["t"] >= BIZINFO_REFRESH_SEC:
         _th.Thread(target=_kosmes_refresh, daemon=True).start()
     return _KOSMES_MEM["items"] or []
+
+
+# ── K-Startup 사업공고 (k-startup.go.kr '모집중' 목록 — 로그인 없이 공개, 15건씩 쪽 나눔) ──────────
+#  6시간마다 최대 20쪽(300건)을 받아 지원공고 목록에 '창업' 분야로 합침 (기업마당과 같은 공고는 하나만)
+KSTARTUP_LIST = "https://www.k-startup.go.kr/web/contents/bizpbanc-ongoing.do"
+_KST_MEM = {"t": 0.0, "items": None, "busy": False}
+
+
+def _kst_parse(html):
+    out = []
+    for blk in _re2.split(r"<li[\s>]", html)[1:]:
+        sn = _re2.search(r"go_view(?:_blank)?\((\d+)\)", blk)
+        tit = _re2.search(r'<p class="tit">(.*?)</p>', blk, _re2.S)
+        if not sn or not tit:
+            continue
+        lists = [_bizinfo_clean(x) for x in _re2.findall(r'<span class="list">(.*?)</span>', blk, _re2.S)]
+        val = lambda k: next((x.replace(k, "").strip() for x in lists if x.startswith(k)), "")
+        reg_i = next((i for i, x in enumerate(lists) if x.startswith("등록일자")), None)
+        org = lists[reg_i - 1] if reg_i and reg_i >= 1 else ""
+        agency = _bizinfo_clean((_re2.search(r'class="flag agency">(.*?)</span>', blk, _re2.S) or [None, ""])[1])
+        kind = _bizinfo_clean((_re2.search(r'class="flag type\d+">(.*?)</span>', blk, _re2.S) or [None, ""])[1])
+        title = _bizinfo_clean(tit.group(1), 200)
+        m0 = _re2.match(r"\s*\[([^\]]{2,8})\]", title)
+        reg = (_sido(m0.group(1)) if m0 else "") or _sido(_re2.sub(r"^\([^)]*\)\s*", "", org))
+        begin, end = val("시작일자")[:10], val("마감일자")[:10]
+        out.append({"id": "kst" + sn.group(1), "title": title, "url": f"{KSTARTUP_LIST}?schM=view&pbancSn={sn.group(1)}",
+                    "org": org[:60], "exec": "", "field": "창업", "target": "", "summary": "", "src": "K-Startup",
+                    "kind": f"{agency} · {kind}".strip(" ·"), "period": f"{begin} ~ {end}" if begin or end else "",
+                    "begin": begin if _re2.match(r"20\d{2}-\d{2}-\d{2}$", begin) else "", "end": end if _re2.match(r"20\d{2}-\d{2}-\d{2}$", end) else "",
+                    "always": False, "regions": [reg] if reg else [], "created": val("등록일자")[:10]})
+    return out
+
+
+def _kst_refresh():
+    import json as _j
+    import httpx as _hx
+    if _KST_MEM["busy"]:
+        return
+    _KST_MEM["busy"] = True
+    try:
+        items, seen = [], set()
+        for page in range(1, 21):
+            try:
+                r = _hx.get(KSTARTUP_LIST, params={"page": page}, headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
+                got = _kst_parse(r.text)
+            except Exception as e:
+                print(f"[kstartup] {page}쪽 조회 오류: {e!r}")
+                break
+            got = [g for g in got if g["id"] not in seen]
+            if not got:
+                break
+            seen.update(g["id"] for g in got)
+            items += got
+        if not items:
+            _KST_MEM["t"] = _time.time() - BIZINFO_REFRESH_SEC + 1800
+            return
+        _KST_MEM.update(t=_time.time(), items=items)
+        db = SessionLocal()
+        try:
+            row = db.query(models.AppSetting).filter(models.AppSetting.key == "kstartup_cache").first()
+            val = _j.dumps({"t": _KST_MEM["t"], "items": items}, ensure_ascii=False)
+            if row:
+                row.value = val
+            else:
+                db.add(models.AppSetting(key="kstartup_cache", value=val))
+            db.commit()
+        finally:
+            db.close()
+        print(f"[kstartup] 공고 {len(items)}건 갱신")
+    finally:
+        _KST_MEM["busy"] = False
+
+
+def _kst_items(db):
+    import json as _j
+    import threading as _th
+    if _KST_MEM["items"] is None:
+        row = db.query(models.AppSetting).filter(models.AppSetting.key == "kstartup_cache").first()
+        try:
+            saved = _j.loads(row.value) if row and row.value else None
+        except Exception:
+            saved = None
+        if saved and isinstance(saved.get("items"), list):
+            _KST_MEM.update(t=float(saved.get("t") or 0), items=saved["items"])
+    if _KST_MEM["items"] is None or _time.time() - _KST_MEM["t"] >= BIZINFO_REFRESH_SEC:
+        _th.Thread(target=_kst_refresh, daemon=True).start()
+    return _KST_MEM["items"] or []
+
+
+def _title_key(t):
+    return _re2.sub(r"[\s\[\]()「」『』<>\"'·ㆍ,.\-_:]+", "", str(t or "")).lower()
