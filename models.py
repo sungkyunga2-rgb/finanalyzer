@@ -17,7 +17,9 @@ class User(Base):
     phone         = Column(String, default="")
     business_number = Column(String, default="")
     terms_agreed_at = Column(DateTime, nullable=True)
-    marketing_agreed_at = Column(DateTime, nullable=True)   # 정책자금·지원금 일정 안내 수신 동의(선택) — 없으면 미동의
+    marketing_agreed_at = Column(DateTime, nullable=True)
+    brand_name = Column(String, default="")      # Pro — 리포트에 함께 표시할 사무실 이름
+    brand_logo = Column(Text, default="")        # Pro — 사무실 로고 (data:image/… 작은 이미지)   # 정책자금·지원금 일정 안내 수신 동의(선택) — 없으면 미동의
     created_at    = Column(DateTime, default=datetime.utcnow)
 
 class Payment(Base):

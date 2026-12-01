@@ -40,6 +40,8 @@ def run_auto_migration():
         "business_number": "VARCHAR DEFAULT ''",
         "terms_agreed_at": "TIMESTAMP",
         "marketing_agreed_at": "TIMESTAMP",
+        "brand_name": "VARCHAR DEFAULT ''",
+        "brand_logo": "TEXT DEFAULT ''",
         "nickname": "VARCHAR DEFAULT ''",
     })
     add_missing_columns("subscriptions", {"cycle": "VARCHAR DEFAULT 'month'"})
@@ -8129,3 +8131,31 @@ def watch_delete(wid: int, user: models.User = Depends(get_current_user), db: Se
     db.query(models.WatchBiz).filter(models.WatchBiz.id == wid, models.WatchBiz.user_id == user.id).delete()
     db.commit()
     return {"ok": True}
+
+
+
+# ── Pro: 리포트 공동 브랜딩 (사무실 로고·이름 × 피나 FinAnalyzer) ──────────
+class BrandBody(BaseModel):
+    name: str = ""
+    logo: str = ""          # data:image/png|jpeg|webp;base64,… (화면에서 줄여서 보냄) — 빈 값이면 로고 삭제
+
+
+@app.get("/brand")
+def brand_get(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    pro = user_plan_tier(db, user) == "pro"
+    return {"pro": pro, "name": (user.brand_name or "") if pro else "", "logo": (user.brand_logo or "") if pro else ""}
+
+
+@app.post("/brand")
+def brand_set(body: BrandBody, user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if user_plan_tier(db, user) != "pro":
+        raise HTTPException(status_code=403, detail="리포트 브랜딩은 Pro 구독에서 쓸 수 있어요.")
+    name = _re2.sub(r"[<>]", "", (body.name or "").strip())[:30]
+    logo = (body.logo or "").strip()
+    if logo and not _re2.match(r"^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$", logo):
+        raise HTTPException(status_code=400, detail="로고는 PNG·JPG 이미지만 올릴 수 있어요.")
+    if len(logo) > 300_000:
+        raise HTTPException(status_code=400, detail="로고 이미지가 너무 커요. 더 작은 이미지를 올려 주세요.")
+    user.brand_name, user.brand_logo = name, logo
+    db.commit()
+    return {"name": name, "logo": logo}
