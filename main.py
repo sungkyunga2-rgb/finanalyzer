@@ -1991,6 +1991,10 @@ def ht_estimate_limit(inp, today=None):
         hr = _safe(_ht_hope_return, inp, today)
         if hr:
             L["hope_return"] = hr
+        # 청년일자리도약장려금 — 5인 이상(우선지원대상기업)이면 표시. 5인 미만·직원 수 모르면 안 보임
+        emp = _ht_num(inp.get("employees"))
+        if emp is not None and emp >= 5:
+            L["youth_job"] = {"name": "청년일자리도약장려금", "note": "청년(만 15~34세)을 정규직 채용예정시 신청가능. 채용 전에 먼저 신청필수."}
     if isinstance(L, dict):
         for o in [L] + [x for x in (L.get("orgs") or []) if isinstance(x, dict)]:
             if "low" in o and "high" in o:
@@ -6785,6 +6789,7 @@ def _ht_mask_basic(L):
     L = dict(L)
     L["orgs"] = [{"key": o.get("key"), "name": o.get("name"), "status": o.get("status"), **({"reason": o["reason"]} if o.get("reason") else {})} for o in (L.get("orgs") or []) if isinstance(o, dict)]
     L.pop("hope_return", None)                           # 신청 가능 지원금(희망리턴패키지)은 Pro 전용
+    L.pop("youth_job", None)                             # 청년일자리도약장려금도 Pro 전용
     L["tier"] = "basic"
     return L
 
