@@ -4627,7 +4627,8 @@ function htReviewSummary(box) {
   const fm = String(f.founded || "").match(/^(\d{4})-?(\d{1,2})?/);
   const dl = rows => `<div class="rv-dl">${rows.map(([k, v]) => `<div class="rv-dl-row"><span class="rv-dl-k">${k}</span><span class="rv-dl-v">${v}</span></div>`).join("")}</div>`;
   const sec = (ic, t, body) => `<section class="rv-sec"${rvAc(ic)}><div class="rv-sh"><span class="rv-sh-ic">${ic}</span><span class="rv-sh-t">${t}</span></div>${body}</section>`;
-  box.innerHTML = `<div class="ht-rvs rv">
+  box.innerHTML = `<div class="ht-wiz-guide"><div class="ht-wiz-guide-t">아래 내용이 맞는지 확인해주세요!</div><div class="ht-wiz-guide-d">입력된 내용이 다르면 분석결과가 다를 수 있어요.</div></div>
+    <div class="ht-rvs rv">
     <div class="ht-rvs-h"><div class="ht-rvs-k">입력 내용 확인</div><div class="ht-rvs-co">${escapeHtml(f.company_name || "업체명 미입력")}</div>
       <div class="ht-rvs-sub">${[f.business_number, [f.industry, f.item].filter(Boolean).join(" · "), f.location].filter(Boolean).map(escapeHtml).join(" · ")}</div></div>
     <div class="ht-rvs-b">
@@ -4643,7 +4644,6 @@ function htReviewSummary(box) {
       ${sec("🧾", "재무", dl([["총자산", kw(fin.assets)], ["총부채", kw(fin.liabilities)], ["단기차입금", kw(fin.short_borrowings)], ["장기차입금", kw(fin.long_borrowings)], ["영업이익", kw(fin.operating_income)]]))}
       ${sec("🏢", "업체 · 대표자", dl([["창업년월", fm ? `${fm[1]}년${fm[2] ? ` ${+fm[2]}월` : ""}` : mi], ["직원 수", n(f.employees) === null ? mi : `${n(f.employees)}명`],
         ["신용점수", n(cr.nice) === null && n(cr.kcb) === null ? mi : `NICE ${n(cr.nice) ?? "-"} · KCB ${n(cr.kcb) ?? "-"}`], ["대표자", escapeHtml(f.rep_name || "") || mi]]))}
-      <div class="ht-rvs-note">입력된 내용이 다르면 분석결과가 다를 수 있어요.</div>
     </div></div>`;
 }
 // 3단계 — 분석에 꼭 필요한 값만 모아 보여주고 여기서 바로 고칠 수 있게 (원래 입력 칸과 연결)
@@ -4683,7 +4683,7 @@ function htReviewRender() {
     const attrs = r.kind === "int" ? `inputmode="numeric" maxlength="${r.id.includes("kcb") || r.id.includes("nice") ? 4 : 6}"` : `inputmode="numeric"`;
     return `<input type="text" ${attrs} data-src="${r.id}" data-kind="${r.kind}" value="${escapeHtml(src.value || "")}" placeholder="미입력" />`;
   };
-  box.innerHTML = `<div class="ht-rvw-t">입력된 내용이 맞는지 확인해주세요</div>
+  box.innerHTML = `<div class="ht-rvw-t">아래 내용이 맞는지 확인해주세요!</div>
     <div class="ht-rvw-d">입력된 내용이 다르면 분석결과가 다를 수 있어요.</div>` +
     rows.filter(([, list]) => list.length).map(([title, list]) => `<div class="ht-rvw-g">${title}</div>` + list.map(r => {
       const src = g(r.id) || {};
