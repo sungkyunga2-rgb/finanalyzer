@@ -521,6 +521,9 @@
   .fa-alert { background: var(--surface, #fff); border-radius: 16px; padding: 22px 20px 16px; width: 100%; max-width: 360px; box-shadow: 0 12px 40px rgba(0,0,0,.25); text-align: center; }
   .fa-alert-ic { font-size: 30px; margin-bottom: 6px; }
   .fa-alert-msg { font-size: 15px; line-height: 1.6; color: var(--text, #1b2430); white-space: pre-line; word-break: keep-all; margin-bottom: 16px; }
+  .ht-auth-biz { display: block; margin: 8px 0 4px; }
+  .ht-auth-biz span { display: block; font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 4px; }
+  .ht-auth-biz em { font-style: normal; font-weight: 400; color: var(--text3); margin-left: 4px; }
   .ht-auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--surface2, #f1f4f8); border-radius: 10px; padding: 4px; margin: 6px 0 12px; }
   .ht-auth-tabs button { border: none; background: none; border-radius: 8px; padding: 8px 4px; font-size: 13.5px; font-weight: 700; color: var(--text2); cursor: pointer; font-family: inherit; }
   .ht-auth-tabs button.on { background: var(--surface); color: #185FA5; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
@@ -4931,6 +4934,9 @@ function htAuthOpen() {
     document.getElementById("htAuthTelecomRow").style.display = b.dataset.v === "5" ? "" : "none";
   });
   document.getElementById("htAuthTelecomRow").style.display = htAuthState.provider === "5" ? "" : "none";
+  const bizIn = document.getElementById("htAuthBiz"), bizF = document.getElementById("ht-biz");
+  const bizCur = (bizF && bizF.value) || userBasicBiz || (userTier === "basic" ? userBizNumber : "") || "";
+  if (bizIn && !bizIn.value && bizCur) { bizIn.value = bizCur; htAuthBizFmt(bizIn); }
   const rep = document.getElementById("ht-rep");
   if (rep && rep.value && !document.getElementById("htAuthName").value) document.getElementById("htAuthName").value = rep.value;
   htCertDropInit();
@@ -4949,6 +4955,21 @@ function htAuthOpen() {
   htAuthTab(htAuthState.tab || (htSavedCert() ? "cert" : "simple"));
   htAuthShow(1);
   document.getElementById("htAuthModal").style.display = "flex";
+}
+function htAuthBizFmt(el) {
+  const d = el.value.replace(/\D/g, "").slice(0, 10);
+  el.value = d.length > 5 ? d.slice(0, 3) + "-" + d.slice(3, 5) + "-" + d.slice(5) : d.length > 3 ? d.slice(0, 3) + "-" + d.slice(3) : d;
+}
+// 인증 창의 사업자번호 → 입력 칸(ht-biz)에도 반영하고 돌려줌. need=true면 10자리 아니면 ""
+function htAuthBizTake(need) {
+  const el = document.getElementById("htAuthBiz");
+  const d = el ? el.value.replace(/\D/g, "") : "";
+  if (d.length === 10) {
+    const f = d.slice(0, 3) + "-" + d.slice(3, 5) + "-" + d.slice(5);
+    const b = document.getElementById("ht-biz"); if (b) b.value = f;
+    return f;
+  }
+  return need ? "" : ((document.getElementById("ht-biz") || {}).value || "");
 }
 function htAuthClose() {
   clearInterval(htAuthState.timer);
@@ -5599,7 +5620,7 @@ async function htCertStart() {
   try {
     const res = await api("POST", "/codef/hometax/cert", {
       cert_type: htCertFiles.type, cert_file: htCertFiles.cert, key_file: htCertFiles.key, password: pwEl.value, banks: htBanksSel.slice(),
-      business_number: (document.getElementById("ht-biz") || {}).value || "", jungjin_loan: htHasJungjinLoan(),
+      business_number: htAuthBizTake(false), jungjin_loan: htHasJungjinLoan(),
     });
     pwEl.value = "";
     const keep = document.getElementById("htCertKeep");
@@ -5657,6 +5678,8 @@ async function htAuthStart() {
   const birth = document.getElementById("htAuthBirth").value.replace(/\D/g, "");
   const phone = document.getElementById("htAuthPhone").value.replace(/\D/g, "");
   const telecom = document.getElementById("htAuthTelecom").value;
+  const bizNo = htAuthBizTake(true);
+  if (!bizNo) { document.getElementById("htAuthBiz").focus(); return alertError("조회할 사업장의 사업자등록번호 10자리를 입력해주세요."); }
   if (!name) return alertError("이름을 입력해주세요.");
   if (birth.length !== 8) return alertError("생년월일 8자리를 입력해주세요. (예: 19800101)");
   if (phone.length < 10) return alertError("휴대폰 번호를 확인해주세요.");
@@ -5667,7 +5690,7 @@ async function htAuthStart() {
   try {
     const res = await api("POST", "/codef/hometax/start", {
       user_name: name, birth, phone, provider: htAuthState.provider, telecom,
-      business_number: (document.getElementById("ht-biz") || {}).value || "", jungjin_loan: htHasJungjinLoan(),
+      business_number: bizNo, jungjin_loan: htHasJungjinLoan(),
       member: true,                       // 회원 인증 먼저 → 회원이 아니면 서버가 비회원 인증으로 자동 전환
     });
     if (res.status === "done" || res.status === "collecting") return await htAuthFinish(res);
@@ -9954,6 +9977,7 @@ window.addEventListener("DOMContentLoaded", () => {
     <button type="button" class="ht-auth-x" onclick="htAuthClose()" aria-label="닫기">×</button>
     <div id="htAuthStep1">
       <div class="ht-auth-title">🔐 본인 인증으로 자동 채우기</div>
+      <label class="ht-auth-biz"><span>사업자등록번호 <em>조회할 사업장</em></span><input id="htAuthBiz" class="ht-auth-input" placeholder="123-45-67890" inputmode="numeric" maxlength="12" oninput="htAuthBizFmt(this)" /></label>
       <div class="ht-auth-tabs">
         <button type="button" id="htAuthTabSimple" class="on" onclick="htAuthTab('simple')">간편인증</button>
         <button type="button" id="htAuthTabCert" onclick="htAuthTab('cert')">공동인증서</button>
