@@ -294,26 +294,23 @@
   .mt1 { margin-top: 1rem; }
   .error-msg { color: var(--danger); font-size: 13px; margin-top: 6px; display: none; }
 
-  /* ── 오류신고 / 문의하기 플로팅 버튼 ── */
-  .bugreport-fab {
-    position: fixed; right: 20px; bottom: 20px; z-index: 500;
-    display: flex; align-items: center; gap: 6px;
-    background: #1a1a18; color: #fff; border: none; border-radius: 999px;
-    padding: 12px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.22); font-family: inherit;
-  }
-  .bugreport-fab:hover { opacity: 0.88; }
-  .contactus-fab {
-    position: fixed; right: 20px; bottom: 74px; z-index: 500;
-    display: flex; align-items: center; gap: 6px;
-    background: var(--accent); color: #fff; border: none; border-radius: 999px;
-    padding: 12px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
-    box-shadow: 0 6px 18px rgba(24,95,165,0.28); font-family: inherit;
-  }
-  .contactus-fab:hover { opacity: 0.88; }
+  /* ── 오른쪽 아래 도움 메뉴 (상담 신청·문의하기·오류신고) — 접었다 폈다 ── */
+  .fab-wrap { position: fixed; right: 20px; bottom: 20px; z-index: 500; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .fab-menu { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; transition: opacity .18s, transform .18s; }
+  .fab-wrap:not(.open) .fab-menu { opacity: 0; transform: translateY(8px); pointer-events: none; visibility: hidden; }
+  .fab-item { display: flex; align-items: center; gap: 6px; border: none; border-radius: 999px; padding: 11px 16px; font-size: 13px; font-weight: 700;
+    cursor: pointer; font-family: inherit; color: #fff; box-shadow: 0 0 0 2px #fff, 0 6px 18px rgba(0,0,0,.2); white-space: nowrap; }
+  .fab-item:hover { opacity: .9; }
+  .fab-consult { background: #0F766E; }
+  .fab-contact { background: var(--accent); }
+  .fab-bug { background: #1a1a18; }
+  .fab-toggle { width: 52px; height: 52px; border-radius: 50%; border: none; background: var(--accent); color: #fff; font-size: 22px; cursor: pointer;
+    box-shadow: 0 0 0 2px #fff, 0 6px 18px rgba(24,95,165,.35); display: flex; align-items: center; justify-content: center; font-family: inherit; transition: transform .18s, background .18s; }
+  .fab-wrap.open .fab-toggle { background: #1a1a18; transform: rotate(90deg); }
   @media (max-width: 640px) {
-    .bugreport-fab { right: 12px; bottom: 12px; padding: 10px 14px; font-size: 12px; }
-    .contactus-fab { right: 12px; bottom: 60px; padding: 10px 14px; font-size: 12px; }
+    .fab-wrap { right: 12px; bottom: 12px; }
+    .fab-item { padding: 10px 14px; font-size: 12.5px; }
+    .fab-toggle { width: 48px; height: 48px; font-size: 20px; }
   }
   .bugreport-modal textarea, .contactus-modal textarea {
     width: 100%; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius);
@@ -2099,11 +2096,32 @@
 <!-- 토스트 컨테이너 -->
 <div class="toast-wrap" id="toastWrap"></div>
 
-<!-- 오류신고 플로팅 버튼 (모든 페이지 공통) -->
-<button class="bugreport-fab" onclick="openBugReport()">🐞 오류신고</button>
-
-<!-- 문의하기 플로팅 버튼 (모든 페이지 공통) -->
-<button class="contactus-fab" onclick="openContactUs()">💬 문의하기</button>
+<!-- 도움 메뉴 (모든 페이지 공통) — 버튼 하나로 접었다 폈다 -->
+<div class="fab-wrap" id="fabWrap">
+  <div class="fab-menu" id="fabMenu">
+    <button class="fab-item fab-consult" onclick="htFabGo('consult')">📞 상담 신청</button>
+    <button class="fab-item fab-contact" onclick="htFabGo('contact')">💬 문의하기</button>
+    <button class="fab-item fab-bug" onclick="htFabGo('bug')">🐞 오류신고</button>
+  </div>
+  <button class="fab-toggle" id="fabToggle" onclick="htFabToggle()" aria-label="도움 메뉴 열기" aria-expanded="false">💬</button>
+</div>
+<script>
+function htFabToggle(open) {
+  const w = document.getElementById("fabWrap"), t = document.getElementById("fabToggle");
+  const on = typeof open === "boolean" ? open : !w.classList.contains("open");
+  w.classList.toggle("open", on);
+  t.textContent = on ? "✕" : "💬";
+  t.setAttribute("aria-expanded", on ? "true" : "false");
+  t.setAttribute("aria-label", on ? "도움 메뉴 닫기" : "도움 메뉴 열기");
+}
+function htFabGo(k) {
+  htFabToggle(false);
+  if (k === "consult") htConsultOpen(true);
+  else if (k === "contact") openContactUs();
+  else openBugReport();
+}
+document.addEventListener("click", e => { const w = document.getElementById("fabWrap"); if (w && w.classList.contains("open") && !w.contains(e.target)) htFabToggle(false); });
+</script>
 
 <!-- 오류신고 모달 -->
 <div id="bugreport-modal" class="modal-overlay hidden" onclick="if(event.target===this) closeBugReport()">
@@ -6496,9 +6514,10 @@ function htBasicNote(L, printable) {
     <span style="flex:1 1 220px;">기관별 예상 금액과 해당 자금은 전문가 상담으로 정확하게 확인할 수 있어요.</span>
     ${printable ? "" : `<button type="button" style="${bs}" onclick="htConsultOpen()">상담 신청하기 ›</button>`}</div>`;
 }
-function htConsultOpen() {
+function htConsultOpen(general) {
   openContactUs();
   const m = document.getElementById("contactus-message");
+  if (m && !m.value && general === true) { m.value = `정책자금·지원금 전문가 상담을 신청합니다.\n업체명: ${userCompanyName || ""}\n연락 가능한 번호: `; return; }
   if (m && !m.value) m.value = "분석 결과의 기관별 예상 금액과 해당 자금에 대해 전문가 상담을 신청합니다.\n연락 가능한 번호: ";
 }
 function htWon(n) { return n === null || n === undefined ? "-" : Math.round(n).toLocaleString("ko-KR") + "원"; }
