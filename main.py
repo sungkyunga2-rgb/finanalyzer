@@ -155,9 +155,9 @@ CREDIT_PACKAGES = {
 # tier: "basic" = 소상공인용(본인 사업자 1개, 예상한도 + 기관명만) / "pro" = 컨설턴트용(전체 결과)
 SUBSCRIPTION_PLANS = {
     # quarter_month: 3개월 구독 시 월 환산 금액 (3개월 결제금액 = quarter_month × 3). 연간 일시결제는 PG(KPN) 제한으로 받지 않음 — 문의로 안내
-    "basic":    {"label": "Basic",     "seats": 1,  "price": 39900,  "quarter_month": 35900,  "tier": "basic",
+    "basic":    {"label": "Basic",     "seats": 1,  "price": 39900,  "quarter_month": 29900,  "tier": "basic",
                  "desc": "소상공인 사장님용", "features": ["내 사업자 1곳 분석", "월 분석 10회", "신청 가능 기관 + 총 예상 한도", "사업장에 맞는 자금일정 안내", "승인가능성 검토"]},
-    "fina_pro": {"label": "Pro",       "seats": 1,  "price": 399000, "quarter_month": 359000, "tier": "pro", "popular": True,
+    "fina_pro": {"label": "Pro",       "seats": 1,  "price": 399000, "quarter_month": 299000, "tier": "pro", "popular": True,
                  "desc": "컨설턴트용", "features": [{"t": "업체 수·분석 횟수 무제한", "hi": True}, {"t": "신청 가능 기관 + 자금 명칭 + 기관별 한도", "hi": True},
                               {"t": "신청 가능 지원금 (희망리턴패키지 등)", "hi": True}, "사업장에 맞는 자금일정 안내", "승인가능성 검토"]},
 }
