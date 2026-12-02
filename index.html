@@ -1187,7 +1187,6 @@
       #hometaxSection .ht-rvw-r input, #hometaxSection .ht-rvw-r select { width:100%; padding:9px 11px; border:1px solid #d6dde8; border-radius:9px; font-size:15px; font-family:inherit; text-align:right; background:#fff; font-variant-numeric:tabular-nums; }
       #hometaxSection .ht-rvw-r .ht-rvw-two { display:flex; gap:6px; } #hometaxSection .ht-rvw-r .ht-rvw-two > * { flex:1; text-align:left; }
       #hometaxSection .ht-rvw-r input:focus, #hometaxSection .ht-rvw-r select:focus { outline:none; border-color:#185FA5; box-shadow:0 0 0 3px rgba(24,95,165,.15); }
-      #hometaxSection .ht-rvw-r.doc input { background:#FFF8E6; border-color:#EBCB7A; }
       #hometaxSection .ht-rvw-r.bad input, #hometaxSection .ht-rvw-r.bad select { background:#FDECEC; border-color:#D9534F; }
       #hometaxSection .ht-rvw-m { grid-column:1 / -1; font-size:12px; color:#A32D2D; margin-top:-2px; }
       #hometaxSection .ht-rvw-note { font-size:12px; color:#9aa6b2; margin:10px 0 6px; }
@@ -4592,7 +4591,7 @@ function htWizGo(step, opts) {
     HT_S2_HIDE.forEach(id => { const el = document.getElementById(id); const box = el && (el.closest(".ht-f") || el.closest(".ht-chk") || el.closest("label")); if (box) box.classList.add("ht-s2-hide"); });
   }
   if (step === 2) document.getElementById("ht-analyze-btn").textContent = "다음";
-  if (step === 3) { htReviewRender(); document.getElementById("ht-analyze-btn").textContent = "확인했어요, 분석하기"; }
+  if (step === 3) { htReviewRender(); document.getElementById("ht-analyze-btn").textContent = "분석하기"; }
   if (step === 4 && opts.loading) document.getElementById("ht-wiz-loading").classList.remove("hidden");
   const top = document.getElementById("hometaxSection");
   if (!opts.noScroll && top) top.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -4627,13 +4626,12 @@ function htReviewRender() {
     return `<input type="text" ${attrs} data-src="${r.id}" data-kind="${r.kind}" value="${escapeHtml(src.value || "")}" placeholder="미입력" />`;
   };
   box.innerHTML = `<div class="ht-rvw-t">입력된 내용이 맞는지 확인해주세요</div>
-    <div class="ht-rvw-d">분석에 꼭 필요한 값이에요. 틀린 값은 여기서 바로 고칠 수 있어요.</div>` +
+    <div class="ht-rvw-d">입력된 내용이 다르면 분석결과가 다를 수 있어요.</div>` +
     rows.filter(([, list]) => list.length).map(([title, list]) => `<div class="ht-rvw-g">${title}</div>` + list.map(r => {
       const src = g(r.id) || {};
       const bad = badMsg[r.id] || (r.kind === "founded" && (badMsg["ht-founded-y"] || badMsg["ht-founded-m"]));
-      const doc = src.classList && src.classList.contains("ht-verify");
-      return `<div class="ht-rvw-r${bad ? " bad" : doc ? " doc" : ""}"><div class="ht-rvw-k">${r.label}</div><div>${inputHtml(r)}</div>${bad ? `<div class="ht-rvw-m">⚠️ ${escapeHtml(bad)}</div>` : ""}</div>`;
-    }).join("")).join("") + `<div class="ht-rvw-note">노란 칸은 서류에서 읽은 값이에요. 원본과 다르면 고쳐 주세요.</div>`;
+      return `<div class="ht-rvw-r${bad ? " bad" : ""}"><div class="ht-rvw-k">${r.label}</div><div>${inputHtml(r)}</div>${bad ? `<div class="ht-rvw-m">⚠️ ${escapeHtml(bad)}</div>` : ""}</div>`;
+    }).join("")).join("");
   // 선택값 맞추기 + 바꾸면 원래 칸에 반영
   box.querySelectorAll("select[data-src]").forEach(sel => { const o = g(sel.dataset.src); if (o) sel.value = o.value; });
   box.querySelectorAll("[data-src]").forEach(el => {
