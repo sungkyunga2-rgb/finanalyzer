@@ -7574,7 +7574,7 @@ def _incall_fill(inp: dict, L: dict, notes: list, today) -> bytes:
     if _ht_num(cr.get("co_nice")) is not None: add(5, 2, str(int(_ht_num(cr["co_nice"]))))
     rec = cr.get("recovery") or {}
     if isinstance(rec, dict) and (rec.get("type") or rec.get("faithful")):
-        put(4, 4, " · ".join(x for x in (_ht_s(rec.get("type")), _ht_s(rec.get("faithful"))) if x))
+        put(4, 4, " · ".join(x for x in (_ht_s(rec.get("type")), {"yes": "성실 납부(6회차)", "no": "연체 있음", "ing": "진행 중"}.get(_ht_s(rec.get("faithful")), _ht_s(rec.get("faithful")))) if x))
     # 국세체납
     ar = inp.get("arrears") or {}
     st = ar.get("status")
