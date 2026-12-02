@@ -2190,6 +2190,7 @@ let token = localStorage.getItem("fa_token") || null;
 let userEmail = localStorage.getItem("fa_email") || null;
 let userCredits = parseInt(localStorage.getItem("fa_credits") || "0");
 let userCompanyName = localStorage.getItem("fa_company") || "";
+let userPhone = localStorage.getItem("fa_phone") || "";      // 상담 신청 문구에 미리 채움
 let userRepName = localStorage.getItem("fa_rep") || "";
 let userBizNumber = localStorage.getItem("fa_biz") || "";
 let uploadedImages = []; // {data, mime, name, isPdf} — 최대 10장
@@ -2460,6 +2461,7 @@ async function doRegister() {
     userCompanyName = company;
     userRepName = d.rep_name || name;
     userBizNumber = d.business_number || biz;
+    userPhone = d.phone || phone || ""; try { localStorage.setItem("fa_phone", userPhone); } catch (e) {}
     localStorage.setItem("fa_token", token);
     localStorage.setItem("fa_email", userEmail);
     localStorage.setItem("fa_credits", userCredits);
@@ -2533,6 +2535,7 @@ function htLoginApply(d) {
     userCompanyName = d.company_name || "";
     userRepName = d.rep_name || "";
     userBizNumber = d.business_number || "";
+    userPhone = d.phone || ""; try { localStorage.setItem("fa_phone", userPhone); } catch (e) {}
     localStorage.setItem("fa_token", token);
     localStorage.setItem("fa_email", userEmail);
     localStorage.setItem("fa_credits", userCredits);
@@ -2571,7 +2574,7 @@ function htProfileAsk(d) {
       if (!body.company_name || !body.rep_name || !body.phone || !body.business_number) { err.textContent = "모든 항목을 입력해 주세요."; err.style.display = "block"; return; }
       try {
         const r = await api("POST", "/auth/complete-profile", body);
-        userCompanyName = r.company_name || ""; userRepName = r.rep_name || ""; userBizNumber = r.business_number || "";
+        userCompanyName = r.company_name || ""; userRepName = r.rep_name || ""; userBizNumber = r.business_number || ""; userPhone = r.phone || body.phone || ""; try { localStorage.setItem("fa_phone", userPhone); } catch (e) {}
         try { localStorage.setItem("fa_company", userCompanyName); localStorage.setItem("fa_rep", userRepName); localStorage.setItem("fa_biz", userBizNumber); } catch (e) {}
         bg.remove(); toast("가입 정보를 저장했어요."); res(true);
       } catch (e) { err.textContent = e.message; err.style.display = "block"; }
@@ -2734,7 +2737,7 @@ function doLogout() {
   localStorage.removeItem("fa_credits");
   localStorage.removeItem("fa_company");
   localStorage.removeItem("fa_rep");
-  localStorage.removeItem("fa_biz"); localStorage.removeItem("fa_haspw"); userHasPw = true;
+  localStorage.removeItem("fa_biz"); localStorage.removeItem("fa_haspw"); userHasPw = true; userPhone = ""; localStorage.removeItem("fa_phone");
   showPage("landing");
 }
 
@@ -6551,8 +6554,10 @@ function htConsultOpen(general) {
   }
   const tt = document.querySelector("#contactus-modal .modal-title"); if (tt) tt.textContent = "상담 신청";
   const m = document.getElementById("contactus-message");
-  if (m && !m.value && general === true) { m.value = `정책자금·지원금 전문가 상담을 신청합니다.\n업체명: ${userCompanyName || ""}\n연락 가능한 번호: `; return; }
-  if (m && !m.value) m.value = "분석 결과의 기관별 예상 금액과 해당 자금에 대해 전문가 상담을 신청합니다.\n연락 가능한 번호: ";
+  const ph = String(userPhone || "").replace(/\D/g, "");
+  const phFmt = ph.length === 11 ? `${ph.slice(0, 3)}-${ph.slice(3, 7)}-${ph.slice(7)}` : ph.length === 10 ? `${ph.slice(0, 3)}-${ph.slice(3, 6)}-${ph.slice(6)}` : (userPhone || "");
+  const tpl = `상호명 : ${token ? userCompanyName || "" : ""}\n대표자명 : ${token ? userRepName || "" : ""}\n연락처 : ${token ? phFmt : ""}\n`;
+  if (m && (!m.value.trim() || /^정책자금·지원금 전문가 상담을 신청합니다|^분석 결과의 기관별 예상 금액|^상호명 :/.test(m.value))) m.value = tpl;
 }
 function htWon(n) { return n === null || n === undefined ? "-" : Math.round(n).toLocaleString("ko-KR") + "원"; }
 function htPctText(n) { return n === null || n === undefined ? "-" : (n > 0 ? "+" : "") + n.toFixed(1) + "%"; }
@@ -9155,6 +9160,9 @@ async function refreshMe() {
     userCredits = d.credits;
     userHasSub = !!d.subscribed; userTier = d.tier || ""; userBasicBiz = d.basic_biz || ""; userBasicBizNext = d.basic_biz_next || "";
     localStorage.setItem("fa_credits", userCredits);
+    if (d.phone !== undefined) { userPhone = d.phone || ""; try { localStorage.setItem("fa_phone", userPhone); } catch (e) {} }
+    if (d.company_name) { userCompanyName = d.company_name; try { localStorage.setItem("fa_company", userCompanyName); } catch (e) {} }
+    if (d.rep_name) { userRepName = d.rep_name; try { localStorage.setItem("fa_rep", userRepName); } catch (e) {} }
     updateCreditBadges();
     htBrandLoad();
     htLoanModeSync();

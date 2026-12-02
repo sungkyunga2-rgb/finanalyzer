@@ -613,7 +613,8 @@ def auth_kakao(body: KakaoLoginBody, db: Session = Depends(get_db)):
 def me(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     tier = user_plan_tier(db, user)
     _maybe_run_alerts()
-    return {"email": user.email, "credits": user.credits, "subscribed": bool(tier), "tier": tier, "basic_biz": _basic_biz_of(db, user), "basic_biz_next": _basic_biz_next(db, user), "has_password": _has_password(user), "marketing_agreed": bool(user.marketing_agreed_at)}
+    return {"email": user.email, "credits": user.credits, "subscribed": bool(tier), "tier": tier, "basic_biz": _basic_biz_of(db, user), "basic_biz_next": _basic_biz_next(db, user), "has_password": _has_password(user), "marketing_agreed": bool(user.marketing_agreed_at),
+            "company_name": user.company_name or "", "rep_name": user.rep_name or "", "phone": user.phone or ""}
 
 # 비밀번호 재확인 후 상세 정보 조회
 class PasswordVerify(BaseModel):
