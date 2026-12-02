@@ -524,6 +524,28 @@
   .fa-alert-ic { font-size: 30px; margin-bottom: 6px; }
   .fa-alert-msg { font-size: 15px; line-height: 1.6; color: var(--text, #1b2430); white-space: pre-line; word-break: keep-all; margin-bottom: 16px; }
   .ht-auth-bizslot { display: contents; }
+  /* 인증 창 — 단계별로 구분 */
+  .ht-auth-title { font-size: 19px; font-weight: 800; letter-spacing: -.02em; margin-bottom: 12px; }
+  .ha-step { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 18px 0 10px; }
+  .ha-step i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; background: #185FA5; color: #fff; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .ha-step b { font-size: 15px; font-weight: 800; color: #1a1a18; }
+  .ha-step span { flex-basis: 100%; padding-left: 30px; font-size: 12.5px; color: var(--text2); line-height: 1.5; }
+  .ht-auth-tabs { gap: 6px !important; padding: 5px !important; border-radius: 12px !important; margin: 0 0 4px !important; }
+  .ht-auth-tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px !important; border: 1.5px solid transparent !important; }
+  .ht-auth-tabs button b { font-size: 15px; font-weight: 800; }
+  .ht-auth-tabs button small { font-size: 11.5px; font-weight: 500; color: var(--text3); }
+  .ht-auth-tabs button.on { border-color: #185FA5 !important; box-shadow: 0 2px 8px rgba(24,95,165,.18) !important; }
+  .ht-auth-tabs button.on small { color: #4a6f99; }
+  .ht-auth-providers { gap: 8px !important; }
+  .ht-auth-providers button { padding: 12px 4px !important; font-size: 13.5px !important; border-radius: 12px !important; }
+  .ht-auth-providers button.on { background: #185FA5 !important; border-color: #185FA5 !important; color: #fff !important; box-shadow: 0 2px 8px rgba(24,95,165,.28); }
+  .ht-auth-grid { gap: 10px !important; margin: 0 0 4px !important; }
+  .ht-auth-grid label span { font-size: 12.5px !important; font-weight: 700; color: #3d4b5c !important; margin-bottom: 5px !important; }
+  .ht-auth-input { padding: 11px 12px !important; font-size: 15px !important; border-radius: 10px !important; }
+  .ht-auth-input:focus { outline: none; border-color: #185FA5; box-shadow: 0 0 0 3px rgba(24,95,165,.15); }
+  .ha-agree { background: var(--surface2, #f5f7fa); border-radius: 10px; padding: 10px 12px; margin: 16px 0 12px !important; font-size: 11.5px !important; color: var(--text3) !important; }
+  .ha-agree input { width: 17px; height: 17px; flex: 0 0 auto; accent-color: #185FA5; }
+  #htAuthStartBtn, #htCertBtn { padding: 14px; font-size: 16px; font-weight: 800; border-radius: 12px; }
   #htBizSlotSimple .ht-auth-biz { grid-column: 1 / -1; }
   .ht-auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--surface2, #f1f4f8); border-radius: 10px; padding: 4px; margin: 6px 0 12px; }
   .ht-auth-tabs button { border: none; background: none; border-radius: 8px; padding: 8px 4px; font-size: 13.5px; font-weight: 700; color: var(--text2); cursor: pointer; font-family: inherit; }
@@ -601,7 +623,7 @@
   .ht-loan-note { font-size: 12.5px; line-height: 1.6; color: #0d3b7c; background: #EBF2FA; border: 1px solid #b9cfe8; border-radius: 10px; padding: 9px 12px; margin: 4px 0 8px; }
   .ht-bank-box.flash { animation: htBankFlash 1.6s ease 2; }
   @keyframes htBankFlash { 0%,100% { box-shadow: 0 0 0 0 rgba(24,95,165,0); } 50% { box-shadow: 0 0 0 4px rgba(24,95,165,.35); border-color: #185FA5; } }
-  .ht-bank-box { border: 1.5px solid #3B82C4; border-radius: 12px; padding: 12px 12px 10px; margin: 10px 0 8px; background: linear-gradient(180deg, #EAF3FC 0%, #F6FAFE 100%); }
+  .ht-bank-box { border: 1px solid #cfdcec; border-radius: 12px; padding: 12px 12px 10px; margin: 14px 0 4px; background: #F6F9FD; }
   .ht-bank-title { font-size: 14.5px; font-weight: 800; color: #0d3b7c; }
   .ht-bank-title span { font-size: 12px; font-weight: 500; color: #4a6f99; }
   .ht-bank-sub { font-size: 12.5px; color: #185FA5; font-weight: 600; margin: 2px 0 8px; }
@@ -10023,14 +10045,14 @@ window.addEventListener("DOMContentLoaded", () => {
     <div id="htAuthStep1">
       <div class="ht-auth-title">🔐 본인 인증으로 자동 채우기</div>
       <div class="ht-auth-tabs">
-        <button type="button" id="htAuthTabSimple" class="on" onclick="htAuthTab('simple')">간편인증</button>
-        <button type="button" id="htAuthTabCert" onclick="htAuthTab('cert')">공동인증서</button>
+        <button type="button" id="htAuthTabSimple" class="on" onclick="htAuthTab('simple')"><b>📱 간편인증</b><small>카카오·네이버·PASS 등</small></button>
+        <button type="button" id="htAuthTabCert" onclick="htAuthTab('cert')"><b>🔑 공동인증서</b><small>대출현황까지 조회</small></button>
       </div>
       <div id="htAuthSimpleBox">
-      <p class="ht-auth-desc">대표자 본인 명의로 간편인증하면 홈택스 자료로 아래 정보를 채워드려요.</p>
-      <div class="ht-auth-label">인증 방법</div>
+      <div class="ha-step"><i>1</i><b>인증 앱 선택</b><span>대표자 본인 명의</span></div>
       <div class="ht-auth-providers" id="htAuthProviders"></div>
       <div id="htAuthTelecomRow" style="display:none;"></div>
+      <div class="ha-step"><i>2</i><b>정보 입력</b></div>
       <div class="ht-auth-grid">
         <div class="ht-auth-bizslot" id="htBizSlotSimple"><label class="ht-auth-biz" id="htAuthBizRow"><span>사업자등록번호</span><input id="htAuthBiz" class="ht-auth-input" placeholder="123-45-67890" inputmode="numeric" maxlength="12" oninput="htAuthBizFmt(this)" /></label></div>
         <label><span>이름</span><input id="htAuthName" class="ht-auth-input" placeholder="홍길동" autocomplete="name" /></label>
@@ -10038,7 +10060,7 @@ window.addEventListener("DOMContentLoaded", () => {
         <label><span>통신사</span><select id="htAuthTelecom" class="ht-auth-input"><option value="">선택</option><option value="0">SKT (알뜰폰 포함)</option><option value="1">KT (알뜰폰 포함)</option><option value="2">LG U+ (알뜰폰 포함)</option></select></label>
         <label><span>휴대폰 번호</span><input id="htAuthPhone" class="ht-auth-input" placeholder="01012345678" inputmode="numeric" maxlength="13" autocomplete="tel" /></label>
       </div>
-      <label class="ht-auth-check"><input type="checkbox" id="htAuthAgree" /> 홈택스·국민연금공단 등 자료 조회를 위해 위 정보와 사업자등록증명상 대표자 주민등록번호를 자료 조회 대행사(하이픈)에 제공하는 데 동의합니다. 주민등록번호는 조회에만 쓰고 저장하지 않아요.</label>
+      <label class="ht-auth-check ha-agree"><input type="checkbox" id="htAuthAgree" /> 홈택스·국민연금공단 등 자료 조회를 위해 위 정보와 사업자등록증명상 대표자 주민등록번호를 자료 조회 대행사(하이픈)에 제공하는 데 동의합니다. 주민등록번호는 조회에만 쓰고 저장하지 않아요.</label>
       <button type="button" class="btn btn-primary btn-full" id="htAuthStartBtn" onclick="htAuthStart()">인증 요청하기</button>
       </div>
       <div id="htAuthCertBox" style="display:none;">
@@ -10046,13 +10068,13 @@ window.addEventListener("DOMContentLoaded", () => {
         <div id="htBankWrap">
         <div class="ht-loan-note" id="htLoanNote" style="display:none;" hidden>🏦 <b>대출현황은 공동인증서로만 불러올 수 있어요.</b> 거래 은행을 고르고 인증서로 인증해 주세요. 홈택스 서류도 함께 채워져요.</div>
         <div class="ht-bank-box" id="htBankBox">
-          <div class="ht-bank-title">🏦 대출현황 불러오기 <span>(최대 6곳)</span></div>
+          <div class="ht-bank-title">🏦 대출현황 불러오기 <span>선택 · 최대 6곳</span></div>
           <div class="ht-bank-sub">이용 중인 은행을 선택해 주세요</div>
           <div class="ht-bank-chips" id="htBankChips"></div>
           <p class="ht-cert-hint" style="margin:6px 0 0;">기업뱅킹에 등록된 <b>기업용 인증서</b>로만 조회돼요. (은행 대출만 표시)</p>
         </div>
         </div>
-        <p class="ht-auth-desc">대표자(법인은 법인) 명의 공동인증서로 정보를 채워드려요.</p>
+        <div class="ha-step"><i>1</i><b>인증서 선택</b><span>대표자(법인은 법인) 명의 공동인증서로 로그인해주세요</span></div>
         <div id="htCertSaved" style="display:none;margin-bottom:6px;">
           <div class="ht-npki-head">
             <div class="ht-auth-label" style="margin:0;">🔒 이 기기에 보관된 인증서</div>
@@ -10089,11 +10111,12 @@ window.addEventListener("DOMContentLoaded", () => {
           <button type="button" id="htRelaySendBtnOpen" onclick="htRelaySendOpen()">📤 휴대폰으로 인증서 보내기</button>
         </div>
         <div id="htBankHome"></div>
+        <div class="ha-step"><i>2</i><b>정보 입력</b></div>
         <div class="ht-auth-grid">
           <div class="ht-auth-bizslot" id="htBizSlotCert"></div>
           <label><span>인증서 비밀번호</span><input id="htCertPw" type="password" class="ht-auth-input" autocomplete="off" placeholder="인증서 비밀번호" /></label>
         </div>
-        <label class="ht-auth-check"><input type="checkbox" id="htCertAgree" /> 홈택스·국민건강보험공단·은행 자료 조회를 위해 인증서와 사업자등록사항상 대표자 주민등록번호를 자료 조회 대행사(하이픈)에 제공하는 데 동의합니다. 인증서·비밀번호·주민등록번호는 저장하지 않아요.</label>
+        <label class="ht-auth-check ha-agree"><input type="checkbox" id="htCertAgree" /> 홈택스·국민건강보험공단·은행 자료 조회를 위해 인증서와 사업자등록사항상 대표자 주민등록번호를 자료 조회 대행사(하이픈)에 제공하는 데 동의합니다. 인증서·비밀번호·주민등록번호는 저장하지 않아요.</label>
         <button type="button" class="btn btn-primary btn-full" id="htCertBtn" onclick="htCertStart()">공동인증서로 불러오기</button>
       </div>
     </div>
