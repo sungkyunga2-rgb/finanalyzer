@@ -154,17 +154,17 @@ CREDIT_PACKAGES = {
 # hidden = 새로 가입은 받지 않는 요금제 (지금은 없음)
 # tier: "basic" = 소상공인용(본인 사업자 1개, 예상한도 + 기관명만) / "pro" = 컨설턴트용(전체 결과)
 SUBSCRIPTION_PLANS = {
-    # year_month: 연간 구독 시 월 환산 금액 (연 결제금액 = year_month × 12)
-    "basic":    {"label": "Basic",     "seats": 1,  "price": 39900,  "year_month": 29000,  "tier": "basic",
+    # quarter_month: 3개월 구독 시 월 환산 금액 (3개월 결제금액 = quarter_month × 3). 연간 일시결제는 PG(KPN) 제한으로 받지 않음 — 문의로 안내
+    "basic":    {"label": "Basic",     "seats": 1,  "price": 39900,  "quarter_month": 35900,  "tier": "basic",
                  "desc": "소상공인 사장님용", "features": ["내 사업자 1곳 분석", "월 분석 10회", "신청 가능 기관 + 총 예상 한도", "사업장에 맞는 자금일정 안내", "승인가능성 검토"]},
-    "fina_pro": {"label": "Pro",       "seats": 1,  "price": 399000, "year_month": 330000, "tier": "pro", "popular": True,
+    "fina_pro": {"label": "Pro",       "seats": 1,  "price": 399000, "quarter_month": 359000, "tier": "pro", "popular": True,
                  "desc": "컨설턴트용", "features": [{"t": "업체 수·분석 횟수 무제한", "hi": True}, {"t": "신청 가능 기관 + 자금 명칭 + 기관별 한도", "hi": True},
                               {"t": "신청 가능 지원금 (희망리턴패키지 등)", "hi": True}, "사업장에 맞는 자금일정 안내", "승인가능성 검토"]},
 }
 
 def _public_plans():
     return [{"id": k, "label": v["label"], "seats": v["seats"], "price": v["price"], "list_price": v.get("list_price"),
-             "year_month": v.get("year_month"), "year_price": v["year_month"] * 12 if v.get("year_month") else None,
+             "quarter_month": v.get("quarter_month"), "quarter_price": v["quarter_month"] * 3 if v.get("quarter_month") else None,
              "tier": v.get("tier", "pro"), "popular": bool(v.get("popular")), "desc": v.get("desc", ""), "features": v.get("features", [])}
             for k, v in SUBSCRIPTION_PLANS.items() if not v.get("hidden")]
 TEAM_INVITE_VALID_DAYS = 14   # 초대 유효기간 (지나면 수락 불가)
@@ -6586,7 +6586,11 @@ def sub_add_month(dt: datetime, anchor_day: int) -> datetime:
     return dt.replace(year=y, month=m, day=d)
 
 def sub_add_period(dt: datetime, anchor_day: int, cycle: str = "month") -> datetime:
-    """다음 결제 시각 — 월간은 다음 달 같은 날, 연간은 내년 같은 날(2/29 → 2/28)"""
+    """다음 결제 시각 — 월간은 다음 달 같은 날, 3개월은 3달 뒤 같은 날, 연간(예전 구독)은 내년 같은 날(2/29 → 2/28)"""
+    if cycle == "quarter":
+        y, m = dt.year, dt.month + 2
+        y, m = y + (m - 1) // 12, (m - 1) % 12 + 1
+        return sub_add_month(dt.replace(year=y, month=m, day=1), anchor_day or dt.day)
     if cycle == "year":
         import calendar
         y = dt.year + 1
@@ -6594,7 +6598,9 @@ def sub_add_period(dt: datetime, anchor_day: int, cycle: str = "month") -> datet
     return sub_add_month(dt, anchor_day)
 
 def sub_cycle_amount(plan: dict, cycle: str) -> int:
-    """결제 1회 금액 — 월간은 월 요금, 연간은 월 환산 금액 × 12"""
+    """결제 1회 금액 — 월간은 월 요금, 3개월은 월 환산 금액 × 3"""
+    if cycle == "quarter" and plan.get("quarter_month"):
+        return int(plan["quarter_month"]) * 3
     if cycle == "year" and plan.get("year_month"):
         return int(plan["year_month"]) * 12
     return int(plan["price"])
@@ -6605,7 +6611,7 @@ def _sub_customer(user) -> dict:
 
 def _sub_order_name(plan_id: str, cycle: str = "month") -> str:
     label = SUBSCRIPTION_PLANS[plan_id]['label']
-    kind = "연 구독" if cycle == "year" else "월 구독"
+    kind = {"year": "연 구독", "quarter": "3개월 구독"}.get(cycle, "월 구독")
     return f"{label} {kind}" if label.startswith("피나") else f"피나 {label} {kind}"
 
 def _sub_charge(billing_key: str, payment_id: str, plan_id: str, amount: int, user, cycle: str = "month"):
@@ -6890,7 +6896,7 @@ def subscription_me(user: models.User = Depends(get_current_user), db: Session =
 class SubscriptionStartBody(BaseModel):
     plan: str
     billing_key: str
-    cycle: str = "month"      # month / year
+    cycle: str = "month"      # month / quarter
 
 @app.post("/subscription/start")
 def subscription_start(body: SubscriptionStartBody, user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -6911,7 +6917,7 @@ def subscription_start(body: SubscriptionStartBody, user: models.User = Depends(
     if user.id in _SUB_BUSY:
         raise HTTPException(status_code=409, detail="처리 중입니다. 잠시 후 다시 확인해주세요.")
 
-    cycle = "year" if (body.cycle == "year" and plan.get("year_month")) else "month"
+    cycle = "quarter" if (body.cycle == "quarter" and plan.get("quarter_month")) else "month"
     amount = sub_cycle_amount(plan, cycle)
     _SUB_BUSY.add(user.id)
     try:
@@ -6954,7 +6960,7 @@ def subscription_start(body: SubscriptionStartBody, user: models.User = Depends(
     finally:
         _SUB_BUSY.discard(user.id)
 
-    notify_admin(f"[피나] 새 구독 시작 — {user.email}", f"{user.email} ({user.company_name}) 님이 {plan['label']} {'연간' if cycle == 'year' else '월간'} 구독을 시작했습니다. {'연' if cycle == 'year' else '월'} {amount:,}원 / 결제번호 {pid}")
+    notify_admin(f"[피나] 새 구독 시작 — {user.email}", f"{user.email} ({user.company_name}) 님이 {plan['label']} {'3개월' if cycle == 'quarter' else '월간'} 구독을 시작했습니다. {'3개월' if cycle == 'quarter' else '월'} {amount:,}원 / 결제번호 {pid}")
     db.refresh(sub)
     return {"message": "구독이 시작되었습니다.", "subscription": _sub_view(sub)}
 
@@ -6964,7 +6970,7 @@ UPGRADE_TO = "fina_pro"
 def _upgrade_quote(sub, cycle: str, now: datetime) -> dict:
     """Basic → Pro 전환 금액 — Pro 첫 결제금액에서 Basic 남은 기간 금액(일할)을 빼고 바로 결제, 이용기간은 오늘부터 새로 시작"""
     plan = SUBSCRIPTION_PLANS[UPGRADE_TO]
-    cycle = "year" if (cycle == "year" and plan.get("year_month")) else "month"
+    cycle = "quarter" if (cycle == "quarter" and plan.get("quarter_month")) else "month"
     new_amount = sub_cycle_amount(plan, cycle)
     credit = 0
     if sub.period_start and sub.period_end and sub.period_end > now:
@@ -7044,7 +7050,7 @@ def subscription_upgrade(body: SubscriptionUpgradeBody, user: models.User = Depe
             raise HTTPException(status_code=500, detail=f"결제는 완료되었으나 처리 중 오류가 발생했습니다. 결제번호 {pid} 로 문의해주세요.")
     finally:
         _SUB_BUSY.discard(user.id)
-    notify_admin(f"[피나] Basic → Pro 전환 — {user.email}", f"{user.email} 님이 Pro({'연간' if q['cycle'] == 'year' else '월간'})로 전환했습니다. 결제 {q['charge']:,}원 (Basic 남은 기간 {q['credit']:,}원 차감) / 결제번호 {pid or '-'}")
+    notify_admin(f"[피나] Basic → Pro 전환 — {user.email}", f"{user.email} 님이 Pro({'3개월' if q['cycle'] == 'quarter' else '월간'})로 전환했습니다. 결제 {q['charge']:,}원 (Basic 남은 기간 {q['credit']:,}원 차감) / 결제번호 {pid or '-'}")
     db.refresh(sub)
     return {"message": "Pro로 전환되었습니다.", "subscription": _sub_view(sub), "quote": q}
 

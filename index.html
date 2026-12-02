@@ -368,6 +368,8 @@
   .plan-cycle { cursor:pointer; user-select:none; -webkit-tap-highlight-color:transparent; }
   .plan-cycle > span { font-size:13px; font-weight:600; color:var(--text2); padding:6px 14px; border-radius:999px; white-space:nowrap; transition:background .15s, color .15s; }
   .plan-cycle > span.on { background:var(--surface); color:var(--text); box-shadow:0 1px 4px rgba(0,0,0,.12); }
+  .plan-year-ask { margin: 12px 0 0; font-size: 13px; color: var(--text2); text-align: center; }
+  .plan-year-ask a { color: #185FA5; font-weight: 700; text-decoration: underline; }
   .plan-cycle .cyc-off { color:#e5267a; font-size:11.5px; font-weight:700; margin-left:2px; }
   .rt-chip { display:inline-flex; align-items:center; gap:3px; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; border:none; cursor:default; vertical-align:1px; margin-left:2px; }
   .rt-chip.ok { background:#E3F4EA; color:#1E7A46; } .rt-chip.check { background:#FFF3D6; color:#8A5A00; } .rt-chip.no { background:#FBE5E5; color:#A32D2D; }
@@ -1879,6 +1881,7 @@
           <li>재무제표 분석 · 예상한도 확인 가능</li>
           <li>리포트 출력 무제한 가능</li>
         </ul>
+        <p class="plan-year-ask">연간 결제를 원하시면 <a href="#" onclick="event.preventDefault();htYearAsk()">문의하기</a>로 연락 주세요.</p>
       </div>
 
       <div class="card" style="font-size:12px;color:var(--text2);line-height:1.75;">
@@ -1918,16 +1921,16 @@
       <br/>
       <p><strong>제2조 (구독 요금제)</strong><br/>
       ① 서비스는 월 단위 구독(정기결제) 방식으로 제공되며, 월 분석 횟수는 Basic 10회, Pro는 제한하지 않습니다(제7조의 공정사용 원칙 적용). 월 분석 횟수는 매월 1일(한국 시간)에 초기화됩니다.<br/>
-      &nbsp;&nbsp;· Basic: 사용자 1명, <strong>월 39,900원</strong>(연간 구독 시 월 29,000원, 연 348,000원 일시 결제) — 처음 분석한 사업자 1곳에 한해 월 10회까지 분석할 수 있으며, 예상 한도와 신청 가능 기관을 제공합니다(기관별 예상 금액·해당 자금 정보 제외).<br/>
-      &nbsp;&nbsp;· Pro: 사용자 1명, <strong>월 399,000원</strong>(연간 구독 시 월 330,000원, 연 3,960,000원 일시 결제) — 분석할 수 있는 업체 수와 분석 횟수에 제한이 없으며, 기관별 예상 금액과 해당 자금 정보, 신청 가능 지원금(희망리턴패키지 등) 정보를 함께 제공합니다.<br/>
-      ② 표시된 금액은 부가가치세를 포함한 금액이며, 월간 구독은 매월, 연간 구독은 매년 같은 금액이 결제됩니다. Basic의 분석 대상 사업자 변경은 [문의하기]로 요청할 수 있습니다.<br/>
+      &nbsp;&nbsp;· Basic: 사용자 1명, <strong>월 39,900원</strong>(3개월 구독 시 월 35,900원, 3개월 107,700원 일시 결제) — 처음 분석한 사업자 1곳에 한해 월 10회까지 분석할 수 있으며, 예상 한도와 신청 가능 기관을 제공합니다(기관별 예상 금액·해당 자금 정보 제외).<br/>
+      &nbsp;&nbsp;· Pro: 사용자 1명, <strong>월 399,000원</strong>(3개월 구독 시 월 359,000원, 3개월 1,077,000원 일시 결제) — 분석할 수 있는 업체 수와 분석 횟수에 제한이 없으며, 기관별 예상 금액과 해당 자금 정보, 신청 가능 지원금(희망리턴패키지 등) 정보를 함께 제공합니다.<br/>
+      ② 표시된 금액은 부가가치세를 포함한 금액이며, 월간 구독은 매월, 3개월 구독은 3개월마다 같은 금액이 결제됩니다. 연간 결제는 [문의하기]로 요청할 수 있습니다. Basic의 분석 대상 사업자 변경은 [문의하기]로 요청할 수 있습니다.<br/>
       ③ 할인가는 회사의 정책에 따라 변경될 수 있으며, 변경하는 경우 제3조 ④에 따라 사전에 안내합니다.<br/>
       ④ 사용자 수에는 요금제를 결제한 대표 계정이 포함되며, 팀 초대는 초대받은 회원이 수락하여 팀에 합류한 시점에 사용자 수에 포함됩니다. 요금제의 사용자 수를 초과하여 합류할 수 없습니다.<br/>
       ⑤ Basic 구독 중에는 [구독] 화면에서 Pro로 바로 전환할 수 있습니다. 전환하면 등록된 카드로 Pro 첫 이용기간 요금에서 Basic의 남은 이용기간에 해당하는 금액(일할 계산)을 뺀 금액이 즉시 결제되고, 이용기간은 전환한 날부터 새로 시작됩니다. 그 밖의 요금제 변경은 [문의하기]로 요청하거나, 기존 구독을 해지한 뒤 새 요금제로 다시 가입할 수 있습니다.<br/>
       ⑥ 구독하지 않은 회원도 매월 3회까지 무료로 분석할 수 있으며, 이 경우 분석 결과의 일부(기업 정보·종합 요약 등)만 제공되고 예상 한도·신청 가능 기관 등 나머지 결과는 구독 후 확인할 수 있습니다.</p>
       <br/>
       <p><strong>제3조 (결제 및 자동결제)</strong><br/>
-      ① 구독을 시작하면 선택한 요금제의 첫 이용기간 요금(월간 구독은 1개월분, 연간 구독은 1년분)이 즉시 결제되고, 이후 이용기간이 끝나는 날(최초 결제일과 같은 날짜)에 월간 구독은 매월, 연간 구독은 매년 등록된 카드로 자동 결제됩니다. 해당 월에 같은 날짜가 없는 경우 그 달의 말일에 결제됩니다.<br/>
+      ① 구독을 시작하면 선택한 요금제의 첫 이용기간 요금(월간 구독은 1개월분, 3개월 구독은 3개월분)이 즉시 결제되고, 이후 이용기간이 끝나는 날(최초 결제일과 같은 날짜)에 월간 구독은 매월, 3개월 구독은 3개월마다 등록된 카드로 자동 결제됩니다. 해당 월에 같은 날짜가 없는 경우 그 달의 말일에 결제됩니다.<br/>
       ② 이용자는 구독 시작 시 자동결제 내용을 확인하고 동의한 것으로 하며, 카드 정보는 결제대행사(포트원·한국결제네트웍스)에 등록되고 회사의 서버에는 카드번호를 저장하지 않습니다.<br/>
       ③ 자동결제가 카드 한도 초과·유효기간 만료·잔액 부족 등으로 실패하면 회사는 일정 간격으로 최대 3회 재결제를 시도하며, 일정 유예기간 동안은 서비스를 계속 이용할 수 있습니다. 재결제까지 모두 실패하면 구독이 종료되고 서비스 이용이 제한됩니다. 카드 정보 변경이 필요한 경우 [문의하기]로 요청해 주시기 바랍니다.<br/>
       ④ 회사가 요금을 변경하는 경우 변경 적용일 30일 전까지 서비스 화면 또는 이메일로 안내하며, 변경된 요금은 다음 결제부터 적용됩니다. 요금 변경에 동의하지 않는 이용자는 적용일 전까지 구독을 해지할 수 있습니다.<br/>
@@ -9047,7 +9050,7 @@ function htTakePendingPlan() {
 function htAfterAuth(defaultPage) {
   const pend = htTakePendingPlan();
   if (pend && pend.plan) {
-    selectedPlan = pend.plan; subCycle = pend.cycle === "year" ? "year" : "month";
+    selectedPlan = pend.plan; subCycle = pend.cycle === "quarter" ? "quarter" : "month";
     showPage("charge");
     setTimeout(() => {
       const agree = document.getElementById("sub-agree");
@@ -9064,8 +9067,8 @@ function htOpenJoin(planId) {
   if (planId) htSavePendingPlan(planId, subCycle);
   const sel = document.getElementById("joinModalPlan");
   if (plan) {
-    const year = subCycle === "year" && plan.year_month;
-    sel.innerHTML = `<b>${escapeHtml(plan.label)}</b> · ${year ? `연간 (월 ${won(plan.year_month)})` : `월 ${won(plan.price)}`}`;
+    const q3 = subCycle === "quarter" && plan.quarter_month;
+    sel.innerHTML = `<b>${escapeHtml(plan.label)}</b> · ${q3 ? `3개월 (월 ${won(plan.quarter_month)})` : `월 ${won(plan.price)}`}`;
     sel.style.display = "";
   } else sel.style.display = "none";
   document.getElementById("joinModal").style.display = "flex";
@@ -9129,16 +9132,16 @@ async function renderUpgradeBox(sub) {
   box.classList.toggle("hidden", !show);
   if (!show) return;
   const sw = document.getElementById("upg-cycle");
-  sw.onclick = () => { upgCycle = upgCycle === "year" ? "month" : "year"; renderUpgradeBox(sub); };
-  sw.innerHTML = `<span class="${upgCycle === "month" ? "on" : ""}">월간</span><span class="${upgCycle === "year" ? "on" : ""}">연간</span>`;
+  sw.onclick = () => { upgCycle = upgCycle === "quarter" ? "month" : "quarter"; renderUpgradeBox(sub); };
+  sw.innerHTML = `<span class="${upgCycle === "month" ? "on" : ""}">월간</span><span class="${upgCycle === "quarter" ? "on" : ""}">3개월</span>`;
   const q = document.getElementById("upg-quote"), btn = document.getElementById("upg-btn");
   q.textContent = "결제금액 계산 중..."; btn.disabled = true; upgQuote = null;
   try {
     upgQuote = await api("GET", "/subscription/upgrade-quote?cycle=" + upgCycle);
     const u = upgQuote;
-    q.innerHTML = `Pro ${u.cycle === "year" ? "연" : "월"} ${won(u.amount)}${u.credit ? ` − Basic 남은 기간 ${won(u.credit)}` : ""}<br>
+    q.innerHTML = `Pro ${htCycWord(u.cycle)} ${won(u.amount)}${u.credit ? ` − Basic 남은 기간 ${won(u.credit)}` : ""}<br>
       <b style="font-size:17px;color:#FFD166;">오늘 ${won(u.charge)} 결제</b><br>
-      <span style="color:rgba(255,255,255,.75);">다음 결제: ${histDate(u.next_end)} · ${u.cycle === "year" ? "연" : "월"} ${won(u.amount)}</span>`;
+      <span style="color:rgba(255,255,255,.75);">다음 결제: ${histDate(u.next_end)} · ${htCycWord(u.cycle)} ${won(u.amount)}</span>`;
     btn.disabled = false;
     btn.textContent = `Pro로 전환하기 · ${won(u.charge)} 결제`;
   } catch (e) { q.textContent = e.message; }
@@ -9146,7 +9149,7 @@ async function renderUpgradeBox(sub) {
 async function upgradeToPro() {
   const u = upgQuote;
   if (!u) return;
-  if (!confirm(`Pro(${u.cycle === "year" ? "연간" : "월간"})로 전환할까요?\n\n등록된 카드로 지금 ${won(u.charge)}이 결제되고, 이용기간은 오늘부터 새로 시작해요.\n다음 결제부터는 ${u.cycle === "year" ? "매년" : "매월"} ${won(u.amount)}이 결제돼요.`)) return;
+  if (!confirm(`Pro(${u.cycle === "quarter" ? "3개월" : "월간"})로 전환할까요?\n\n등록된 카드로 지금 ${won(u.charge)}이 결제되고, 이용기간은 오늘부터 새로 시작해요.\n다음 결제부터는 ${htCycEvery(u.cycle)} ${won(u.amount)}이 결제돼요.`)) return;
   const btn = document.getElementById("upg-btn");
   btn.disabled = true; btn.textContent = "결제 중... 창을 닫지 마세요";
   try {
@@ -9160,8 +9163,8 @@ async function upgradeToPro() {
 function renderCurrentSubscription(sub) {
   renderUpgradeBox(sub);
   document.getElementById("sub-cur-name").textContent = sub.plan_label;
-  document.getElementById("sub-cur-amount").textContent = (sub.cycle === "year" ? "연 " : "월 ") + won(sub.amount);
-  document.getElementById("sub-cur-amount-label").textContent = sub.cycle === "year" ? "연 결제금액 (연간 구독)" : "월 결제금액";
+  document.getElementById("sub-cur-amount").textContent = htCycWord(sub.cycle) + " " + won(sub.amount);
+  document.getElementById("sub-cur-amount-label").textContent = sub.cycle === "year" ? "연 결제금액 (연간 구독)" : sub.cycle === "quarter" ? "3개월 결제금액" : "월 결제금액";
   document.getElementById("sub-cur-seats").textContent = sub.seats + "명";
   const badge = document.getElementById("sub-cur-badge");
   const msg = document.getElementById("sub-cur-msg");
@@ -9196,43 +9199,50 @@ function renderCurrentSubscription(sub) {
   }
 }
 
-let subCycle = "month";     // month / year — 구독 화면 스위치
-function htYearOff(p) { return p.year_month ? Math.floor((1 - p.year_month / p.price) * 100) : 0; }   // 월간 요금 대비
+let subCycle = "month";     // month / quarter — 구독 화면 스위치 (연간은 PG 제한으로 문의 접수)
+function htCycWord(c) { return c === "year" ? "연" : c === "quarter" ? "3개월" : "월"; }
+function htCycEvery(c) { return c === "year" ? "매년" : c === "quarter" ? "3개월마다" : "매월"; }
+function htYearAsk() {
+  openContactUs();
+  const m = document.getElementById("contactus-message");
+  if (m && !m.value) m.value = "연간 결제로 구독하고 싶어요. (요금제: Basic / Pro 중 선택)";
+}
+function htYearOff(p) { return p.quarter_month ? Math.floor((1 - p.quarter_month / p.price) * 100) : 0; }   // 월간 요금 대비
 function setSubCycle(c) {
-  subCycle = c === "year" ? "year" : "month";
+  subCycle = c === "quarter" ? "quarter" : "month";
   renderPlanCards(subState && subState.plans);
 }
-function toggleSubCycle() { setSubCycle(subCycle === "year" ? "month" : "year"); }
+function toggleSubCycle() { setSubCycle(subCycle === "quarter" ? "month" : "quarter"); }
 function renderPlanCards(plans) {
   const grid = document.getElementById("plan-grid");
   plans = plans || [];
   if (plans.length === 1 && !selectedPlan) selectedPlan = plans[0].id;   // 요금제가 하나면 바로 선택
-  // 월간/연간 스위치
+  // 월간/3개월 스위치
   const sw = document.getElementById("plan-cycle");
   const maxOff = Math.max(0, ...plans.map(htYearOff));
   if (sw) {
-    sw.style.display = plans.some(p => p.year_month) ? "" : "none";
+    sw.style.display = plans.some(p => p.quarter_month) ? "" : "none";
     sw.setAttribute("role", "switch");
-    sw.setAttribute("aria-checked", subCycle === "year" ? "true" : "false");
+    sw.setAttribute("aria-checked", subCycle === "quarter" ? "true" : "false");
     sw.setAttribute("tabindex", "0");
-    sw.onclick = toggleSubCycle;                // 어디를 눌러도 월간 ↔ 연간
+    sw.onclick = toggleSubCycle;                // 어디를 눌러도 월간 ↔ 3개월
     sw.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggleSubCycle(); } };
     sw.innerHTML = `<span class="${subCycle === "month" ? "on" : ""}">월간</span>
-      <span class="${subCycle === "year" ? "on" : ""}">연간${maxOff ? ` <span class="cyc-off">최대 ${maxOff}% 할인</span>` : ""}</span>`;
+      <span class="${subCycle === "quarter" ? "on" : ""}">3개월${maxOff ? ` <span class="cyc-off">${maxOff}% 할인</span>` : ""}</span>`;
   }
   grid.innerHTML = plans.map(p => {
     const per = p.seats > 1 ? `1인당 월 ${won(Math.round(p.price / p.seats))}` : "";
-    const year = subCycle === "year" && p.year_month;
-    const listPrice = year ? p.price : 0;     // 연간만 월간 요금 대비 할인 표시
-    const monthly = year ? p.year_month : p.price;
+    const year = subCycle === "quarter" && p.quarter_month;
+    const listPrice = year ? p.price : 0;     // 3개월만 월간 요금 대비 할인 표시
+    const monthly = year ? p.quarter_month : p.price;
     const disc = listPrice > monthly;
     const offPct = disc ? Math.floor((1 - monthly / listPrice) * 100) : 0;
     return `<div class="plan-card${p.popular ? " featured" : ""}${selectedPlan === p.id ? " selected" : ""}" data-plan="${p.id}" onclick="selectPlan('${p.id}')">
       <div class="plan-name">${escapeHtml(p.label)}${p.popular ? ` <span class="plan-hot">✦ 인기</span>` : ""}</div>
       ${disc ? `<div class="plan-was">월간 ${won(listPrice)}/월</div>` : ''}
-      <div class="plan-price">${won(monthly)}<small>/월${year ? ", 연간 결제" : ""}</small></div>
-      ${year ? `<div class="plan-per">연 ${won(p.year_price)} 한 번에 결제</div>` : ""}
-      ${disc ? `<div class="plan-save"><span class="off">월간 대비 ${offPct}% 할인</span><span class="won">${year ? `매년 ${won((listPrice - monthly) * 12)}` : `매월 ${won(listPrice - monthly)}`} 절약</span></div>` : ''}
+      <div class="plan-price">${won(monthly)}<small>/월${year ? ", 3개월 결제" : ""}</small></div>
+      ${year ? `<div class="plan-per">3개월 ${won(p.quarter_price)} 한 번에 결제</div>` : ""}
+      ${disc ? `<div class="plan-save"><span class="off">월간 대비 ${offPct}% 할인</span><span class="won">${year ? `3개월마다 ${won((listPrice - monthly) * 3)}` : `매월 ${won(listPrice - monthly)}`} 절약</span></div>` : ''}
       ${(p.features || []).length ? `<ul class="plan-feats">${p.features.map(x => typeof x === "string" ? `<li>${escapeHtml(x)}</li>` : `<li class="hi">${escapeHtml(x.t)}</li>`).join("")}</ul>` : `<div class="plan-seats">사용자 ${p.seats}명 · 분석 무제한</div>`}
       ${per ? `<div class="plan-per">${per}</div>` : ''}
       ${!token ? `<button type="button" class="btn plan-cta" onclick="event.stopPropagation();selectPlan('${p.id}');htOpenJoin('${p.id}')">${escapeHtml(p.label)} 시작하기</button>` : ""}
@@ -9255,8 +9265,8 @@ function selectPlan(id) {
 
 // 선택한 요금제의 결제 1회 금액·문구
 function htSubCharge(plan) {
-  const year = subCycle === "year" && plan.year_month;
-  return { cycle: year ? "year" : "month", amount: year ? plan.year_price : plan.price, text: year ? `연 ${won(plan.year_price)}` : `월 ${won(plan.price)}` };
+  const q3 = subCycle === "quarter" && plan.quarter_month;
+  return { cycle: q3 ? "quarter" : "month", amount: q3 ? plan.quarter_price : plan.price, text: q3 ? `3개월 ${won(plan.quarter_price)}` : `월 ${won(plan.price)}` };
 }
 
 function updateSubButton() {
@@ -9267,7 +9277,7 @@ function updateSubButton() {
   const ch = plan ? htSubCharge(plan) : null;
   document.getElementById("sub-notice-first").textContent = plan ? `${plan.label} 요금제 ${ch.text}` : "선택한 요금제";
   const every = document.getElementById("sub-notice-every");
-  if (every) every.textContent = ch && ch.cycle === "year" ? "매년 같은 날 자동 결제" : "매월 같은 날 자동 결제";
+  if (every) every.textContent = ch && ch.cycle === "quarter" ? "3개월마다 같은 날 자동 결제" : "매월 같은 날 자동 결제";
   if (!plan) { btn.textContent = "요금제를 선택하세요"; btn.disabled = true; return; }
   if (!token) { btn.textContent = `${plan.label} · ${ch.text}로 시작하기 →`; btn.disabled = false; return; }
   btn.textContent = `${plan.label} · ${ch.text} 구독 시작하기 →`;
@@ -9335,13 +9345,13 @@ async function finishSubscription(billingKey, planId, cycle) {
   const btn = document.getElementById("subBtn");
   if (btn) { btn.disabled = true; btn.textContent = "결제 중... 창을 닫지 마세요"; }
   try {
-    await api("POST", "/subscription/start", { plan: planId, billing_key: billingKey, cycle: cycle === "year" ? "year" : "month" });
+    await api("POST", "/subscription/start", { plan: planId, billing_key: billingKey, cycle: cycle === "quarter" ? "quarter" : "month" });
     try { localStorage.removeItem("fa_pending_sub"); } catch (e) {}
     userHasSub = true;
     updateCreditBadges();
     showPage("dashboard");
     const kst = new Date(Date.now() + 9 * 3600000);        // 결제일 = 오늘(한국 시간) 기준으로 매월/매년 같은 날
-    const payDay = cycle === "year" ? `매년 ${kst.getUTCMonth() + 1}월 ${kst.getUTCDate()}일` : `매월 ${kst.getUTCDate()}일${kst.getUTCDate() >= 29 ? " (그날이 없는 달은 말일)" : ""}`;
+    const payDay = cycle === "quarter" ? `3개월마다 ${kst.getUTCDate()}일${kst.getUTCDate() >= 29 ? " (그날이 없는 달은 말일)" : ""}` : `매월 ${kst.getUTCDate()}일${kst.getUTCDate() >= 29 ? " (그날이 없는 달은 말일)" : ""}`;
     alertInfo(`결제가 완료되었습니다.\n결제일: ${payDay}`);
     return true;
   } catch (e) {
