@@ -43,6 +43,8 @@ def run_auto_migration():
         "brand_name": "VARCHAR DEFAULT ''",
         "brand_logo": "TEXT DEFAULT ''",
         "nickname": "VARCHAR DEFAULT ''",
+        "quota_adj": "INTEGER DEFAULT 0",
+        "quota_adj_month": "VARCHAR DEFAULT ''",
     })
     add_missing_columns("subscriptions", {"cycle": "VARCHAR DEFAULT 'month'"})
     # 이전 요금제(피나 구독·스탠다드·프로 10명) 정리 — 테스트 단계라 남은 것은 Pro로 옮긴다
@@ -3996,13 +3998,42 @@ def _month_analyses(db: Session, user):
     return db.query(models.AnalysisLog).filter(models.AnalysisLog.user_id == user.id, models.AnalysisLog.created_at >= month_start).count()
 
 
+def _kst_month() -> str:
+    return (datetime.utcnow() + timedelta(hours=9)).strftime("%Y-%m")
+
+
+def _quota_adj(user) -> int:
+    """관리자 조정분 — 이번 달에 한해 (+n = n회 더 사용 가능)"""
+    try:
+        return int(user.quota_adj or 0) if (user.quota_adj_month or "") == _kst_month() else 0
+    except Exception:
+        return 0
+
+
+def _free_month_raw(db: Session, user) -> int:
+    now = datetime.utcnow() + timedelta(hours=9)
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0) - timedelta(hours=9)
+    return db.query(models.AnalysisLog).filter(models.AnalysisLog.user_id == user.id, models.AnalysisLog.credits_used == 0,
+                                               models.AnalysisLog.created_at >= month_start).count()
+
+
+def _quota_status(db: Session, user) -> dict:
+    """이번 달 분석 횟수 — {tier, used, limit, raw, adj} (limit None = 무제한)"""
+    tier = user_plan_tier(db, user)
+    if tier == "pro" or (tier != "basic" and user_has_subscription_access(db, user)):
+        return {"tier": tier or "sub", "used": _month_analyses(db, user), "limit": None, "raw": _month_analyses(db, user), "adj": 0}
+    raw = _month_analyses(db, user) if tier == "basic" else _free_month_raw(db, user)
+    adj = _quota_adj(user)
+    return {"tier": tier or "free", "used": max(0, raw - adj), "limit": BASIC_ANALYSES_PER_MONTH if tier == "basic" else FREE_ANALYSES_PER_MONTH, "raw": raw, "adj": adj}
+
+
 def _check_plan_quota(db: Session, user, tier=None):
     """요금제별 월 분석 횟수 — Pro 무제한 / Basic 월 10회 / 미구독 무료 횟수"""
     tier = user_plan_tier(db, user) if tier is None else tier
     if tier == "pro":
         return
     if tier == "basic":
-        if _month_analyses(db, user) >= BASIC_ANALYSES_PER_MONTH:
+        if _month_analyses(db, user) - _quota_adj(user) >= BASIC_ANALYSES_PER_MONTH:
             raise HTTPException(status_code=402, detail=f"Basic은 월 {BASIC_ANALYSES_PER_MONTH}회까지 분석할 수 있어요. 이번 달 분석을 모두 사용했어요. Pro로 전환하면 분석 횟수 제한 없이 이용할 수 있어요.")
         return
     if user_has_subscription_access(db, user):        # 예전 요금제·관리자 지정 등 tier 없는 구독 — 제한 없음
@@ -4019,7 +4050,7 @@ def _check_free_quota(db: Session, user):
         models.AnalysisLog.credits_used == 0,
         models.AnalysisLog.created_at >= month_start,
     ).count()
-    if n >= FREE_ANALYSES_PER_MONTH:
+    if n - _quota_adj(user) >= FREE_ANALYSES_PER_MONTH:
         raise HTTPException(status_code=402, detail=f"이번 달 무료 분석 {FREE_ANALYSES_PER_MONTH}회를 모두 사용했어요. 구독하시면 계속 이용할 수 있어요(Basic 월 10회, Pro 무제한). (구독이 필요합니다)")
 
 def _consume_analysis(db: Session, user, subscribed: bool):
@@ -4939,6 +4970,7 @@ def admin_get_user(email: str, _: bool = Depends(check_admin), db: Session = Dep
         "created_at": user.created_at.isoformat() if user.created_at else None,
         "team": admin_team_info(db, user),
         "subscription": admin_subscription_info(db, user),
+        "quota": _quota_status(db, user),
         "payments": [
             {"order_id": p.order_id, "amount": p.amount, "credits": p.credits, "package_id": p.package_id,
              "created_at": p.created_at.isoformat() if p.created_at else None}
@@ -5361,6 +5393,35 @@ def team_leave(user: models.User = Depends(get_current_user), db: Session = Depe
     db.delete(membership)
     db.commit()
     return {"message": "팀에서 탈퇴했습니다."}
+
+class AdminQuotaBody(BaseModel):
+    email: str
+    action: str          # add(더 쓸 수 있게) / sub(줄이기) / reset(이번 달 사용 0회로)
+    n: int = 1
+
+@app.post("/admin/user/quota")
+def admin_user_quota(body: AdminQuotaBody, _: bool = Depends(check_admin), db: Session = Depends(get_db)):
+    """이번 달 분석 횟수 조정 (Basic·무료) — 다음 달 1일이면 자동으로 원래대로"""
+    user = db.query(models.User).filter(_email_eq(body.email)).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="해당 이메일의 회원을 찾을 수 없습니다.")
+    st = _quota_status(db, user)
+    if st["limit"] is None:
+        raise HTTPException(status_code=400, detail="분석 횟수 제한이 없는 회원입니다.")
+    n = max(1, min(int(body.n or 1), 1000))
+    adj = st["adj"]
+    if body.action == "add":
+        adj += n
+    elif body.action == "sub":
+        adj -= n
+    elif body.action == "reset":
+        adj = st["raw"]
+    else:
+        raise HTTPException(status_code=400, detail="action은 add / sub / reset 중 하나입니다.")
+    user.quota_adj, user.quota_adj_month = adj, _kst_month()
+    db.commit()
+    return _quota_status(db, user)
+
 
 class AdminBasicBizBody(BaseModel):
     email: str
