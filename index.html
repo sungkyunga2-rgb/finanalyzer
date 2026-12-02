@@ -2423,6 +2423,7 @@ function htLoginApply(d) {
     localStorage.setItem("fa_biz", userBizNumber);
     updateCreditBadges();
     htBrandLoad();
+    htLoanModeSync();
     htAfterAuth("dashboard");
     toast("로그인되었습니다.");
     const askPush = () => { if (d._isNew) setTimeout(htPushAskAfterSignup, 400); };
@@ -4418,9 +4419,48 @@ function htBuildYears(preset) {
 
 // 기대출 목록 (기관 / 시기 / 금액)
 const HT_LOAN_KIND = { personal: "개인대출", business: "사업자대출" };
+// Basic — 기대출을 신용대출·사업자대출·정책자금·총액 4칸으로만 받음 (분석에는 같은 목록 형태로 넘김)
+const HT_POLICY_RE = /소진공|소상공인시장진흥|소상공인진흥|중진공|중소벤처기업진흥|중소기업진흥|재단|신보|신용보증|기술보증|기보|미소|정책자금/;
+function htLoanSimple() { return userTier === "basic"; }
+function htRenderLoansSimple(list) {
+  const box = document.getElementById("ht-loans");
+  const isPol = l => HT_POLICY_RE.test(String(l.org || "").replace(/\s/g, ""));
+  const sum = f => (list || []).filter(f).reduce((a, l) => a + (htNum(l.amount) || 0), 0) || null;
+  const per = sum(l => l.kind === "personal");
+  const pol = sum(l => l.kind !== "personal" && isPol(l));
+  const biz = sum(l => l.kind !== "personal" && !isPol(l) && !/^기타 대출$|^기대출\(총액\)$/.test(l.org || ""));
+  const tot = sum(() => true);
+  box.dataset.mode = "simple";
+  box.innerHTML = `<div class="ht-line">
+      <label class="ht-f"><span>신용대출 (원)</span><input type="text" inputmode="numeric" id="ht-ls-personal" placeholder="개인 신용대출" oninput="formatMoneyInput(this);htLoanSimpleSum()" /></label>
+      <label class="ht-f"><span>사업자대출 (원)</span><input type="text" inputmode="numeric" id="ht-ls-business" placeholder="은행 사업자대출" oninput="formatMoneyInput(this);htLoanSimpleSum()" /></label>
+      <label class="ht-f"><span>정책자금 (원)</span><input type="text" inputmode="numeric" id="ht-ls-policy" placeholder="소진공·재단·신보 등" oninput="formatMoneyInput(this);htLoanSimpleSum()" /></label>
+      <label class="ht-f"><span>총액 (원)</span><input type="text" inputmode="numeric" id="ht-ls-total" placeholder="자동 합계" oninput="formatMoneyInput(this);this.dataset.manual=this.value?'1':''" /></label>
+    </div>`;
+  htSetMoney("ht-ls-personal", per); htSetMoney("ht-ls-business", biz); htSetMoney("ht-ls-policy", pol); htSetMoney("ht-ls-total", tot);
+  htToggleLoans();
+}
+function htLoanSimpleSum() {
+  const t = document.getElementById("ht-ls-total");
+  if (!t || t.dataset.manual) return;
+  const v = ["personal", "business", "policy"].reduce((a, k) => a + (htMoney("ht-ls-" + k) || 0), 0);
+  htSetMoney("ht-ls-total", v || null);
+}
+function htReadLoansSimple() {
+  const per = htMoney("ht-ls-personal"), biz = htMoney("ht-ls-business"), pol = htMoney("ht-ls-policy"), tot = htMoney("ht-ls-total");
+  const list = [];
+  if (per) list.push({ org: "신용대출", date: "", amount: per, kind: "personal" });
+  if (biz) list.push({ org: "사업자대출", date: "", amount: biz, kind: "business" });
+  if (pol) list.push({ org: "정책자금", date: "", amount: pol, kind: "business" });
+  const rest = (tot || 0) - (per || 0) - (biz || 0) - (pol || 0);
+  if (rest > 0) list.push({ org: list.length ? "기타 대출" : "기대출(총액)", date: "", amount: rest, kind: "business" });
+  return list;
+}
 function htRenderLoans(list) {
   const box = document.getElementById("ht-loans");
   if (!box) return;
+  if (htLoanSimple()) return htRenderLoansSimple(list);
+  box.dataset.mode = "list";
   const rows = (list && list.length) ? list : [{ org: "", date: "", amount: null }];
   box.innerHTML = rows.map((l, i) => `
     <div class="ht-loan-row">
@@ -4439,6 +4479,8 @@ function htRenderLoans(list) {
   htToggleLoans();
 }
 function htReadLoans() {
+  const box = document.getElementById("ht-loans");
+  if (box && box.dataset.mode === "simple") return htReadLoansSimple();
   const list = [];
   for (let i = 0; document.getElementById(`ht-loan-${i}-org`); i++) {
     const l = { org: document.getElementById(`ht-loan-${i}-org`).value.trim(),
@@ -4448,6 +4490,12 @@ function htReadLoans() {
     if (l.org || l.date || l.amount !== null) list.push(l);
   }
   return list;
+}
+// 요금제가 바뀌면(로그인·구독 확인 뒤) 기대출 칸 모양을 다시 그림 — 입력한 값은 유지
+function htLoanModeSync() {
+  const box = document.getElementById("ht-loans");
+  if (!box || !box.dataset.mode) return;
+  if ((box.dataset.mode === "simple") !== htLoanSimple()) htRenderLoans(htReadLoans());
 }
 function htAddLoan() { const l = htReadLoans(); l.push({ org: "", date: "", amount: null }); htRenderLoans(l.length ? l : null); }
 function htRemoveLoan(i) {
@@ -4463,7 +4511,7 @@ function htToggleLoans() {
   const off = !!(none && none.checked);
   document.querySelectorAll("#ht-loans input, #ht-loans button, #ht-loan-add").forEach(el => { el.disabled = off; });
   const box = document.getElementById("ht-loans"); if (box) box.style.display = off ? "none" : "flex";
-  const add = document.getElementById("ht-loan-add"); if (add) add.style.display = off ? "none" : "block";
+  const add = document.getElementById("ht-loan-add"); if (add) add.style.display = (off || (box && box.dataset.mode === "simple")) ? "none" : "block";
 }
 // 기업 인증 목록 (종류 선택 + 건수)
 const HT_CERT_TYPES = ["특허출원", "특허등록", "ISO", "HACCP", "벤처", "이노비즈", "메인비즈", "기업부설연구소", "연구개발전담부서"];
@@ -8770,6 +8818,7 @@ async function refreshMe() {
     localStorage.setItem("fa_credits", userCredits);
     updateCreditBadges();
     htBrandLoad();
+    htLoanModeSync();
   } catch (e) { /* 토큰 만료 등은 무시 — 다음 동작에서 로그인 안내 */ }
 }
 
