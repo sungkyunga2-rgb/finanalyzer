@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<script>/* 로그인 상태로 새로고침할 때 첫 화면(소개 페이지)이 잠깐 보이지 않게 */ try { if (localStorage.getItem("fa_token")) document.documentElement.classList.add("fa-boot"); } catch (e) {} setTimeout(function () { document.documentElement.classList.remove("fa-boot"); }, 4000);</script>
+<style>.fa-boot .page { visibility: hidden; }</style>
 <!-- 앱 설치(PWA) -->
 <link rel="manifest" href="manifest.webmanifest" />
 <meta name="theme-color" content="#185FA5" />
@@ -2175,7 +2177,7 @@ let userBizNumber = localStorage.getItem("fa_biz") || "";
 let uploadedImages = []; // {data, mime, name, isPdf} — 최대 10장
 let selectedPkg = null;
 let userBasicBiz = "";     // Basic 요금제에 고정된 사업자번호 ("" = 아직 없음)
-let userTier = "";          // "pro" / "basic" / "" — 서버가 알려줌 (화면 안내용, 실제 가림은 서버가 함)
+let userTier = (localStorage.getItem("fa_token") && localStorage.getItem("fa_tier")) || "";   // 새로고침 직후 화면이 바뀌지 않게 마지막 값으로 시작 // "pro" / "basic" / "" — 서버가 알려줌 (화면 안내용, 실제 가림은 서버가 함)
 let userHasSub = false;   // 구독(팀 요금제)이 유효한지 — 서버가 로그인·/me 응답으로 알려줌
 
 // ── 유틸 ──────────────────────────────────────────────────────
@@ -2430,7 +2432,7 @@ async function doRegister() {
       company_name: company, rep_name: name, nickname, phone, business_number: biz,
       terms_agreed: true, marketing_agreed: document.getElementById("reg-mkt").checked
     });
-    token = d.token; userEmail = d.email; userCredits = d.credits; userHasSub = !!d.subscribed; userTier = d.tier || "";
+    token = d.token; userEmail = d.email; userCredits = d.credits; userHasSub = !!d.subscribed; userTier = d.tier || ""; try { localStorage.setItem("fa_tier", userTier); } catch (e) {}
     htSetHasPw(true);
     userCompanyName = company;
     userRepName = d.rep_name || name;
@@ -2504,7 +2506,7 @@ async function doLogin() {
 }
 function htLoginApply(d) {
     htSetHasPw(d.has_password);
-    token = d.token; userEmail = d.email; userCredits = d.credits; userHasSub = !!d.subscribed; userTier = d.tier || ""; userBasicBiz = d.basic_biz || "";
+    token = d.token; userEmail = d.email; userCredits = d.credits; userHasSub = !!d.subscribed; userTier = d.tier || ""; try { localStorage.setItem("fa_tier", userTier); } catch (e) {} userBasicBiz = d.basic_biz || "";
     userCompanyName = d.company_name || "";
     userRepName = d.rep_name || "";
     userBizNumber = d.business_number || "";
@@ -2704,7 +2706,7 @@ async function doFindPw() {
 
 function doLogout() {
   token = userEmail = null; userCredits = 0; userHasSub = false; userTier = ""; userBasicBiz = ""; userCompanyName = ""; userRepName = ""; userBizNumber = "";
-  localStorage.removeItem("fa_token");
+  localStorage.removeItem("fa_token"); try { localStorage.removeItem("fa_tier"); } catch (e) {}
   localStorage.removeItem("fa_email");
   localStorage.removeItem("fa_credits");
   localStorage.removeItem("fa_company");
@@ -9065,7 +9067,7 @@ async function refreshMe() {
     const d = await api("GET", "/me");
     htSetHasPw(d.has_password);
     userCredits = d.credits;
-    userHasSub = !!d.subscribed; userTier = d.tier || ""; userBasicBiz = d.basic_biz || "";
+    userHasSub = !!d.subscribed; userTier = d.tier || ""; try { localStorage.setItem("fa_tier", userTier); } catch (e) {} userBasicBiz = d.basic_biz || "";
     localStorage.setItem("fa_credits", userCredits);
     updateCreditBadges();
     htBrandLoad();
@@ -9143,7 +9145,7 @@ async function loadSubscription() {
   try {
     const d = await api("GET", "/subscription/me");
     subState = d;
-    userHasSub = !!d.access; userTier = d.tier || ""; userBasicBiz = d.basic_biz || "";
+    userHasSub = !!d.access; userTier = d.tier || ""; try { localStorage.setItem("fa_tier", userTier); } catch (e) {} userBasicBiz = d.basic_biz || "";
     updateCreditBadges();
     renderSubscription(d);
   } catch (e) {
@@ -9934,9 +9936,10 @@ async function adminViewHistory(historyId) {
 window.addEventListener("DOMContentLoaded", () => {
   // 관리자 열람 모드가 우선 (로그인 여부와 무관)
   const adminHistoryId = new URLSearchParams(window.location.search).get("adminHistory");
-  if (adminHistoryId) { adminViewHistory(adminHistoryId); return; }
+  if (adminHistoryId) { document.documentElement.classList.remove("fa-boot"); adminViewHistory(adminHistoryId); return; }
 
   trackVisit();   // 방문 1건 기록 (관리자 열람은 제외)
+  setTimeout(() => document.documentElement.classList.remove("fa-boot"), 0);
 
   if (token) {
     updateCreditBadges();
