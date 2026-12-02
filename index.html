@@ -3198,7 +3198,8 @@ function htDocRender(rows, done) {
     const bad = rows.filter(r => r.st === "fail").length, good = rows.filter(r => r.st === "ok" && r.key !== "kind").length;
     document.getElementById("htDocIc").textContent = good ? "✅" : "⚠️";
     document.getElementById("htDocTitle").textContent = good ? "서류를 다 읽었어요" : "채운 내용이 없어요";
-    document.getElementById("htDocDesc").textContent = good ? (bad ? "일부 서류는 읽지 못했어요. 채워진 값을 한 번 확인해 주세요." : "채워진 값을 한 번 확인해 주세요.") : "서류가 선명하게 보이는 PDF나 이미지로 다시 올려 주세요.";
+    const wz = htWizOn();      // Basic 3단계 화면 — 1단계엔 입력 칸이 없으니 '확인해 주세요' 안내 안 함
+    document.getElementById("htDocDesc").textContent = good ? (bad ? "일부 서류는 읽지 못했어요." + (wz ? "" : " 채워진 값을 한 번 확인해 주세요.") : (wz ? "" : "채워진 값을 한 번 확인해 주세요.")) : "서류가 선명하게 보이는 PDF나 이미지로 다시 올려 주세요.";
     document.getElementById("htDocOk").style.display = "";
   }
 }
@@ -3287,7 +3288,7 @@ function htDocVerifyRender(before, serverMsgs) {
   const bad = (serverMsgs || []).slice();
   htSanityForm(after).forEach(w => { htMarkVerify(w.ids, true, w.msg); bad.push(w.msg); });
   const box = document.getElementById("htDocVerify");
-  if (!changed.length && !bad.length) { box.style.display = "none"; return; }
+  if ((!changed.length && !bad.length) || htWizOn()) { box.style.display = "none"; return; }
   box.innerHTML = (bad.length ? `<b class="bad">⚠️ 다시 확인이 필요한 값</b><ul style="margin:0 0 8px;padding-left:18px;" class="bad">${[...new Set(bad)].map(m => `<li>${esc(m)}</li>`).join("")}</ul>` : "")
     + (changed.length ? `<b>🔍 한도에 영향이 큰 값 — 서류와 같은지 확인해 주세요</b><ul style="margin:0;padding-left:18px;">${changed.join("")}</ul>` : "");
   box.style.display = "";
