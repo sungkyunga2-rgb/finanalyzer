@@ -7051,7 +7051,7 @@ function renderHometaxResults(r, input) {
 
 // 결과 화면·리포트 공통 디자인 (rv-*) — 화면에는 여기서 넣고, 리포트 파일에도 같은 내용을 넣는다
 // 결과 화면·리포트 섹션별 포인트 색 (아이콘 기준)
-const RV_AC = { "🏢": "#64748B", "🧭": "#0F8A6A", "💰": "#D97706", "🎁": "#DB2777", "📊": "#0D9488", "🩺": "#0891B2", "🧾": "#64748B",
+const RV_AC = { "🏢": "#64748B", "🧭": "#0F8A6A", "💰": "#0F766E", "🎁": "#DB2777", "📊": "#4F46E5", "🩺": "#0891B2", "🧾": "#64748B",
   "📈": "#7C3AED", "🏦": "#EA580C", "⭐": "#CA8A04", "✅": "#16A34A", "🛡️": "#0E7490" };
 const rvAc = ic => RV_AC[ic] ? ` style="--ac:${RV_AC[ic]};"` : "";
 const RV_CSS = `
@@ -7138,22 +7138,22 @@ const RV_CSS = `
   .rv-sh[style*="--ac"] .rv-sh-t { border-left:3px solid var(--ac); padding-left:8px; line-height:1.2; }
   .rv-sec[style*="--ac"] .rv-sh-t { color:#1a1a18; }
   /* 예상 한도 — 남색 바탕 대신 밝은 바탕 + 진한 글자 (섹션 포인트 색과 맞춤) */
-  .rv-tile-main { background:#FFF8EC; border:1px solid #F3D9A8; border-top:3px solid #D97706; }
-  .rv-tile-main .rv-tile-k { color:#B45309; }
-  .rv-tile-main .rv-tile-v { color:#1a1a18; }
-  .rv-tile-main .rv-tile-s { color:#6b7a8d; }
-  .rv-tile-main .rv-tile-s b { color:#B45309; }
-  .rv-hero { background:#FFF8EC; border:1px solid #F3D9A8; color:#1a1a18; }
-  .rv-hero-k { color:#B45309; }
-  .rv-hero-v { color:#1a1a18; }
-  .rv-hero-s { color:#6b7a8d; }
+  .rv-tile-main { background:linear-gradient(135deg,#0B5D56,#0F766E 60%,#14918A); border:0; color:#fff; }
+  .rv-tile-main .rv-tile-k { color:rgba(255,255,255,.82); }
+  .rv-tile-main .rv-tile-v { color:#fff; }
+  .rv-tile-main .rv-tile-s { color:rgba(255,255,255,.82); }
+  .rv-tile-main .rv-tile-s b { color:#fff; }
+  .rv-hero { background:linear-gradient(135deg,#0B5D56,#0F766E 60%,#14918A); border:0; color:#fff; }
+  .rv-hero-k { color:rgba(255,255,255,.82); }
+  .rv-hero-v { color:#fff; }
+  .rv-hero-s { color:rgba(255,255,255,.82); }
   /* 숫자 — 너무 굵지 않게, 자릿수 정렬 */
   .rv-tile-v, .rv-hero-v, .rv-kpi-v, .rv-org-a, .rv-sale-v, .rv-li-v { font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
   .rv-hero-v { font-weight:700; letter-spacing:-.02em; }
   .rv-tile-k, .rv-hero-k { font-weight:600; }
-  .rv-sum .rv-tile:nth-child(2) { border-top:3px solid #0D9488; }
+  .rv-sum .rv-tile:nth-child(2) { border-top:3px solid #0891B2; }
   .rv-sum .rv-tile:nth-child(3) { border-top:3px solid #7C3AED; }
-  .rv-sum .rv-tile:nth-child(4) { border-top:3px solid #0F8A6A; }
+  .rv-sum .rv-tile:nth-child(4) { border-top:3px solid #D97706; }
   .rv-orgs .rv-org:nth-child(5n+1) { --oc:#0D9488; } .rv-orgs .rv-org:nth-child(5n+2) { --oc:#4F46E5; } .rv-orgs .rv-org:nth-child(5n+3) { --oc:#D97706; }
   .rv-orgs .rv-org:nth-child(5n+4) { --oc:#DB2777; } .rv-orgs .rv-org:nth-child(5n+5) { --oc:#0891B2; }
   .rv-orgs .rv-org .rv-bar span { background:var(--oc, #185FA5); }
