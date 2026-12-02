@@ -6654,7 +6654,7 @@ function htReportBody(r, input) {
     const m = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(t) || [null, t, ""];
     const ic = Object.keys(RV_IC).find(k => m[1].startsWith(k));
     n++;
-    return `${newPage === "join" ? "" : `<!--SEC${newPage ? ":BRK" : ""}-->`}<div class="rv-sh"><span class="rv-sh-ic">${ic ? RV_IC[ic] : "•"}</span><span class="rv-sh-t">${m[1]}</span>${m[2] ? `<span class="rv-sh-en">${m[2]}</span>` : ""}</div>`;
+    return `${newPage === "join" ? "" : `<!--SEC${newPage ? ":BRK" : ""}-->`}<div class="rv-sh"${rvAc(ic ? RV_IC[ic] : "")}><span class="rv-sh-ic">${ic ? RV_IC[ic] : "•"}</span><span class="rv-sh-t">${m[1]}</span>${m[2] ? `<span class="rv-sh-en">${m[2]}</span>` : ""}</div>`;
   };
   const RL = { safe: "#0F6E56", info: "#185FA5", warn: "#B4690E", danger: "#B42318" }, RB = { safe: "#E7F6EF", info: "#EBF2FA", warn: "#FFF4E0", danger: "#FDECEC" };
   const rpill = (lvl, t) => `<span class="rv-pill" style="color:${RL[lvl] || RL.info};background:${RB[lvl] || RB.info};">${t}</span>`;
@@ -6979,7 +6979,7 @@ function htReportBody(r, input) {
   const parts = html.split(/<!--SEC(:BRK)?-->/);
   // split은 캡처 그룹도 돌려주므로 [앞부분, 표시, 내용, 표시, 내용...]
   let out = parts[0];
-  for (let k = 1; k < parts.length; k += 2) out += `<div class="rsec${parts[k] ? " rsec-brk" : ""}">${parts[k + 1] || ""}</div>`;
+  for (let k = 1; k < parts.length; k += 2) { const ac = /--ac:(#[0-9A-Fa-f]{6})/.exec(parts[k + 1] || ""); out += `<div class="rsec${parts[k] ? " rsec-brk" : ""}"${ac ? ` style="border-top:3px solid ${ac[1]};"` : ""}>${parts[k + 1] || ""}</div>`; }
   html = out;
   return html;
 }
@@ -7046,6 +7046,10 @@ function renderHometaxResults(r, input) {
 
 
 // 결과 화면·리포트 공통 디자인 (rv-*) — 화면에는 여기서 넣고, 리포트 파일에도 같은 내용을 넣는다
+// 결과 화면·리포트 섹션별 포인트 색 (아이콘 기준)
+const RV_AC = { "🏢": "#64748B", "🧭": "#0F8A6A", "💰": "#D97706", "🎁": "#DB2777", "📊": "#0D9488", "🩺": "#0891B2", "🧾": "#64748B",
+  "📈": "#7C3AED", "🏦": "#EA580C", "⭐": "#CA8A04", "✅": "#16A34A", "🛡️": "#0E7490" };
+const rvAc = ic => RV_AC[ic] ? ` style="--ac:${RV_AC[ic]};"` : "";
 const RV_CSS = `
   /* ── 원클릭 분석 결과 화면 (rv) ── */
   .rv { container-type:inline-size; }
@@ -7123,6 +7127,27 @@ const RV_CSS = `
   .rv-empty { font-size:13.5px; color:#9aa6b2; padding:6px 0; }
   .rv .ht-rp-cta.open { margin-top:4px; background:#fff; border:1px solid #E6EAF0; border-radius:14px; padding:16px; }
   .rv .ht-rp-locked { max-height:420px; }
+  /* ── 포인트 색: 섹션마다 다른 색 ── */
+  .rv-sec[style*="--ac"] { border-top:3px solid var(--ac); }
+  .rv-sh[style*="--ac"] .rv-sh-ic, .rv-sec[style*="--ac"] .rv-sh-ic { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:8px; font-size:15px;
+    background:color-mix(in srgb, var(--ac) 14%, #fff); }
+  .rv-sh[style*="--ac"] .rv-sh-t { border-left:3px solid var(--ac); padding-left:8px; line-height:1.2; }
+  .rv-sec[style*="--ac"] .rv-sh-t { color:#1a1a18; }
+  .rv-hero-v { color:#FFD166; }
+  .rv-tile-main .rv-tile-v { color:#FFD166; }
+  .rv-sum .rv-tile:nth-child(2) { border-top:3px solid #0F8A6A; }
+  .rv-sum .rv-tile:nth-child(3) { border-top:3px solid #7C3AED; }
+  .rv-sum .rv-tile:nth-child(4) { border-top:3px solid #D97706; }
+  .rv-orgs .rv-org:nth-child(5n+1) { --oc:#0D9488; } .rv-orgs .rv-org:nth-child(5n+2) { --oc:#4F46E5; } .rv-orgs .rv-org:nth-child(5n+3) { --oc:#D97706; }
+  .rv-orgs .rv-org:nth-child(5n+4) { --oc:#DB2777; } .rv-orgs .rv-org:nth-child(5n+5) { --oc:#0891B2; }
+  .rv-orgs .rv-org .rv-bar span { background:var(--oc, #185FA5); }
+  .rv-orgs .rv-org:not(.off) .rv-org-a { color:var(--oc, #0d3b7c); }
+  .rv-orgs .rv-org:not(.off) .rv-org-n::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--oc, #185FA5); flex:0 0 auto; }
+  .rv-sale-bar span { background:linear-gradient(90deg,#C4B5FD,#7C3AED); }
+  .rv-sale:last-child .rv-sale-bar span { background:linear-gradient(90deg,#FCD34D,#D97706); }
+  .rv-sale:last-child .rv-sale-v { color:#B45309; }
+  .rv-kpi { border-top:3px solid #E2E8F0; }
+  .rv-li-sum .rv-li-v { color:#EA580C; }
   @container (max-width: 640px) {
     .rv-sum { grid-template-columns:repeat(3,1fr); gap:6px; }
     .rv-tile { padding:10px; }
@@ -7175,7 +7200,7 @@ function htResultCardHTML(r, input, full, opts) {
   const LB = { safe: "#E7F6EF", info: "#EBF2FA", warn: "#FFF4E0", danger: "#FDECEC" };
   const LT = { safe: "양호", info: "참고", warn: "주의", danger: "위험" };
   const pill = (lvl, t) => `<span class="rv-pill" style="color:${LC[lvl] || LC.info};background:${LB[lvl] || LB.info};">${t}</span>`;
-  const sec = (icon, title, body, right) => `<section class="rv-sec"><div class="rv-sh"><span class="rv-sh-ic">${icon}</span><span class="rv-sh-t">${title}</span>${right ? `<span class="rv-sh-r">${right}</span>` : ""}</div>${body}</section>`;
+  const sec = (icon, title, body, right) => `<section class="rv-sec"${rvAc(icon)}><div class="rv-sh"><span class="rv-sh-ic">${icon}</span><span class="rv-sh-t">${title}</span>${right ? `<span class="rv-sh-r">${right}</span>` : ""}</div>${body}</section>`;
   const mi = '<span class="ht-mi">미입력</span>';
   const now = new Date();
   const dateStr = opts.date || `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`;
