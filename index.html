@@ -2653,7 +2653,8 @@ window.addEventListener("load", () => {
   htKakaoReturn();
   setTimeout(htGoogleInit, 200);
   if (/^#(terms|privacy)$/.test(location.hash)) setTimeout(() => showPage(location.hash.slice(1)), 300);   // 새 창에서 약관 보기
-  if (location.hash === "#grants") setTimeout(goGrants, 300);                                              // 소진공 새 공지 알림에서 열기
+  if (location.hash === "#grants") setTimeout(goGrants, 300);
+  if (location.hash === "#consult") setTimeout(htConsultOpen, 600);                                       // 리포트의 '상담 신청하기'에서 열기                                              // 소진공 새 공지 알림에서 열기
   if (location.hash === "#recheck") setTimeout(() => showPage(token ? "dashboard" : "login"), 300);       // 부가세 신고 뒤 재점검 안내에서 열기
 });
 { const _showPage = showPage; showPage = function (n) { const r = _showPage.apply(this, arguments); setTimeout(htGoogleRender, 60); return r; }; }
@@ -6485,9 +6486,16 @@ function htOrgFunds(o) {
 // Basic 안내 — 기관별 금액·자금은 상담으로
 function htBasicNote(L, printable) {
   if (!L || L.tier !== "basic") return "";
-  return `<div style="margin-top:10px;background:#F4F7FB;border:1px solid #dbe4ef;border-radius:10px;padding:11px 13px;font-size:12.5px;color:#3d4b5c;line-height:1.6;">
-    기관별 예상 금액과 해당 자금은 전문가 상담으로 정확하게 확인할 수 있어요.
-    ${printable ? "" : `<button type="button" class="btn btn-primary" style="margin-top:8px;width:100%;padding:9px;font-size:13px;" onclick="openContactUs()">전문가 상담 신청하기</button>`}</div>`;
+  const bs = "flex:0 0 auto;display:inline-block;background:#185FA5;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer;font-family:inherit;white-space:nowrap;";
+  const site = location.origin + location.pathname;
+  return `<div style="margin-top:10px;background:#F4F7FB;border:1px solid #dbe4ef;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#3d4b5c;line-height:1.6;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+    <span style="flex:1 1 220px;">기관별 예상 금액과 해당 자금은 전문가 상담으로 정확하게 확인할 수 있어요.</span>
+    ${printable ? `<a href="${site}#consult" target="_blank" style="${bs}">상담 신청하기 ›</a>` : `<button type="button" style="${bs}" onclick="htConsultOpen()">상담 신청하기 ›</button>`}</div>`;
+}
+function htConsultOpen() {
+  openContactUs();
+  const m = document.getElementById("contactus-message");
+  if (m && !m.value) m.value = "분석 결과의 기관별 예상 금액과 해당 자금에 대해 전문가 상담을 신청합니다.\n연락 가능한 번호: ";
 }
 function htWon(n) { return n === null || n === undefined ? "-" : Math.round(n).toLocaleString("ko-KR") + "원"; }
 function htPctText(n) { return n === null || n === undefined ? "-" : (n > 0 ? "+" : "") + n.toFixed(1) + "%"; }
@@ -7303,7 +7311,7 @@ function htResultCardHTML(r, input, full, opts) {
     ? `<button class="btn ht-rp-btn" onclick="showHometaxReport()">📄 분석결과 전체 확인하기</button>
        <div class="ht-rp-cta-sub">저장·인쇄할 수 있는 리포트로 확인하세요</div>
        ${userTier === "pro" ? `<button class="btn ht-rp-btn2" onclick="htExportIncall(this)">📝 인콜일지로 저장 (.docx)</button>`
-         : userTier === "basic" ? `<button class="btn ht-rp-btn2 locked" onclick="showPage('charge')">📝 인콜일지로 저장 <span class="plan-hot">Pro</span></button>` : ""}`
+         : ""}`
     : `<div style="font-size:22px;">🔒</div>
        <div class="ht-rp-cta-title">예상 한도와 신청 가능 기관은 구독 후 확인할 수 있어요</div>
        <button class="btn ht-rp-btn" onclick="showPage('charge')">구독하고 전체 결과 확인하기</button>`;
@@ -8550,7 +8558,17 @@ function downloadResult() {
   .rvr .rv-sale-v, .rvr .rv-li-t, .rvr .rv-li-v { font-size:12.5px; }
   .rvr .rv-chip { font-size:12px; }
   .rvr .rv-org, .rvr .rv-kpi, .rvr .rv-chip, .rvr .rv-li, .rvr .rv-flag, .rvr .rv-tile { break-inside:avoid; page-break-inside:avoid; }
-  @media print { .body.rvr { padding:0; background:#fff; } .rvr .rsec { border-color:#dfe4ea; } }
+  @media print { .body.rvr { padding:12px 0 0; background:#fff; } .rvr .rsec { border-color:#dfe4ea; } }
+  /* 인쇄 — 큰 섹션은 페이지 사이에서 나뉘어도 되게(빈 여백 방지), 작은 덩어리만 안 잘리게 */
+  .rvr .rsec { break-inside:auto !important; page-break-inside:auto !important; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  .rvr .rv-sh { break-after:avoid; page-break-after:avoid; }
+  .rvr .rv-sum, .rvr .rv-eval, .rvr .rv-hero, .rvr .rv-kpis, .rvr .rv-tri, .rvr .rv-4sc, .rvr .rv-4mini, .rvr .rv-2col > *, .rvr .rv-sale,
+  .rvr .rv-dl-row, .rvr .checklist > *, .rvr .rv-chips > * { break-inside:avoid; page-break-inside:avoid; }
+  .rvr .rv-tile-v { line-height:1.4; }
+  .rvr .rv-tile-main .rv-tile-v { font-size:16px; letter-spacing:-.03em; }
+  .rvr .rv-tile-k { margin-bottom:5px; }
+  .rvr .rv-tile-s { margin-top:5px; line-height:1.5; }
+  .rvr .rv-eval-d, .rvr .rv-flag-d { line-height:1.7; }
 
   /* 섹션 헤더 */
   .sh { display:flex; align-items:center; gap:8px; margin-bottom:10px; margin-top:15px; page-break-after:avoid; break-after:avoid; page-break-inside:avoid; break-inside:avoid; }
@@ -8671,14 +8689,14 @@ function downloadResult() {
   .page-footer { display:none; }
   @media print {
     body { background:#fff; }
-    @page { margin: 10mm 10mm 18mm; }
+    @page { margin: 10mm 10mm 14mm;
+      @bottom-left { content: "${(htBrandOn() && window.htBrand.name ? String(window.htBrand.name).replace(/["\\\n]/g, "") + " × " : "")}피나 FinAnalyzer · AI 기업분석·평가 서비스"; font-family: 'Noto Sans KR', sans-serif; font-size: 8.5pt; font-weight: 700; color: #0d3b7c; border-top: 0.5pt solid #dfe6ef; vertical-align: middle; }
+      @bottom-right { content: counter(page) " / " counter(pages); font-family: 'Noto Sans KR', sans-serif; font-size: 8pt; color: #9aa7b8; border-top: 0.5pt solid #dfe6ef; vertical-align: middle; }
+    }
+    @page :first { @bottom-left { content: none; border: none; } @bottom-right { content: none; border: none; } }
     .cover { page-break-after:always; }
     .save-pdf-bar { display:none; }
-    .page-footer {
-      display:flex; align-items:center; justify-content:space-between;
-      position:fixed; left:0; right:0; bottom:0;
-      padding:6mm 16mm 4mm; border-top:1px solid #e5ecf5; background:#fff;
-    }
+    .page-footer { display:none !important; }     /* 쪽 아래 표시는 @page 여백 칸으로 (본문을 가리지 않음) */
     .page-footer-brand { font-size:11px; font-weight:700; color:#0d3b7c; }
     .page-footer-brand span { font-weight:500; color:#185fa5; margin-left:3px; }
     .page-footer-tagline { font-size:9px; color:#9aa7b8; margin-top:1px; }
@@ -8956,9 +8974,10 @@ function faStartPrint() {
   faPrintRequested = true;
   window.print();
   // afterprint 를 지원하지 않는 브라우저를 위한 보완
-  setTimeout(function () { if (faPrintRequested) faShowPrintConfirm(); }, 1200);
+  setTimeout(function () { if (faPrintRequested) faConfirmPrinted(); }, 1200);
 }
-window.addEventListener('afterprint', function () { if (faPrintRequested) faShowPrintConfirm(); });
+// 저장 여부는 묻지 않고, 인쇄 창을 열었으면 출력완료로 기록
+window.addEventListener('afterprint', function () { if (faPrintRequested) faConfirmPrinted(); });
 
 // 사용자가 "네, 완료했어요"를 눌렀을 때만 분석이력을 출력완료로 기록
 function faConfirmPrinted() {
