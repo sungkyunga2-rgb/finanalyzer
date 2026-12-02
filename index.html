@@ -7138,11 +7138,12 @@ const RV_CSS = `
   .rv-sh[style*="--ac"] .rv-sh-t { border-left:3px solid var(--ac); padding-left:8px; line-height:1.2; }
   .rv-sec[style*="--ac"] .rv-sh-t { color:#1a1a18; }
   /* 예상 한도 — 남색 바탕 대신 밝은 바탕 + 진한 글자 (섹션 포인트 색과 맞춤) */
-  .rv-tile-main { background:linear-gradient(135deg,#0B5D56,#0F766E 60%,#14918A); border:0; color:#fff; }
-  .rv-tile-main .rv-tile-k { color:rgba(255,255,255,.82); }
-  .rv-tile-main .rv-tile-v { color:#fff; }
-  .rv-tile-main .rv-tile-s { color:rgba(255,255,255,.82); }
-  .rv-tile-main .rv-tile-s b { color:#fff; }
+  /* 요약 칸의 예상 한도 — 옆 칸들과 같은 흰 카드 + 청록 윗선 */
+  .rv-tile-main { background:#fff; border:1px solid #E6EAF0; border-top:3px solid #0F766E; color:#1a1a18; }
+  .rv-tile-main .rv-tile-k { color:#6b7a8d; }
+  .rv-tile-main .rv-tile-v { color:#0F766E; }
+  .rv-tile-main .rv-tile-s { color:#6b7a8d; }
+  .rv-tile-main .rv-tile-s b { color:#0F766E; }
   .rv-hero { background:linear-gradient(135deg,#0B5D56,#0F766E 60%,#14918A); border:0; color:#fff; }
   .rv-hero-k { color:rgba(255,255,255,.82); }
   .rv-hero-v { color:#fff; }
