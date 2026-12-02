@@ -10044,19 +10044,19 @@ window.addEventListener("DOMContentLoaded", () => {
       <div id="htAuthCertBox" style="display:none;">
         <div id="htBankTop"></div>
         <div id="htBankWrap">
-        <div class="ht-loan-note" id="htLoanNote" style="display:none;">🏦 <b>대출현황은 공동인증서로만 불러올 수 있어요.</b> 거래 은행을 고르고 인증서로 인증해 주세요. 홈택스 서류도 함께 채워져요.</div>
+        <div class="ht-loan-note" id="htLoanNote" style="display:none;" hidden>🏦 <b>대출현황은 공동인증서로만 불러올 수 있어요.</b> 거래 은행을 고르고 인증서로 인증해 주세요. 홈택스 서류도 함께 채워져요.</div>
         <div class="ht-bank-box" id="htBankBox">
           <div class="ht-bank-title">🏦 대출현황 불러오기 <span>(최대 6곳)</span></div>
           <div class="ht-bank-sub">이용 중인 은행을 선택해 주세요</div>
           <div class="ht-bank-chips" id="htBankChips"></div>
-          <p class="ht-cert-hint" style="margin:6px 0 0;"><b>기업용 인증서</b>로만 조회돼요 — 고른 은행의 기업뱅킹에 등록된 법인 인증서여야 해요. 개인 인증서로는 대출이 조회되지 않아요. 은행 대출만 나오고, 중진공 직접대출·캐피탈 등은 나오지 않아요.</p>
+          <p class="ht-cert-hint" style="margin:6px 0 0;">기업뱅킹에 등록된 <b>기업용 인증서</b>로만 조회돼요. (은행 대출만 표시)</p>
         </div>
         </div>
-        <p class="ht-auth-desc">대표자(법인은 법인) 명의 공동인증서(구 공인인증서)로 홈택스 자료를 채워드려요. <span class="ht-only-mob">인증서가 PC에만 있으면 <b>PC에서 인증서 가져오기</b>로 이 휴대폰에 옮길 수 있어요.</span><span class="ht-only-pc">휴대폰에서도 쓰려면 <b>휴대폰으로 인증서 보내기</b>로 옮길 수 있어요.</span></p>
+        <p class="ht-auth-desc">대표자(법인은 법인) 명의 공동인증서로 정보를 채워드려요.</p>
         <div id="htCertSaved" style="display:none;margin-bottom:6px;">
           <div class="ht-npki-head">
             <div class="ht-auth-label" style="margin:0;">🔒 이 기기에 보관된 인증서</div>
-            <button type="button" class="ht-npki-link" onclick="htCertUseOther()">파일로 선택</button>
+            <button type="button" class="ht-npki-link" onclick="htCertUseOther()">다른 인증서 선택</button>
           </div>
           <div id="htCertSavedList" class="ht-npki-list"></div>
         </div>
@@ -10071,7 +10071,6 @@ window.addEventListener("DOMContentLoaded", () => {
               <div class="ht-npki-sub" style="margin:0;">처음 한 번만 — 폴더 선택 창 위 주소창에 <b>Ctrl + V</b> → <b>Enter</b> → <b>폴더 선택</b> (인증서 폴더 위치가 자동으로 복사돼요)</div>
             </div>
             <code id="htNpkiPath" style="display:none;">%USERPROFILE%\AppData\LocalLow\NPKI</code>
-            <button type="button" class="ht-npki-other" onclick="htNpkiShowFiles()">다른 위치의 인증서 선택 (USB·.pfx)</button>
           </div>
           <div id="htCertFileBox">
           <div id="htNpkiWhy" style="display:none;background:#FFF8E6;border:1px solid #F2D58A;border-radius:8px;padding:9px 11px;font-size:12px;color:#6b5a1e;line-height:1.55;margin-bottom:10px;"></div>
