@@ -1176,6 +1176,18 @@
       #hometaxSection[data-wiz="2"][data-wiz-all="1"] .ht-sheet > .ht-row { display:block !important; }
       #hometaxSection[data-wiz="3"] #ht-auto-card, #hometaxSection[data-wiz="3"] .ht-sheet, #hometaxSection[data-wiz="3"] #ht-results { display:none !important; }
       #hometaxSection[data-wiz="4"] #ht-auto-card, #hometaxSection[data-wiz="4"] .ht-sheet, #hometaxSection[data-wiz="4"] #ht-analyze-btn { display:none !important; }
+      #hometaxSection .ht-wiz-half { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+      #hometaxSection .ht-wiz-half.hidden { display:none; }
+      #hometaxSection .ht-wiz-half .btn { width:100%; padding:14px; font-size:15.5px; font-weight:800; border-radius:12px; margin:0; }
+      #hometaxSection[data-wiz="2"] #ht-analyze-btn, #hometaxSection[data-wiz="3"] #ht-analyze-btn { display:none !important; }
+      #hometaxSection .ht-rvs { background:#F5F7FA; border:1px solid #E3E8EF; border-radius:16px; overflow:hidden; margin-bottom:12px; }
+      #hometaxSection .ht-rvs-h { background:linear-gradient(135deg,#0d3b7c,#185FA5 70%,#2e80d8); color:#fff; padding:16px 18px; }
+      #hometaxSection .ht-rvs-k { font-size:12px; opacity:.8; font-weight:600; }
+      #hometaxSection .ht-rvs-co { font-size:19px; font-weight:800; margin-top:4px; letter-spacing:-.02em; }
+      #hometaxSection .ht-rvs-sub { font-size:12.5px; opacity:.85; margin-top:3px; }
+      #hometaxSection .ht-rvs-b { padding:12px; display:flex; flex-direction:column; gap:10px; }
+      #hometaxSection .ht-rvs .rv-sec { padding:14px; }
+      #hometaxSection .ht-rvs-note { font-size:12.5px; color:#6b7a8d; text-align:center; padding:2px 0 4px; }
       #hometaxSection:not([data-wiz="3"]) #ht-review, #hometaxSection:not([data-wiz="3"]) #ht-wiz-nav3 { display:none !important; }
       #hometaxSection .ht-rvw { background:#fff; border:1px solid #E3E8EF; border-radius:16px; padding:18px 18px 8px; margin-bottom:12px; }
       #hometaxSection .ht-rvw-t { font-size:17px; font-weight:800; color:#1a1a18; }
@@ -1385,12 +1397,14 @@
     <div id="ht-wiz-nav1" class="ht-wiz-nav hidden">
       <button type="button" class="btn ht-wiz-skip" onclick="htWizManual()">인증 없이 직접 입력하기</button>
     </div>
-    <div id="ht-wiz-nav2" class="ht-wiz-nav hidden">
+    <div id="ht-wiz-nav2" class="ht-wiz-nav ht-wiz-half hidden">
       <button type="button" class="btn" onclick="htWizGo(1)">← 이전</button>
+      <button type="button" class="btn btn-primary" onclick="doHometaxAnalyze()">다음</button>
     </div>
     <div id="ht-review" class="ht-rvw"></div>
-    <div id="ht-wiz-nav3" class="ht-wiz-nav">
-      <button type="button" class="btn" onclick="htWizGo(2)">← 이전</button>
+    <div id="ht-wiz-nav3" class="ht-wiz-nav ht-wiz-half">
+      <button type="button" class="btn" id="ht-rvw-left" onclick="htReviewLeft()">수정하기</button>
+      <button type="button" class="btn btn-primary" onclick="doHometaxAnalyze()">분석하기</button>
     </div>
     <button class="btn btn-primary btn-full" id="ht-analyze-btn" onclick="doHometaxAnalyze()">입력 정보로 분석하기</button>
     <div id="ht-wiz-loading" class="ht-wiz-loading hidden">
@@ -4571,6 +4585,7 @@ function htWizGo(step, opts) {
   if (!sec) return;
   if (!htWizOn()) { delete sec.dataset.wiz; ["ht-wiz-bar", "ht-wiz-guide", "ht-wiz-nav1", "ht-wiz-nav2", "ht-wiz-loading"].forEach(id => document.getElementById(id).classList.add("hidden")); return; }
   opts = opts || {};
+  sec.dataset.wizPrev = sec.dataset.wiz || "";
   sec.dataset.wiz = String(step);
   if (opts.all !== undefined) sec.dataset.wizAll = opts.all ? "1" : "";
   document.getElementById("ht-wiz-bar").classList.remove("hidden");
@@ -4591,16 +4606,59 @@ function htWizGo(step, opts) {
     HT_S2_HIDE.forEach(id => { const el = document.getElementById(id); const box = el && (el.closest(".ht-f") || el.closest(".ht-chk") || el.closest("label")); if (box) box.classList.add("ht-s2-hide"); });
   }
   if (step === 2) document.getElementById("ht-analyze-btn").textContent = "다음";
-  if (step === 3) { htReviewRender(); document.getElementById("ht-analyze-btn").textContent = "분석하기"; }
+  if (step === 3) { if (sec.dataset.wizPrev !== "3") htReviewEdit = false; htReviewRender(); document.getElementById("ht-analyze-btn").textContent = "분석하기"; }
   if (step === 4 && opts.loading) document.getElementById("ht-wiz-loading").classList.remove("hidden");
   const top = document.getElementById("hometaxSection");
   if (!opts.noScroll && top) top.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function htWizManual() { htWizGo(2, { all: true }); }
+// 3단계 요약 — 입력된 내용을 리포트처럼 보여줌 (읽기 전용)
+function htReviewSummary(box) {
+  const f = htReadForm(), fin = f.fin || {}, cr = f.credit || {};
+  const n = v => htNum(v);
+  const mi = '<span class="rv-dim">미입력</span>';
+  const kw = v => n(v) === null ? mi : htKwon(n(v));
+  const warn = htSanityForm(f);
+  const ys = (f.years || []).filter(y => y && y.year).sort((a, b) => a.year - b.year);
+  const vmax = Math.max(1, ...ys.map(y => n(y.vat) || 0));
+  const latest = [...ys].reverse().find(y => n(y.vat) !== null);
+  const loanTot = n((document.getElementById("ht-ls-total") || {}).value ? String(document.getElementById("ht-ls-total").value).replace(/,/g, "") : null)
+    ?? (f.loans || []).reduce((a, l) => a + (n(l.amount) || 0), 0);
+  const fm = String(f.founded || "").match(/^(\d{4})-?(\d{1,2})?/);
+  const dl = rows => `<div class="rv-dl">${rows.map(([k, v]) => `<div class="rv-dl-row"><span class="rv-dl-k">${k}</span><span class="rv-dl-v">${v}</span></div>`).join("")}</div>`;
+  const sec = (ic, t, body) => `<section class="rv-sec"${rvAc(ic)}><div class="rv-sh"><span class="rv-sh-ic">${ic}</span><span class="rv-sh-t">${t}</span></div>${body}</section>`;
+  box.innerHTML = `<div class="ht-rvs rv">
+    <div class="ht-rvs-h"><div class="ht-rvs-k">입력 내용 확인</div><div class="ht-rvs-co">${escapeHtml(f.company_name || "업체명 미입력")}</div>
+      <div class="ht-rvs-sub">${[f.business_number, [f.industry, f.item].filter(Boolean).join(" · "), f.location].filter(Boolean).map(escapeHtml).join(" · ")}</div></div>
+    <div class="ht-rvs-b">
+      <div class="rv-sum">
+        <div class="rv-tile"><div class="rv-tile-k">최근 매출</div><div class="rv-tile-v">${latest ? htKwon(n(latest.vat)) : mi}</div>${latest ? `<div class="rv-tile-s">${latest.year}년</div>` : ""}</div>
+        <div class="rv-tile"><div class="rv-tile-k">총자산</div><div class="rv-tile-v">${kw(fin.assets)}</div></div>
+        <div class="rv-tile"><div class="rv-tile-k">총부채</div><div class="rv-tile-v">${kw(fin.liabilities)}</div></div>
+        <div class="rv-tile"><div class="rv-tile-k">기대출 총액</div><div class="rv-tile-v">${loanTot ? htKwon(loanTot) : (f.loans_none ? "없음" : mi)}</div></div>
+      </div>
+      ${warn.length ? `<div class="rv-eval" style="background:#FDECEC;border-color:#D9534F55;"><div class="rv-eval-t" style="color:#B42318;">⚠️ 확인이 필요한 값</div><div class="rv-eval-d">${warn.map(w => escapeHtml(w.msg)).join("<br>")}</div></div>` : ""}
+      ${sec("📈", "매출", ys.length ? `<div class="rv-sales">${ys.map(y => `<div class="rv-sale"><div class="rv-sale-y">${y.year}년</div><div class="rv-sale-bar"><span style="width:${Math.max(3, Math.round((n(y.vat) || 0) / vmax * 100))}%;"></span></div><div class="rv-sale-v">${n(y.vat) === null ? mi : htKwon(n(y.vat))}</div></div>`).join("")}</div>
+        ${f.ytd && n(f.ytd.sales) !== null ? `<div class="rv-kpi-h" style="margin-top:8px;">올해 매출 ${htKwon(n(f.ytd.sales))}${f.ytd.month ? ` (${f.ytd.month}월까지)` : ""}</div>` : ""}` : `<div class="rv-empty">매출 미입력</div>`)}
+      ${sec("🧾", "재무", dl([["총자산", kw(fin.assets)], ["총부채", kw(fin.liabilities)], ["단기차입금", kw(fin.short_borrowings)], ["장기차입금", kw(fin.long_borrowings)], ["영업이익", kw(fin.operating_income)]]))}
+      ${sec("🏢", "업체 · 대표자", dl([["창업년월", fm ? `${fm[1]}년${fm[2] ? ` ${+fm[2]}월` : ""}` : mi], ["직원 수", n(f.employees) === null ? mi : `${n(f.employees)}명`],
+        ["신용점수", n(cr.nice) === null && n(cr.kcb) === null ? mi : `NICE ${n(cr.nice) ?? "-"} · KCB ${n(cr.kcb) ?? "-"}`], ["대표자", escapeHtml(f.rep_name || "") || mi]]))}
+      <div class="ht-rvs-note">입력된 내용이 다르면 분석결과가 다를 수 있어요.</div>
+    </div></div>`;
+}
 // 3단계 — 분석에 꼭 필요한 값만 모아 보여주고 여기서 바로 고칠 수 있게 (원래 입력 칸과 연결)
+let htReviewEdit = false;        // 3단계: false = 요약(리포트처럼) / true = 고치기
+function htReviewLeft() {
+  htReviewEdit = !htReviewEdit;
+  htReviewRender();
+  const t = document.getElementById("ht-review"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+}
 function htReviewRender() {
   const box = document.getElementById("ht-review");
   if (!box) return;
+  const lb = document.getElementById("ht-rvw-left"); if (lb) lb.textContent = htReviewEdit ? "← 이전" : "수정하기";
+  box.classList.toggle("ht-rvw", htReviewEdit);
+  if (!htReviewEdit) return htReviewSummary(box);
   const g = id => document.getElementById(id);
   const warn = htSanityForm(htReadForm());
   const badMsg = {}; warn.forEach(w => (w.ids || []).forEach(id => { badMsg[id] = w.msg; }));
