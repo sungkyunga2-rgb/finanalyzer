@@ -8102,7 +8102,11 @@ def run_watch_alerts(db, force=False):
         for uid, ws in by_user.items():
             subs = db.query(models.PushSubscription).filter(models.PushSubscription.user_id == uid).all()
             user = db.query(models.User).filter(models.User.id == uid).first()
-            if not subs or not user or not user_plan_tier(db, user):
+            if not user or not user_plan_tier(db, user):     # 구독이 끝난 회원 — 알림 대상 업체 삭제 (개인정보처리방침 8의3 ②)
+                db.query(models.WatchBiz).filter(models.WatchBiz.user_id == uid).delete(synchronize_session=False)
+                db.commit()
+                continue
+            if not subs:
                 continue
             # ① 맞춤 공고 — 하루 1번, 마지막 확인 뒤 올라온 공고만
             due = [w for w in ws if not w.grant_checked_at or (w.grant_checked_at + timedelta(hours=9)).date() < today]
