@@ -583,10 +583,8 @@
   .ht-npki-btn { display: block; width: 100%; border: 1.5px solid #185FA5; background: #F3F8FD; color: #185FA5; border-radius: 10px; padding: 12px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
   .ht-npki-guide { font-size: 12px; color: var(--text2); line-height: 1.6; background: var(--surface2, #f6f8fb); border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
   .ht-npki-guide ol { padding-left: 18px; margin: 4px 0 8px; }
-  .ht-only-mob, .ht-only-pc { display: none; }
   .is-mob #htCertFileBox .ht-cert-hint { display: none; }
   .is-mob #htCertFolderBtn { display: none; }
-  .is-mob .ht-only-mob, .is-pc .ht-only-pc { display: inline; }
   .ht-npki-pathrow { margin-top: 8px; }
   .ht-npki-path { display: flex; gap: 6px; align-items: center; }
   .ht-npki-path code { flex: 1; min-width: 0; font-size: 11px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2457,7 +2455,7 @@ async function doRegister() {
       company_name: company, rep_name: name, nickname, phone, business_number: biz,
       terms_agreed: true, marketing_agreed: document.getElementById("reg-mkt").checked
     });
-    token = d.token; userEmail = d.email; userCredits = d.credits; userHasSub = !!d.subscribed; userTier = d.tier || ""; try { localStorage.setItem("fa_tier", userTier); } catch (e) {}
+    token = d.token; userEmail = d.email; userCredits = d.credits; userHasSub = !!d.subscribed; userTier = d.tier || "";
     htSetHasPw(true);
     userCompanyName = company;
     userRepName = d.rep_name || name;
@@ -2531,7 +2529,7 @@ async function doLogin() {
 }
 function htLoginApply(d) {
     htSetHasPw(d.has_password);
-    token = d.token; userEmail = d.email; userCredits = d.credits; userHasSub = !!d.subscribed; userTier = d.tier || ""; try { localStorage.setItem("fa_tier", userTier); } catch (e) {} userBasicBiz = d.basic_biz || "";
+    token = d.token; userEmail = d.email; userCredits = d.credits; userHasSub = !!d.subscribed; userTier = d.tier || ""; userBasicBiz = d.basic_biz || "";
     userCompanyName = d.company_name || "";
     userRepName = d.rep_name || "";
     userBizNumber = d.business_number || "";
@@ -2678,8 +2676,7 @@ window.addEventListener("load", () => {
   htKakaoReturn();
   setTimeout(htGoogleInit, 200);
   if (/^#(terms|privacy)$/.test(location.hash)) setTimeout(() => showPage(location.hash.slice(1)), 300);   // 새 창에서 약관 보기
-  if (location.hash === "#grants") setTimeout(goGrants, 300);
-  if (location.hash === "#consult") setTimeout(htConsultOpen, 600);                                       // 리포트의 '상담 신청하기'에서 열기                                              // 소진공 새 공지 알림에서 열기
+  if (location.hash === "#grants") setTimeout(goGrants, 300);                                              // 소진공 새 공지 알림에서 열기
   if (location.hash === "#recheck") setTimeout(() => showPage(token ? "dashboard" : "login"), 300);       // 부가세 신고 뒤 재점검 안내에서 열기
 });
 { const _showPage = showPage; showPage = function (n) { const r = _showPage.apply(this, arguments); setTimeout(htGoogleRender, 60); return r; }; }
@@ -5360,12 +5357,6 @@ function htCertKeepRow(show) {
   const r = document.getElementById("htCertKeepRow");
   if (r) r.style.display = show ? "" : "none";
 }
-function htNpkiShowFiles() {
-  document.getElementById("htNpkiBox").style.display = "none";
-  document.getElementById("htCertFileBox").style.display = ""; htCertKeepRow(true);
-  const b = document.getElementById("htCertBackList");
-  if (b) b.style.display = (htNpkiSupported() || htNpkiDirInputOk()) ? "" : "none";
-}
 async function htCopyText(t) {
   try { await navigator.clipboard.writeText(t); toast("경로를 복사했어요. 파일 선택 창 주소창에 붙여넣으세요."); }
   catch (e) { alertError("경로를 직접 입력해 주세요: " + t); }
@@ -7123,15 +7114,10 @@ const RV_CSS = `
   .rv .srp-title { font-size:21px; }
   .rv-sum { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
   .rv-tile { background:#fff; border:1px solid #E6EAF0; border-radius:12px; padding:12px 13px; min-width:0; }
-  .rv-tile-main { background:linear-gradient(135deg,#0d3b7c,#185FA5); border-color:transparent; color:#fff; }
   .rv-tile-k { font-size:12px; color:#6b7a8d; font-weight:600; margin-bottom:6px; }
-  .rv-tile-main .rv-tile-k { color:rgba(255,255,255,.75); }
   .rv-tile-v { font-size:18px; font-weight:800; color:#1a1a18; letter-spacing:-.02em; line-height:1.25; word-break:keep-all; }
   .rv-tile-v small { font-size:12px; color:#9aa6b2; font-weight:600; }
-  .rv-tile-main .rv-tile-v { color:#fff; }
   .rv-tile-s { font-size:12px; color:#6b7a8d; margin-top:6px; }
-  .rv-tile-main .rv-tile-s { color:rgba(255,255,255,.85); }
-  .rv-tile-main .rv-tile-s b { color:#FFD166; }
   .rv-sec { background:#fff; border:1px solid #E6EAF0; border-radius:14px; padding:16px; }
   .rv-sh { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
   .rv-sh-ic { font-size:17px; }
@@ -7151,10 +7137,10 @@ const RV_CSS = `
   .rv-dot { width:8px; height:8px; border-radius:50%; margin-top:7px; flex:0 0 auto; }
   .rv-flag-t { font-size:14px; font-weight:700; }
   .rv-flag-d { font-size:13.5px; color:#3d4b5c; line-height:1.6; }
-  .rv-hero { background:linear-gradient(135deg,#0d3b7c,#185FA5 70%,#2e80d8); color:#fff; border-radius:12px; padding:16px; margin-bottom:12px; }
-  .rv-hero-k { font-size:12.5px; color:rgba(255,255,255,.8); font-weight:600; }
-  .rv-hero-v { font-size:26px; font-weight:800; letter-spacing:-.02em; margin:4px 0; }
-  .rv-hero-s { font-size:12.5px; color:rgba(255,255,255,.8); }
+  .rv-hero { border-radius:12px; padding:16px; margin-bottom:12px; }
+  .rv-hero-k { font-size:12.5px; }
+  .rv-hero-v { font-size:26px; margin:4px 0; }
+  .rv-hero-s { font-size:12.5px; }
   .rv-orgs { display:flex; flex-direction:column; }
   .rv-org { padding:11px 0; border-bottom:1px solid #F0F2F5; }
   .rv-org:last-child { border-bottom:0; }
@@ -8799,7 +8785,6 @@ function downloadResult() {
   .cover-footer-note { font-size:9px; color:#9aa7b8; text-align:right; }
 
   /* 인쇄 시 매 페이지 하단에 반복되는 푸터 */
-  .page-footer { display:none; }
   @media print {
     body { background:#fff; }
     @page { margin: 10mm 10mm 14mm;
@@ -8809,10 +8794,6 @@ function downloadResult() {
     @page :first { @bottom-left { content: none; border: none; } @bottom-right { content: none; border: none; } }
     .cover { page-break-after:always; }
     .save-pdf-bar { display:none; }
-    .page-footer { display:none !important; }     /* 쪽 아래 표시는 @page 여백 칸으로 (본문을 가리지 않음) */
-    .page-footer-brand { font-size:11px; font-weight:700; color:#0d3b7c; }
-    .page-footer-brand span { font-weight:500; color:#185fa5; margin-left:3px; }
-    .page-footer-tagline { font-size:9px; color:#9aa7b8; margin-top:1px; }
   }
   .save-pdf-bar {
     position: sticky; top: 0; z-index: 999;
@@ -8825,13 +8806,6 @@ function downloadResult() {
     font-family: 'Noto Sans KR', sans-serif; width: 100%; max-width: 420px;
   }
   /* 저장/인쇄를 실제로 마쳤는지 확인하는 바 (분석이력의 출력완료 처리에 사용) */
-  .fa-print-confirm { display: none; align-items: center; justify-content: center; gap: 8px;
-    flex-wrap: wrap; margin-top: 10px; color: #fff; font-size: 13px; }
-  .fa-print-confirm.show { display: flex; }
-  .fa-print-confirm button { width: auto; max-width: none; display: inline-block; margin: 0;
-    padding: 7px 14px; font-size: 13px; border-radius: 8px; }
-  .fa-print-confirm .fa-no { background: rgba(255,255,255,0.18); color: #fff; }
-  @media print { .fa-print-confirm { display: none !important; } }
   .fa-back-btn { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 10px; z-index: 1000;
     width: auto; max-width: none; margin: 0; background: rgba(255,255,255,.95); color: #0d3b7c;
     border: 1px solid #d9e3ef; border-radius: 20px; padding: 7px 14px; font-size: 13px; font-weight: 700;
@@ -8868,12 +8842,7 @@ function downloadResult() {
   ${isMobileDevice()
     ? `<button onclick="saveAsImage()">🖼️ 이미지로 저장하기</button>
        <div style="color:rgba(255,255,255,0.65);font-size:11px;margin-top:6px;">(PDF파일은 PC에서만 저장 가능합니다)</div>`
-    : `<button onclick="faStartPrint()">🖨️ PDF로 저장하기 (인쇄창 열기)</button>`}
-  <div id="faPrintConfirm" class="fa-print-confirm">
-    <span>저장(또는 인쇄)을 완료하셨나요?</span>
-    <button type="button" onclick="faConfirmPrinted()">네, 완료했어요</button>
-    <button type="button" class="fa-no" onclick="faHidePrintConfirm()">아니요</button>
-  </div>`}
+    : `<button onclick="faStartPrint()">🖨️ PDF로 저장하기 (인쇄창 열기)</button>`}`}
 </div>
 
 ${isSample ? `<div class="sample-mark">SAMPLE</div>
@@ -8883,13 +8852,6 @@ ${isSample ? `<div class="sample-mark">SAMPLE</div>
 </div>` : ``}
 
 <div id="reportCaptureArea">
-<!-- 인쇄 시 매 페이지 하단에 반복 표시되는 푸터 -->
-<div class="page-footer">
-  <div>
-    <div class="page-footer-brand">${htBrandOn() ? `${escapeHtml(window.htBrand.name || "")}${window.htBrand.name ? " × " : ""}` : ""}피나<span>FinAnalyzer</span></div>
-    <div class="page-footer-tagline">AI 기업분석·평가 서비스</div>
-  </div>
-</div>
 <!-- 0. 표지 -->
 <div class="cover">
   <div class="cover-brandbar">
@@ -9075,14 +9037,6 @@ window.addEventListener('afterprint', function () { document.body.style.display 
 var FA_HISTORY_ID = ${window.currentHistoryId ? window.currentHistoryId : "null"};
 var faPrintRequested = false;
 
-function faShowPrintConfirm() {
-  var el = document.getElementById('faPrintConfirm');
-  if (el) el.classList.add('show');
-}
-function faHidePrintConfirm() {
-  var el = document.getElementById('faPrintConfirm');
-  if (el) el.classList.remove('show');
-}
 function faStartPrint() {
   faPrintRequested = true;
   window.print();
@@ -9092,10 +9046,9 @@ function faStartPrint() {
 // 저장 여부는 묻지 않고, 인쇄 창을 열었으면 출력완료로 기록
 window.addEventListener('afterprint', function () { if (faPrintRequested) faConfirmPrinted(); });
 
-// 사용자가 "네, 완료했어요"를 눌렀을 때만 분석이력을 출력완료로 기록
+// 분석이력을 출력완료로 기록
 function faConfirmPrinted() {
   faPrintRequested = false;
-  faHidePrintConfirm();
   if (!FA_HISTORY_ID) return;
   var sent = false;
   try {
@@ -9200,7 +9153,7 @@ async function refreshMe() {
     const d = await api("GET", "/me");
     htSetHasPw(d.has_password);
     userCredits = d.credits;
-    userHasSub = !!d.subscribed; userTier = d.tier || ""; try { localStorage.setItem("fa_tier", userTier); } catch (e) {} userBasicBiz = d.basic_biz || ""; userBasicBizNext = d.basic_biz_next || "";
+    userHasSub = !!d.subscribed; userTier = d.tier || ""; userBasicBiz = d.basic_biz || ""; userBasicBizNext = d.basic_biz_next || "";
     localStorage.setItem("fa_credits", userCredits);
     updateCreditBadges();
     htBrandLoad();
@@ -9278,7 +9231,7 @@ async function loadSubscription() {
   try {
     const d = await api("GET", "/subscription/me");
     subState = d;
-    userHasSub = !!d.access; userTier = d.tier || ""; try { localStorage.setItem("fa_tier", userTier); } catch (e) {} userBasicBiz = d.basic_biz || "";
+    userHasSub = !!d.access; userTier = d.tier || ""; userBasicBiz = d.basic_biz || "";
     updateCreditBadges();
     renderSubscription(d);
   } catch (e) {
@@ -10238,7 +10191,6 @@ window.addEventListener("DOMContentLoaded", () => {
             <div class="ht-cert-ic">📁</div>
             <div class="ht-cert-main" id="htCertMain">signCert.der + signPri.key 두 파일<br>또는 .pfx 파일을 선택하세요</div>
           </label>
-          <button type="button" class="ht-npki-other" id="htCertBackList" style="display:none;" onclick="htNpkiInit()">← 내 PC 인증서 목록으로</button>
           </div>
           <label class="ht-auth-check" id="htCertKeepRow"><input type="checkbox" id="htCertKeep" checked /> 이 기기에 인증서 보관하기 (다음부터 비밀번호만 입력)</label>
         </div>
