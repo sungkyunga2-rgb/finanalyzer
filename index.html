@@ -7141,7 +7141,10 @@ const RV_CSS = `
   /* 요약 칸의 예상 한도 — 옆 칸들과 같은 흰 카드 (윗선만 청록) */
   .rv-tile-main { background:#fff; border:1px solid #E6EAF0; border-top:3px solid #0F766E; color:#1a1a18; }
   .rv-tile-main .rv-tile-k { color:#6b7a8d; }
-  .rv-tile-main .rv-tile-v { color:#1a1a18; }
+  .rv-tile-main .rv-tile-v { color:#0F766E; }
+  /* 요약 칸 숫자 — 칸마다 윗선과 같은 계열 색 (종합 평가는 상태 색 그대로) */
+  .rv-sum .rv-tile:nth-child(2) .rv-tile-v, .rv-sum .rv-tile:nth-child(2) .rv-tile-v span:not(.fa-mask) { color:#0369A1 !important; }
+  .rv-sum .rv-tile:nth-child(3) .rv-tile-v { color:#6D28D9; }
   .rv-tile-main .rv-tile-s { color:#6b7a8d; }
   .rv-tile-main .rv-tile-s b { color:#0F766E; }
   .rv-hero { background:linear-gradient(135deg,#0B5D56,#0F766E 60%,#14918A); border:0; color:#fff; }
