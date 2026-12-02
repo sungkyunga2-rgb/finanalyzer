@@ -6487,10 +6487,9 @@ function htOrgFunds(o) {
 function htBasicNote(L, printable) {
   if (!L || L.tier !== "basic") return "";
   const bs = "flex:0 0 auto;display:inline-block;background:#185FA5;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer;font-family:inherit;white-space:nowrap;";
-  const site = location.origin + location.pathname;
   return `<div style="margin-top:10px;background:#F4F7FB;border:1px solid #dbe4ef;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#3d4b5c;line-height:1.6;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
     <span style="flex:1 1 220px;">기관별 예상 금액과 해당 자금은 전문가 상담으로 정확하게 확인할 수 있어요.</span>
-    ${printable ? `<a href="${site}#consult" target="_blank" style="${bs}">상담 신청하기 ›</a>` : `<button type="button" style="${bs}" onclick="htConsultOpen()">상담 신청하기 ›</button>`}</div>`;
+    ${printable ? "" : `<button type="button" style="${bs}" onclick="htConsultOpen()">상담 신청하기 ›</button>`}</div>`;
 }
 function htConsultOpen() {
   openContactUs();
