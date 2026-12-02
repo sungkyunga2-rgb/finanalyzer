@@ -1240,7 +1240,7 @@
           </div>
           <div class="ht-line">
             <label class="ht-f"><span>신용회복</span>
-              <select id="ht-rec-faithful"><option value="">없음</option><option value="ing">진행 중</option><option value="yes">진행 중 · 성실 납부 (6회차)</option><option value="no">진행 중 · 연체 있음</option></select></label>
+              <select id="ht-rec-faithful"><option value="">없음</option><option value="ing">진행 중</option><option value="yes">진행 중 · 성실 납부 (6회차 이상)</option><option value="no">진행 중 · 연체 있음</option></select></label>
             <label class="ht-f" style="grid-column:span 2;"><span>신용회복 종류 · 회차</span><input type="text" id="ht-rec-type" placeholder="개인회생 6회차" /></label>
           </div>
         </div>
@@ -6593,7 +6593,7 @@ function htInfoCard(r, input) {
       .concat([htNum(input.export_amount) > 0 ? item("수출실적", htKwon(htNum(input.export_amount))) : item("수출", e(input.export || ""))])),
     row("신용점수", [has(c.kcb) || has(c.nice) ? `<span style="white-space:nowrap;"><span style="color:var(--text3);">대표</span> <b style="font-weight:600;">KCB ${score(c.kcb, c.repLevel) || "-"} · NICE ${score(c.nice, c.repLevel) || "-"}</b></span>` : "",
                      has(c.coKcb) || has(c.coNice) ? `<span style="white-space:nowrap;"><span style="color:var(--text3);">공동·배우자</span> <b style="font-weight:600;">KCB ${score(c.coKcb, c.coLevel) || "-"} · NICE ${score(c.coNice, c.coLevel) || "-"}</b></span>` : "",
-                     rec ? item("신용회복", (rec.faithful === "no" ? '<span style="color:#A32D2D;">연체 있음</span>' : rec.faithful === "yes" ? "성실 납부 (6회차)" : "진행 중") + (rec.type ? " · " + e(rec.type) : "")) : ""]),
+                     rec ? item("신용회복", (rec.faithful === "no" ? '<span style="color:#A32D2D;">연체 있음</span>' : rec.faithful === "yes" ? "성실 납부 (6회차 이상)" : "진행 중") + (rec.type ? " · " + e(rec.type) : "")) : ""]),
     row("국세 체납", [item("체납", arLabel), item("세목·기간", e(ar.note || "")), item("기타 연체·가압류", e(ar.other || ""))]),
     row("기대출", [loanTxt]),
     row("대표자", [item("나이", has(rp.age) ? `만 ${rp.age}세` : ""), item("동종업계 경력", has(rp.career) ? `${rp.career}년` : ""),
