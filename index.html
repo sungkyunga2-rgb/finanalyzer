@@ -6664,7 +6664,7 @@ function htReportBody(r, input) {
       ${tile("종합 평가", `<span style="color:${RL[r.overall.level]};">${HT_LEVEL_ICON[r.overall.level]} ${LT0[r.overall.level]}</span>`, r.flags.length ? `확인할 점 <b>${r.flags.length}건</b>` : "특이사항 없음")}
     </div>`;
   }
-  html += sh("기업 개요 (Company Overview)") + `<table class="fin-table"><tbody>${ovRows.join("")}</tbody></table>`;
+  html += sh("기업 개요 (Company Overview)") + `<table class="fin-table rv-kv4"><tbody>${ovRows.join("")}</tbody></table>`;
 
   // 종합 평가
   const o = r.overall;
@@ -6767,7 +6767,7 @@ function htReportBody(r, input) {
         ${dbox("📈 결손 여부", def[0], def[1])}
         ${dbox("💳 매출 대비 부채 비율", lrc, lrt, true)}
       </div>
-      <div style="display:flex;background:#fafaf8;border:1px solid #e5e4e0;border-radius:10px;padding:10px 4px;margin-bottom:10px;">
+      <div class="rv-tri" style="display:flex;background:#fafaf8;border:1px solid #e5e4e0;border-radius:10px;padding:10px 4px;margin-bottom:10px;">
         ${strip("총자산", A, "#1a1a18")}<div style="width:1px;background:#e5e4e0;"></div>
         ${strip("부채총계", Lb, "#A32D2D")}<div style="width:1px;background:#e5e4e0;"></div>
         ${strip("자본총계", eq, "#0F6E56")}
@@ -6784,7 +6784,7 @@ function htReportBody(r, input) {
           <div style="font-size:10px;color:#9b9a95;margin-top:3px;">${f.max}점 만점 기준${skipped > 0 ? ` (일부 항목 산정불가로 ${skipped}점 제외)` : ""}</div></div>
         </div>
         <div style="height:7px;background:#e5e4e0;border-radius:20px;overflow:hidden;margin:10px 0;"><div style="height:100%;width:${f.pct}%;background:${CC[gl]};"></div></div>
-        <div style="display:grid;grid-template-columns:repeat(${f.items.length},1fr);gap:8px;">${f.items.map(it => {
+        <div class="rv-4sc" style="display:grid;grid-template-columns:repeat(${f.items.length},1fr);gap:8px;">${f.items.map(it => {
           const c2 = it.comment === "우수" ? "safe" : it.comment === "보통" || it.comment === "주의" ? "warn" : "danger";
           return `<div style="background:#fafaf8;border-radius:8px;padding:8px;text-align:center;"><div style="font-size:10px;color:#6b7a8d;">${e(it.label)}</div>
             <div style="font-size:15px;font-weight:800;color:${CC[c2]};margin:3px 0;">${it.score}<span style="font-size:10px;color:#9b9a95;">/${it.max}</span></div>
@@ -6804,7 +6804,7 @@ function htReportBody(r, input) {
     html += sh("재무 수치 (Financial Data)") + `<table class="fin-table">
       <thead><tr><th>항목</th><th class="cat">구분</th><th style="text-align:right;">금액</th></tr></thead>
       <tbody>${rows.map(([l, c2, v]) => `<tr><td>${l}</td><td class="cat">${c2}</td><td class="val ${v === null ? "empty" : ""}">${v === null ? "미입력" : won0(v)}</td></tr>`).join("")}</tbody></table>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;">${der.map(([l, v]) => `
+      <div class="rv-4mini" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px;">${der.map(([l, v]) => `
         <div style="background:#f7faff;border:1px solid #e2ecf9;border-radius:7px;padding:6px 8px;text-align:center;">
           <div style="font-size:8.5px;color:#6b7a8d;margin-bottom:2px;">${l}</div>
           <div style="font-size:10.5px;font-weight:700;color:#0d3b7c;">${v}</div></div>`).join("")}</div>`;
@@ -6907,7 +6907,7 @@ function htReportBody(r, input) {
     const icePct = F.noInt ? 100 : F.ice !== null ? Math.min(Math.round(F.ice / 5 * 100), 100) : 0;
     const box = "background:#fff;border:1px solid #e5e4e0;border-radius:10px;padding:12px;";
     html += sh("재무안정성 (Financial Stability)", "join") + `      <!-- 체크리스트와 한 덩어리 → 같은 페이지에 -->
-      <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:14px;margin-bottom:10px;">
+      <div class="rv-2col" style="display:grid;grid-template-columns:1.1fr 1fr;gap:14px;margin-bottom:10px;">
         <div style="${box}">
           <div style="font-size:10px;color:#9b9a95;font-weight:600;margin-bottom:10px;">자산 · 부채 구성</div>
           <div style="display:flex;align-items:flex-end;gap:16px;height:100px;">
@@ -6922,7 +6922,7 @@ function htReportBody(r, input) {
         </div>
       </div>
       <div style="font-size:11px;font-weight:700;color:#0d3b7c;margin:4px 0 8px;">■ 차입상환 능력</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:10px;">
+      <div class="rv-2col" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:10px;">
         <table class="fin-table"><tbody>
           <tr><td>이자보상배수</td><td class="val">${F.noInt ? "이자비용 없음" : F.ice !== null ? F.ice.toFixed(1) + "배" : (f ? "미산정" : "미입력")}</td></tr>
           <tr><td>차입상환기간</td><td class="val">${repayYears !== null ? repayYears.toFixed(1) + "년" : (f ? "미산정" : "미입력")}</td></tr>
@@ -8468,6 +8468,7 @@ function downloadResult() {
 <html lang="ko">
 <head>
 <meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>${reportTitle}</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
@@ -8491,13 +8492,31 @@ function downloadResult() {
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   ${RV_CSS}
   /* 리포트(A4)용 — 화면보다 조금 작게, 섹션은 카드로 */
-  .body.rvr { background:#F5F7FA; padding:16px 20px; }
+  .body.rvr { background:#F5F7FA; padding:16px 20px; container-type:inline-size; }
   .rvr .rsec { background:#fff; border:1px solid #E6EAF0; border-radius:12px; padding:14px 16px; margin-bottom:12px; }
   .rvr .rv-sum { margin-bottom:12px; }
   .rvr .rv-sh { margin-bottom:10px; }
   .rvr .rv-sh-t { font-size:14px; }
   .rvr .rv-sh-en { font-size:10.5px; color:#9aa6b2; font-weight:500; }
   .rvr .rv-tile-v { font-size:16px; }
+  .rvr .rv-sale-y, .rvr .rv-sale-v { white-space:nowrap; }
+  /* 휴대폰으로 볼 때 — 칸이 좁아 글자가 세로로 쪼개지지 않게 */
+  @media screen and (max-width: 640px) {
+    .body.rvr { padding:10px; }
+    .rvr .rsec { padding:12px; }
+    .rvr td, .rvr div, .rvr span { word-break:keep-all; }
+    .rvr .rv-kv4 tr { display:grid; grid-template-columns:84px 1fr; }
+    .rvr .rv-kv4 td { width:auto !important; }
+    .rvr .rv-tri > div > div:last-child { font-size:12px !important; white-space:nowrap; }
+    .rvr .rv-4sc, .rvr .rv-4mini { grid-template-columns:1fr 1fr !important; }
+    .rvr .rv-4mini > div > div:last-child { white-space:nowrap; }
+    .rvr .rv-2col { grid-template-columns:1fr !important; }
+    .rvr .fin-table td.val { white-space:nowrap; }
+    .cover-info-item .cv { white-space:nowrap; font-size:13px; }
+    .cover-infopanel { padding:6mm 5mm; }
+    .cover-info-grid { column-gap:4mm; }
+    .rh-badge, .cover-brandbar * { white-space:nowrap; }
+  }
   .rvr .rv-hero-v { font-size:22px; }
   .rvr .rv-eval-d, .rvr .rv-flag-d { font-size:12.5px; }
   .rvr .rv-org-n { font-size:13px; }
