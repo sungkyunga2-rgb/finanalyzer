@@ -633,95 +633,6 @@
   @media (max-width: 560px) { .ht-doc-btns { grid-template-columns: 1fr; } .ht-doc-btn { min-height: 0; padding: 12px; } .ht-doc-btn .ht-doc-drop { display: none; } }
   /* 원클릭 분석 결과 — 리포트 형태 */
   .ht-rp { padding: 0; overflow: hidden; }
-  /* ── 원클릭 분석 결과 화면 (rv) ── */
-  .rv .rv-body { background:#F5F7FA; padding:14px; display:flex; flex-direction:column; gap:12px; }
-  .rv .srp-title { font-size:21px; }
-  .rv-sum { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
-  .rv-tile { background:#fff; border:1px solid #E6EAF0; border-radius:12px; padding:12px 13px; min-width:0; }
-  .rv-tile-main { background:linear-gradient(135deg,#0d3b7c,#185FA5); border-color:transparent; color:#fff; }
-  .rv-tile-k { font-size:12px; color:#6b7a8d; font-weight:600; margin-bottom:6px; }
-  .rv-tile-main .rv-tile-k { color:rgba(255,255,255,.75); }
-  .rv-tile-v { font-size:18px; font-weight:800; color:#1a1a18; letter-spacing:-.02em; line-height:1.25; word-break:keep-all; }
-  .rv-tile-v small { font-size:12px; color:#9aa6b2; font-weight:600; }
-  .rv-tile-main .rv-tile-v { color:#fff; }
-  .rv-tile-s { font-size:12px; color:#6b7a8d; margin-top:6px; }
-  .rv-tile-main .rv-tile-s { color:rgba(255,255,255,.85); }
-  .rv-tile-main .rv-tile-s b { color:#FFD166; }
-  .rv-sec { background:#fff; border:1px solid #E6EAF0; border-radius:14px; padding:16px; }
-  .rv-sh { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
-  .rv-sh-ic { font-size:17px; }
-  .rv-sh-t { font-size:16px; font-weight:800; color:#1a1a18; letter-spacing:-.02em; }
-  .rv-sh-r { margin-left:auto; font-size:12px; color:#9aa6b2; }
-  .rv-pill { display:inline-block; font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:999px; line-height:1.5; vertical-align:middle; white-space:nowrap; }
-  .rv-dim { color:#9aa6b2; font-weight:500; }
-  .rv-dl { display:grid; grid-template-columns:1fr 1fr; column-gap:24px; }
-  .rv-dl-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid #F0F2F5; min-width:0; }
-  .rv-dl-k { font-size:13px; color:#6b7a8d; flex:0 0 auto; }
-  .rv-dl-v { font-size:14px; font-weight:600; color:#1a1a18; text-align:right; word-break:keep-all; }
-  .rv-eval { border:1px solid; border-radius:12px; padding:13px 14px; }
-  .rv-eval-t { font-size:15.5px; font-weight:800; margin-bottom:4px; }
-  .rv-eval-d { font-size:14px; color:#3d4b5c; line-height:1.65; }
-  .rv-flags { margin-top:10px; display:flex; flex-direction:column; gap:10px; }
-  .rv-flag { display:flex; gap:10px; align-items:flex-start; }
-  .rv-dot { width:8px; height:8px; border-radius:50%; margin-top:7px; flex:0 0 auto; }
-  .rv-flag-t { font-size:14px; font-weight:700; }
-  .rv-flag-d { font-size:13.5px; color:#3d4b5c; line-height:1.6; }
-  .rv-hero { background:linear-gradient(135deg,#0d3b7c,#185FA5 70%,#2e80d8); color:#fff; border-radius:12px; padding:16px; margin-bottom:12px; }
-  .rv-hero-k { font-size:12.5px; color:rgba(255,255,255,.8); font-weight:600; }
-  .rv-hero-v { font-size:26px; font-weight:800; letter-spacing:-.02em; margin:4px 0; }
-  .rv-hero-s { font-size:12.5px; color:rgba(255,255,255,.8); }
-  .rv-orgs { display:flex; flex-direction:column; }
-  .rv-org { padding:11px 0; border-bottom:1px solid #F0F2F5; }
-  .rv-org:last-child { border-bottom:0; }
-  .rv-org-top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
-  .rv-org-n { font-size:14.5px; font-weight:700; color:#1a1a18; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
-  .rv-org-a { font-size:15px; font-weight:800; color:#0d3b7c; text-align:right; }
-  .rv-org.off .rv-org-n { color:#9aa6b2; }
-  .rv-org.off .rv-org-a { font-size:12.5px; font-weight:500; }
-  .rv-org-f { font-size:12.5px; color:#6b7a8d; margin-top:4px; line-height:1.6; }
-  .rv-bar { height:6px; background:#EEF2F7; border-radius:99px; overflow:hidden; margin-top:8px; }
-  .rv-bar span { display:block; height:100%; background:linear-gradient(90deg,#378ADD,#185FA5); border-radius:99px; }
-  .rv-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
-  .rv-kpi { background:#FAFBFC; border:1px solid #EDF0F4; border-radius:12px; padding:12px; min-width:0; }
-  .rv-kpi-top { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; }
-  .rv-kpi-k { font-size:12.5px; color:#6b7a8d; font-weight:600; }
-  .rv-kpi-v { font-size:22px; font-weight:800; letter-spacing:-.02em; }
-  .rv-kpi-v small { font-size:12px; color:#9aa6b2; }
-  .rv-kpi-h { font-size:11.5px; color:#9aa6b2; margin-top:4px; }
-  .rv-sales { display:flex; flex-direction:column; gap:10px; }
-  .rv-sale { display:grid; grid-template-columns:44px 1fr auto; align-items:center; gap:10px; }
-  .rv-sale-y { font-size:13px; color:#6b7a8d; font-weight:600; }
-  .rv-sale-bar { height:12px; background:#EEF2F7; border-radius:99px; overflow:hidden; }
-  .rv-sale-bar span { display:block; height:100%; background:linear-gradient(90deg,#9cc3ee,#185FA5); border-radius:99px; }
-  .rv-sale-v { font-size:14px; font-weight:700; color:#1a1a18; white-space:nowrap; }
-  .rv-list { display:flex; flex-direction:column; }
-  .rv-li { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #F0F2F5; }
-  .rv-li-t { font-size:14px; font-weight:600; color:#1a1a18; }
-  .rv-li-s { font-size:12px; color:#9aa6b2; margin-top:2px; }
-  .rv-li-v { font-size:14.5px; font-weight:800; color:#1a1a18; }
-  .rv-li-sum { border-bottom:0; border-top:2px solid #1a1a18; margin-top:2px; }
-  .rv-chips { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .rv-chip { background:#FFFAEB; border:1px solid #F6E3B4; border-radius:10px; padding:10px 12px; font-size:13px; line-height:1.5; min-width:0; }
-  .rv-chip b { display:block; color:#8A5A00; font-size:12.5px; margin-bottom:2px; }
-  .rv-chip span { color:#3d4b5c; }
-  .rv-empty { font-size:13.5px; color:#9aa6b2; padding:6px 0; }
-  .rv .ht-rp-cta.open { margin-top:4px; background:#fff; border:1px solid #E6EAF0; border-radius:14px; padding:16px; }
-  .rv .ht-rp-locked { max-height:420px; }
-  @media (max-width: 640px) {
-    .rv-sum { grid-template-columns:repeat(3,1fr); gap:6px; }
-    .rv-tile { padding:10px; }
-    .rv-tile-v { font-size:16px; }
-    .rv-tile-s { font-size:11px; }
-    .rv-tile-main { grid-column:1 / -1; }
-    .rv-tile-main .rv-tile-v { font-size:22px; }
-    .rv-dl { grid-template-columns:1fr; }
-    .rv-kpis { grid-template-columns:1fr 1fr; }
-    .rv-chips { grid-template-columns:1fr; }
-    .rv-hero-v { font-size:22px; }
-    .rv .rv-body { padding:10px; gap:10px; }
-    .rv-sec { padding:14px; }
-  }
-  .ht-rp-sample.rv .rv-body { padding:12px; }
 
   .ht-rp-sample .srp-body { padding: 16px 16px 18px; }
   .ht-rp-sample .srp-title { font-size: 17px; }
@@ -1180,12 +1091,47 @@
         #hometaxSection .ht-loan-row .ht-loan-amt { grid-column:1 / 4; grid-row:3; }
         #hometaxSection .ht-loan-row + .ht-loan-row { margin-top:8px; padding-top:10px; border-top:1px dashed var(--border); }
       }
+      /* ── 새 디자인: 섹션별 카드, 큰 글자·입력칸 ── */
+      #hometaxSection .ht-sheet { background:transparent; border:none; box-shadow:none; padding:0; overflow:visible; display:flex; flex-direction:column; gap:12px; }
+      #hometaxSection .ht-sheet > .ht-row { display:block; background:#fff; border:1px solid #E3E8EF; border-radius:14px; padding:16px 18px; box-shadow:0 1px 2px rgba(16,24,40,.04); }
+      #hometaxSection .ht-sheet > .ht-row:last-child { border-bottom:1px solid #E3E8EF; }
+      #hometaxSection .ht-sheet .ht-head { background:none; padding:0 0 12px; margin-bottom:12px; border-bottom:1px solid #F0F2F5; font-size:16px; font-weight:800; color:#1a1a18; gap:8px; letter-spacing:-.02em; }
+      #hometaxSection .ht-head-ic { font-size:18px; }
+      #hometaxSection .ht-head-s { margin-left:auto; font-size:12px; font-weight:500; color:#9aa6b2; letter-spacing:0; }
+      #hometaxSection .ht-sheet .ht-body { padding:0; gap:12px; }
+      #hometaxSection .ht-line { gap:10px 12px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
+      #hometaxSection .ht-f { gap:5px; }
+      #hometaxSection .ht-f > span { font-size:12.5px; color:#4a5568; font-weight:600; }
+      #hometaxSection .ht-f input, #hometaxSection .ht-f select, #hometaxSection textarea, #hometaxSection .ht-loan-row input, #hometaxSection .ht-loan-row select {
+        padding:11px 12px; border:1px solid #D5DCE5; border-radius:10px; font-size:15px; background:#fff; transition:border-color .15s, box-shadow .15s; }
+      #hometaxSection .ht-f input:focus, #hometaxSection .ht-f select:focus, #hometaxSection textarea:focus, #hometaxSection .ht-loan-row input:focus, #hometaxSection .ht-loan-row select:focus {
+        outline:none; border-color:#185FA5; box-shadow:0 0 0 3px rgba(24,95,165,.15); }
+      #hometaxSection .ht-f input::placeholder, #hometaxSection .ht-loan-row input::placeholder { color:#B4BDC8; }
+      #hometaxSection .ht-sheet .ht-body input:not([type=checkbox]):not([type=radio]):not([type=file]), #hometaxSection .ht-sheet .ht-body select {
+        font-size:15px; border-radius:10px; border-color:#D5DCE5; padding-top:10px; padding-bottom:10px; }
+      #hometaxSection .ht-chk { font-size:14px; gap:8px; }
+      #hometaxSection .ht-chk input, #hometaxSection .ht-radios input { width:17px; height:17px; accent-color:#185FA5; }
+      #hometaxSection .ht-radios { font-size:15px; gap:18px; }
+      #hometaxSection .ht-link { font-size:14px; font-weight:600; }
+      #hometaxSection .ht-missing-box { box-shadow:inset 4px 0 0 #B42318, 0 1px 2px rgba(16,24,40,.04); background:#FFF8F8 !important; border-color:#F5C2C0 !important; }
+      #hometaxSection #ht-auto-card { background:linear-gradient(135deg,#EEF5FD 0%,#F7FAFE 100%) !important; border:1px solid #D6E4F5; border-radius:16px; padding:20px; }
+      #hometaxSection #ht-auto-card .card-title { font-size:17px; font-weight:800; color:#0d3b7c; }
+      #hometaxSection #ht-auto-card .btn-primary { background:linear-gradient(90deg,#185FA5,#2e80d8); border-color:#185FA5; font-size:15px; font-weight:700; padding:12px 18px; border-radius:12px; box-shadow:0 4px 12px rgba(24,95,165,.25); }
+      #hometaxSection #ht-auto-card .ht-loan-btn { border-radius:12px; background:#fff; }
+      #hometaxSection #ht-analyze-btn { margin-top:14px; padding:15px; font-size:16px; font-weight:800; border-radius:14px; background:linear-gradient(90deg,#0d3b7c,#185FA5 60%,#2e80d8); border-color:#185FA5; box-shadow:0 6px 16px rgba(24,95,165,.28); }
+      @media (max-width: 560px) {
+        #hometaxSection .ht-sheet > .ht-row { padding:14px; }
+        #hometaxSection .ht-sheet .ht-head { font-size:15px; padding-bottom:10px; margin-bottom:10px; }
+        #hometaxSection .ht-line { grid-template-columns:1fr 1fr; }
+        #hometaxSection #ht-auto-card { padding:16px; }
+        #hometaxSection .ht-sheet .ht-body select { padding-left:8px; padding-right:4px; }
+      }
     </style>
 
     <div class="card ht-sheet">
       <!-- 기본 정보 -->
       <div class="ht-row">
-        <div class="ht-head">업체</div>
+        <div class="ht-head"><span class="ht-head-ic">🏢</span><span class="ht-head-t">업체</span><span class="ht-head-s">기본 정보</span></div>
         <div class="ht-body">
           <div class="ht-line">
             <label class="ht-f" style="grid-column:span 2;"><span>회사이름</span><input type="text" id="ht-company" placeholder="(주)씨앤지파트너스" /></label>
@@ -1217,7 +1163,7 @@
 
       <!-- 매출 -->
       <div class="ht-row">
-        <div class="ht-head">매출</div>
+        <div class="ht-head"><span class="ht-head-ic">📈</span><span class="ht-head-t">매출</span><span class="ht-head-s">연도별 매출</span></div>
         <div class="ht-body">
           <div class="ht-line" id="ht-years"></div>
           <div class="ht-line">
@@ -1233,7 +1179,7 @@
 
       <!-- 신용 -->
       <div class="ht-row">
-        <div class="ht-head">신용점수</div>
+        <div class="ht-head"><span class="ht-head-ic">💳</span><span class="ht-head-t">신용점수</span><span class="ht-head-s">대표자 신용</span></div>
         <div class="ht-body">
           <div class="ht-line">
             <label class="ht-f"><span>대표 KCB</span><input type="number" inputmode="numeric" id="ht-kcb" placeholder="850" /></label>
@@ -1251,7 +1197,7 @@
 
       <!-- 국세 체납 -->
       <div class="ht-row" id="ht-arrears-card">
-        <div class="ht-head">국세 체납</div>
+        <div class="ht-head"><span class="ht-head-ic">🧾</span><span class="ht-head-t">국세 체납</span></div>
         <div class="ht-body">
           <div class="ht-radios">
             <label><input type="radio" name="ht-arrears" value="none" onchange="htToggleArrears()" /> 없음</label>
@@ -1267,7 +1213,7 @@
 
       <!-- 기대출 -->
       <div class="ht-row" id="ht-loans-card">
-        <div class="ht-head">기대출</div>
+        <div class="ht-head"><span class="ht-head-ic">🏦</span><span class="ht-head-t">기대출</span><span class="ht-head-s">지금 받고 있는 대출</span></div>
         <div class="ht-body">
           <label class="ht-chk"><input type="checkbox" id="ht-loans-none" onchange="htToggleLoans()" /> 기대출 없음</label>
           <div id="ht-loans" style="display:flex;flex-direction:column;gap:6px;"></div>
@@ -1277,7 +1223,7 @@
 
       <!-- 대표자 -->
       <div class="ht-row">
-        <div class="ht-head">대표자</div>
+        <div class="ht-head"><span class="ht-head-ic">👤</span><span class="ht-head-t">대표자</span></div>
         <div class="ht-body">
           <div class="ht-line">
             <label class="ht-f"><span>나이 (만)</span><span class="ht-age-wrap" style="display:flex;gap:6px;align-items:center;"><input type="text" inputmode="numeric" id="ht-age-birth" placeholder="출생연도" maxlength="10" oninput="htAgeCalc(this)" style="flex:1.4;min-width:0;" /><span style="color:var(--text3);font-size:12px;">→</span><input type="number" inputmode="numeric" id="ht-age" placeholder="38" style="flex:1;min-width:0;" /></span><small id="ht-age-note" style="font-size:11px;color:var(--text3);font-weight:400;"></small></label>
@@ -1299,7 +1245,7 @@
 
       <!-- 고용 -->
       <div class="ht-row">
-        <div class="ht-head">고용</div>
+        <div class="ht-head"><span class="ht-head-ic">👥</span><span class="ht-head-t">고용</span></div>
         <div class="ht-body">
           <div class="ht-line">
             <label class="ht-f"><span>직원 수 (4대보험)</span><input type="number" inputmode="numeric" id="ht-employees" placeholder="5" /></label>
@@ -1316,7 +1262,7 @@
 
       <!-- 기업 현황 -->
       <div class="ht-row">
-        <div class="ht-head">기업 현황</div>
+        <div class="ht-head"><span class="ht-head-ic">🏅</span><span class="ht-head-t">기업 현황</span><span class="ht-head-s">인증·시설</span></div>
         <div class="ht-body">
           <div class="ht-f"><span>기업 인증</span></div>
           <div id="ht-certs-list" style="display:flex;flex-direction:column;gap:6px;"></div>
@@ -1330,7 +1276,7 @@
 
       <!-- 재무 (선택, 접힘) -->
       <div class="ht-row">
-        <div class="ht-head">재무</div>
+        <div class="ht-head"><span class="ht-head-ic">📊</span><span class="ht-head-t">재무</span><span class="ht-head-s">재무제표 수치</span></div>
         <div class="ht-body">
           <button type="button" class="ht-link" id="ht-fin-toggle" onclick="htToggleFin()">+ 재무 수치 입력 (선택)</button>
           <div id="ht-fin-wrap" class="hidden">
@@ -6453,7 +6399,16 @@ function htReportBody(r, input) {
   const LB = { safe: "#E1F5EE", info: "#EBF2FA", warn: "#FEF6D8", danger: "#FCEBEB" };
   let n = 0;
   // 섹션마다 <!--SEC--> 표시를 남겨 두고 마지막에 묶어서, 인쇄할 때 한 섹션이 페이지 중간에서 잘리지 않게 한다
-  const sh = (t, newPage) => `${newPage === "join" ? "" : `<!--SEC${newPage ? ":BRK" : ""}-->`}<div class="sh"><div class="sh-num">${++n}</div><div class="sh-title">${t}</div><div class="sh-line"></div></div>`;
+  const RV_IC = { "기업 개요": "🏢", "종합 평가": "🧭", "예상 한도": "💰", "신청 가능 지원금": "🎁", "재무 분석": "📊", "재무건전성 진단": "🩺", "재무 수치": "🧾",
+    "매출 현황": "📈", "기대출 현황": "🏦", "우대": "⭐", "재무건전성 체크리스트": "✅", "재무안정성": "🛡️" };
+  const sh = (t, newPage) => {
+    const m = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(t) || [null, t, ""];
+    const ic = Object.keys(RV_IC).find(k => m[1].startsWith(k));
+    n++;
+    return `${newPage === "join" ? "" : `<!--SEC${newPage ? ":BRK" : ""}-->`}<div class="rv-sh"><span class="rv-sh-ic">${ic ? RV_IC[ic] : "•"}</span><span class="rv-sh-t">${m[1]}</span>${m[2] ? `<span class="rv-sh-en">${m[2]}</span>` : ""}</div>`;
+  };
+  const RL = { safe: "#0F6E56", info: "#185FA5", warn: "#B4690E", danger: "#B42318" }, RB = { safe: "#E7F6EF", info: "#EBF2FA", warn: "#FFF4E0", danger: "#FDECEC" };
+  const rpill = (lvl, t) => `<span class="rv-pill" style="color:${RL[lvl] || RL.info};background:${RB[lvl] || RB.info};">${t}</span>`;
   const pf = r.profile || {}, c = r.credit || {}, rp = input.rep || {}, ar = input.arrears || {};
   const labMap = { lab: "기업부설연구소", dept: "연구개발전담부서" };
   const facMap = { own: "자가", rent: "임차" };
@@ -6479,15 +6434,28 @@ function htReportBody(r, input) {
     const a = ov[i], b = ov[i + 1];
     ovRows.push(`<tr><td class="cat" style="width:18%;">${a[0]}</td><td style="width:32%;font-weight:600;">${cell(a[1])}</td>${b ? `<td class="cat" style="width:18%;">${b[0]}</td><td style="width:32%;font-weight:600;">${cell(b[1])}</td>` : "<td></td><td></td>"}</tr>`);
   }
+  {
+    const L0 = r.limit || {}, f0 = r.financial, vr = (r.vat && r.vat.rows) || [], la = vr.length ? vr[vr.length - 1] : null;
+    const okN = (L0.orgs || []).filter(x => x.status === "ok").length;
+    const lv0 = f0 ? (f0.pct >= 60 ? "safe" : f0.pct >= 40 ? "warn" : "danger") : null;
+    const LT0 = { safe: "양호", info: "확인", warn: "주의", danger: "위험" };
+    const tile = (k, v, s2, main) => `<div class="rv-tile${main ? " rv-tile-main" : ""}"><div class="rv-tile-k">${k}</div><div class="rv-tile-v">${v}</div>${s2 ? `<div class="rv-tile-s">${s2}</div>` : ""}</div>`;
+    const miS = '<span class="ht-mi">미입력</span>';
+    html += `<div class="rv-sum">
+      ${tile("예상 한도", L0.available && L0.status === "ok" ? `${htKwon(L0.low)} ~ ${htKwon(L0.high)}` : L0.status === "blocked" ? "신청 어려움" : L0.status === "low" ? "한도 여력 부족" : "확인 필요", okN ? `신청 가능 기관 <b>${okN}곳</b>` : "", true)}
+      ${tile("사업 안정성", f0 ? `<span style="color:${RL[lv0]};">${f0.total}</span><small>/${f0.max}</small>` : miS, f0 ? rpill(lv0, e((/\(([^)]+)\)/.exec(String(f0.grade)) || [])[1] || f0.grade)) : "")}
+      ${tile("최근 매출", la ? htKwon(la.vat) : miS, la ? `${la.year}년${la.vatYoy !== null && la.vatYoy !== undefined ? " · " + rpill(la.vatYoy < 0 ? "danger" : "safe", htPctText(la.vatYoy)) : ""}` : "")}
+      ${tile("종합 평가", `<span style="color:${RL[r.overall.level]};">${HT_LEVEL_ICON[r.overall.level]} ${LT0[r.overall.level]}</span>`, r.flags.length ? `확인할 점 <b>${r.flags.length}건</b>` : "특이사항 없음")}
+    </div>`;
+  }
   html += sh("기업 개요 (Company Overview)") + `<table class="fin-table"><tbody>${ovRows.join("")}</tbody></table>`;
 
   // 종합 평가
   const o = r.overall;
-  html += sh("종합 평가 (Overall Evaluation)") + `<div class="opinion" style="border-left-color:${LC[o.level]};">
-    <div class="opinion-title" style="color:${LC[o.level]};">${o.level === "danger" ? "🔴" : o.level === "warn" ? "🟡" : "🟢"} ${e(o.title)}</div>
-    <div class="opinion-item">${e(o.text)}</div>
-    ${r.flags.map(f => `<div class="opinion-item">• <strong style="color:${LC[f.level]};">${e(f.title)}</strong> — ${e(f.text)}</div>`).join("")}
-  </div>`;
+  html += sh("종합 평가 (Overall Evaluation)") + `<div class="rv-eval" style="background:${RB[o.level]};border-color:${RL[o.level]}33;">
+    <div class="rv-eval-t" style="color:${RL[o.level]};">${HT_LEVEL_ICON[o.level]} ${e(o.title)}</div><div class="rv-eval-d">${e(o.text)}</div></div>
+    ${r.flags.length ? `<div class="rv-flags">${r.flags.map(fl => `<div class="rv-flag"><span class="rv-dot" style="background:${RL[fl.level] || RL.info};"></span>
+      <div><div class="rv-flag-t" style="color:${RL[fl.level] || RL.info};">${e(fl.title)}</div><div class="rv-flag-d">${e(fl.text)}</div></div></div>`).join("")}</div>` : ""}`;
 
   // 예상 한도 · 신청 가능 기관
   const L = r.limit || {};
@@ -6500,13 +6468,19 @@ function htReportBody(r, input) {
       <div class="opinion-item">${e(L.text)}</div></div>`;
   } else {
     const amt = (a, b) => a === b ? "약 " + htKwon(b) : a <= 0 ? "최대 약 " + htKwon(b) : "약 " + htKwon(a) + " ~ " + htKwon(b);
-    limHTML = `<div style="background:#EBF2FA;border-radius:10px;padding:14px 16px;margin-bottom:8px;border-left:4px solid #185FA5;">
-        <div style="font-size:10px;color:#6b7a8d;font-weight:600;margin-bottom:4px;">총 예상 한도</div>
-        <div style="font-size:24px;font-weight:800;color:#185FA5;letter-spacing:-.02em;">${amt(L.low, L.high)}</div></div>`;
+    limHTML = `<div class="rv-hero"><div class="rv-hero-k">총 예상 한도</div><div class="rv-hero-v">${amt(L.low, L.high)}</div>
+        <div class="rv-hero-s">신청 가능 기관 ${(L.orgs || []).filter(x => x.status === "ok").length}곳</div></div>`;
   }
   if (L.available && (L.orgs || []).length) {
-    limHTML += `<table class="fin-table"><thead><tr><th>신청 가능 기관</th><th style="text-align:right;">예상 금액</th></tr></thead><tbody>${L.orgs.map(g =>
-      `<tr><td style="font-weight:600;${g.status === "ok" ? "" : "color:#9b9a95;"}">${e(g.name)}${g.status === "ok" && htOrgFunds(g) ? `<div style="font-size:10px;font-weight:500;color:#6b7a8d;margin-top:2px;">${htOrgFundsHtml(g)}</div>` : ""}${g.bojeung ? `<div style="font-size:10px;font-weight:500;color:#6b7a8d;margin-top:2px;">현재 보증상품(${e(g.bojeung.at)} 기준): ${e(g.bojeung.items.slice(0, 6).map(x => x.name + (x.limit ? " " + htKwon(x.limit) : "")).join(", "))}${g.bojeung.items.length > 6 ? ` 외 ${g.bojeung.items.length - 6}개` : ""}</div>` : ""}${g.status === "ok" && g.priority ? `<div style="font-size:10px;font-weight:500;color:#6b7a8d;margin-top:2px;">정책우선도 해당 ${g.priority.count}/${g.priority.total}: ${e(g.priority.items.filter(x => x.s === "ok").map(x => x.t).join(", "))}</div>` : ""}</td><td class="val" style="${g.status === "ok" ? "color:#185FA5;" : "color:#9b9a95;"}">${htOrgAmt(g, true)}</td></tr>`).join("")}</tbody></table>`;
+    const maxH = Math.max(...L.orgs.map(g => g.status === "ok" ? (g.high || 0) : 0), 1);
+    limHTML += `<div class="rv-orgs">${L.orgs.map(g => {
+      const ok = g.status === "ok", w = ok && g.high ? Math.max(6, Math.round(g.high / maxH * 100)) : 0;
+      const subs = [ok && htOrgFunds(g) ? htOrgFundsHtml(g) : "",
+        g.bojeung ? `현재 보증상품(${e(g.bojeung.at)} 기준): ${e(g.bojeung.items.slice(0, 6).map(x => x.name + (x.limit ? " " + htKwon(x.limit) : "")).join(", "))}${g.bojeung.items.length > 6 ? ` 외 ${g.bojeung.items.length - 6}개` : ""}` : "",
+        ok && g.priority ? `정책우선도 해당 ${g.priority.count}/${g.priority.total}: ${e(g.priority.items.filter(x => x.s === "ok").map(x => x.t).join(", "))}` : ""].filter(Boolean);
+      return `<div class="rv-org${ok ? "" : " off"}"><div class="rv-org-top"><div class="rv-org-n">${e(g.name)} ${ok ? rpill("safe", "신청 가능") : rpill(g.status === "blocked" ? "danger" : "warn", g.status === "blocked" ? "신청 불가" : "한도 없음")}</div>
+        <div class="rv-org-a">${ok ? htOrgAmt(g, true) : (g.reason ? `<span class="rv-dim">${e(g.reason)}</span>` : "")}</div></div>
+        ${subs.map(x => `<div class="rv-org-f">${x}</div>`).join("")}${w ? `<div class="rv-bar"><span style="width:${w}%;"></span></div>` : ""}</div>`; }).join("")}</div>`;
     limHTML += htBasicNote(L, true);
   }
 
@@ -6518,9 +6492,12 @@ function htReportBody(r, input) {
   const f = r.financial, q = r.ratios;
   {
     const k = l => (l === "info" ? "safe" : l);
-    const card = (label, value, lvl, hint) => value === null
-      ? `<div class="kpi-card" style="border-left-color:#d5dbe3;"><div class="kpi-label">${label}</div><div class="kpi-value" style="color:#b8c4cc;font-size:18px;">미입력</div><div class="kpi-hint">${hint}</div></div>`
-      : `<div class="kpi-card ${k(lvl)}"><div class="kpi-label">${label}</div><div class="kpi-value ${k(lvl)}">${value}</div><span class="kpi-badge ${k(lvl)}">${lvl === "danger" ? "위험" : lvl === "warn" ? "주의" : "양호"}</span><div class="kpi-hint">${hint}</div></div>`;
+    const card = (label, value, lvl, hint) => {
+      label = label.replace(/^\S+\s/, "");          // 앞의 이모지 빼고
+      return value === null
+        ? `<div class="rv-kpi"><div class="rv-kpi-top"><span class="rv-kpi-k">${label}</span></div><div class="rv-kpi-v" style="color:#b0b8c4;font-size:16px;">미입력</div><div class="rv-kpi-h">${hint}</div></div>`
+        : `<div class="rv-kpi"><div class="rv-kpi-top"><span class="rv-kpi-k">${label}</span>${rpill(k(lvl), lvl === "danger" ? "위험" : lvl === "warn" ? "주의" : "양호")}</div><div class="rv-kpi-v" style="color:${RL[k(lvl)]};">${value}</div><div class="rv-kpi-h">${hint}</div></div>`;
+    };
     let cards = "";
     if (f) {
       cards += f.personal && !f.capitalEroded
@@ -6536,7 +6513,7 @@ function htReportBody(r, input) {
       cards += card("🏢 자본잠식", null, "info", "총자산·총부채 입력 시 판단");
       cards += card("🏆 사업 안정성 종합점수", null, "info", "재무 수치 입력 시 계산");
     }
-    html += sh("재무 분석 (Financial Ratios)") + `<div class="kpi-grid">${cards}</div>`;
+    html += sh("재무 분석 (Financial Ratios)") + `<div class="rv-kpis">${cards}</div>`;
   }
 
   // 재무건전성 진단 · 종합점수 상세 · 재무 수치 (금액 포함)
@@ -6621,19 +6598,27 @@ function htReportBody(r, input) {
   const yoyCell = v => `<td class="val" style="color:${v === null ? "#9b9a95" : v < 0 ? "#A32D2D" : "#0F6E56"};">${v === null ? "-" : htPctText(v)}</td>`;
   let salesRows = ((r.vat && r.vat.rows) || []).map(x => `<tr><td>${x.year}년</td><td class="val">${htKwon(x.vat)}</td>${yoyCell(x.vatYoy)}</tr>`).join("");
   if (r.vat && r.vat.ytd) salesRows += `<tr><td>${r.vat.ytd.year}년 ${r.vat.ytd.month}월까지</td><td class="val">${htKwon(r.vat.ytd.sales)} <span style="color:#6b7a8d;font-weight:400;">(연 환산 ${htKwon(r.vat.ytd.annual)})</span></td>${yoyCell(r.vat.ytd.yoy)}</tr>`;
-  html += sh("매출 현황 (Sales)") +
-    `<table class="fin-table"><thead><tr><th>기간</th><th style="text-align:right;">매출(부가세 과세표준)</th><th style="text-align:right;">전년 대비</th></tr></thead><tbody>${salesRows || '<tr><td>매출</td><td class="val empty">미입력</td><td class="val empty">-</td></tr>'}</tbody></table>`;
+  {
+    const vr = (r.vat && r.vat.rows) || [], vmax = Math.max(...vr.map(x => x.vat || 0), (r.vat && r.vat.ytd && r.vat.ytd.annual) || 0, 1);
+    const bar = (y, v, yoy, extra) => `<div class="rv-sale"><div class="rv-sale-y">${y}</div><div class="rv-sale-bar"><span style="width:${Math.max(4, Math.round((v || 0) / vmax * 100))}%;"></span></div>
+      <div class="rv-sale-v">${htKwon(v)}${extra || ""}${yoy !== null && yoy !== undefined ? " " + rpill(yoy < 0 ? "danger" : "safe", htPctText(yoy)) : ""}</div></div>`;
+    let rows = vr.map(x => bar(x.year + "년", x.vat, x.vatYoy)).join("");
+    if (r.vat && r.vat.ytd) rows += bar(`${r.vat.ytd.month}월까지`, r.vat.ytd.sales, r.vat.ytd.yoy, ` <span class="rv-dim">(연 환산 ${htKwon(r.vat.ytd.annual)})</span>`);
+    html += sh("매출 현황 (Sales)") + (rows ? `<div class="rv-sales" style="grid-template-columns:auto;">${rows}</div><div class="rv-kpi-h" style="margin-top:8px;">부가세 과세표준 기준</div>` : `<div class="rv-empty">매출 미입력</div>`);
+  }
 
   // 기대출 현황
   const lo = r.loans || { list: [] };
   html += sh("기대출 현황 (Existing Loans)") + (lo.list.length
-    ? `<table class="fin-table"><thead><tr><th>기관</th><th>시기</th><th style="text-align:right;">금액</th></tr></thead><tbody>${lo.list.map(l => `<tr><td>${e(l.org || "기관 미입력")}${HT_LOAN_KIND[l.kind] ? ` <span style="color:#9b9a95;">(${HT_LOAN_KIND[l.kind]})</span>` : ""}</td><td class="cat">${e(l.date || "-")}</td><td class="val">${htNum(l.amount) !== null ? htKwon(htNum(l.amount)) : "-"}</td></tr>`).join("")}<tr><td colspan="2" style="font-weight:700;">합계</td><td class="val">${htKwon(lo.total)}</td></tr></tbody></table>`
-    : `<div class="opinion"><div class="opinion-item">${lo.none ? "기대출 없음" : "입력된 기대출이 없습니다."}</div></div>`);
+    ? `<div class="rv-list">${lo.list.map(l => `<div class="rv-li"><div><div class="rv-li-t">${e(l.org || "기관 미입력")}</div><div class="rv-li-s">${[HT_LOAN_KIND[l.kind], l.date].filter(Boolean).map(e).join(" · ")}</div></div>
+        <div class="rv-li-v">${htNum(l.amount) !== null ? htKwon(htNum(l.amount)) : "-"}</div></div>`).join("")}
+        <div class="rv-li rv-li-sum"><div class="rv-li-t">합계</div><div class="rv-li-v">${htKwon(lo.total)}</div></div></div>`
+    : `<div class="rv-empty">${lo.none ? "기대출 없음" : "입력된 기대출이 없습니다."}</div>`);
 
   // 우대 · 참고 요소
   html += sh("우대 · 참고 요소 (Preferential Factors)") + (r.prefs && r.prefs.length
-    ? `<div class="checklist">${r.prefs.map(pr => `<div class="cl-item"><div class="cl-icon">⭐</div><div><strong>${e(pr.tag)}</strong> · ${e(pr.text)}</div></div>`).join("")}</div>`
-    : `<div class="opinion"><div class="opinion-item" style="color:#9b9a95;">미입력</div></div>`);
+    ? `<div class="rv-chips">${r.prefs.map(pr => `<div class="rv-chip"><b>${e(pr.tag)}</b><span>${e(pr.text)}</span></div>`).join("")}</div>`
+    : `<div class="rv-empty">미입력</div>`);
   // 재무건전성 체크리스트
   {
     const L0 = r.limit || {};
@@ -6809,6 +6794,102 @@ function renderHometaxResults(r, input) {
   wrap.classList.remove("hidden");
 }
 
+
+// 결과 화면·리포트 공통 디자인 (rv-*) — 화면에는 여기서 넣고, 리포트 파일에도 같은 내용을 넣는다
+const RV_CSS = `
+  /* ── 원클릭 분석 결과 화면 (rv) ── */
+  .rv .rv-body { background:#F5F7FA; padding:14px; display:flex; flex-direction:column; gap:12px; }
+  .rv .srp-title { font-size:21px; }
+  .rv-sum { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .rv-tile { background:#fff; border:1px solid #E6EAF0; border-radius:12px; padding:12px 13px; min-width:0; }
+  .rv-tile-main { background:linear-gradient(135deg,#0d3b7c,#185FA5); border-color:transparent; color:#fff; }
+  .rv-tile-k { font-size:12px; color:#6b7a8d; font-weight:600; margin-bottom:6px; }
+  .rv-tile-main .rv-tile-k { color:rgba(255,255,255,.75); }
+  .rv-tile-v { font-size:18px; font-weight:800; color:#1a1a18; letter-spacing:-.02em; line-height:1.25; word-break:keep-all; }
+  .rv-tile-v small { font-size:12px; color:#9aa6b2; font-weight:600; }
+  .rv-tile-main .rv-tile-v { color:#fff; }
+  .rv-tile-s { font-size:12px; color:#6b7a8d; margin-top:6px; }
+  .rv-tile-main .rv-tile-s { color:rgba(255,255,255,.85); }
+  .rv-tile-main .rv-tile-s b { color:#FFD166; }
+  .rv-sec { background:#fff; border:1px solid #E6EAF0; border-radius:14px; padding:16px; }
+  .rv-sh { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .rv-sh-ic { font-size:17px; }
+  .rv-sh-t { font-size:16px; font-weight:800; color:#1a1a18; letter-spacing:-.02em; }
+  .rv-sh-r { margin-left:auto; font-size:12px; color:#9aa6b2; }
+  .rv-pill { display:inline-block; font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:999px; line-height:1.5; vertical-align:middle; white-space:nowrap; }
+  .rv-dim { color:#9aa6b2; font-weight:500; }
+  .rv-dl { display:grid; grid-template-columns:1fr 1fr; column-gap:24px; }
+  .rv-dl-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid #F0F2F5; min-width:0; }
+  .rv-dl-k { font-size:13px; color:#6b7a8d; flex:0 0 auto; }
+  .rv-dl-v { font-size:14px; font-weight:600; color:#1a1a18; text-align:right; word-break:keep-all; }
+  .rv-eval { border:1px solid; border-radius:12px; padding:13px 14px; }
+  .rv-eval-t { font-size:15.5px; font-weight:800; margin-bottom:4px; }
+  .rv-eval-d { font-size:14px; color:#3d4b5c; line-height:1.65; }
+  .rv-flags { margin-top:10px; display:flex; flex-direction:column; gap:10px; }
+  .rv-flag { display:flex; gap:10px; align-items:flex-start; }
+  .rv-dot { width:8px; height:8px; border-radius:50%; margin-top:7px; flex:0 0 auto; }
+  .rv-flag-t { font-size:14px; font-weight:700; }
+  .rv-flag-d { font-size:13.5px; color:#3d4b5c; line-height:1.6; }
+  .rv-hero { background:linear-gradient(135deg,#0d3b7c,#185FA5 70%,#2e80d8); color:#fff; border-radius:12px; padding:16px; margin-bottom:12px; }
+  .rv-hero-k { font-size:12.5px; color:rgba(255,255,255,.8); font-weight:600; }
+  .rv-hero-v { font-size:26px; font-weight:800; letter-spacing:-.02em; margin:4px 0; }
+  .rv-hero-s { font-size:12.5px; color:rgba(255,255,255,.8); }
+  .rv-orgs { display:flex; flex-direction:column; }
+  .rv-org { padding:11px 0; border-bottom:1px solid #F0F2F5; }
+  .rv-org:last-child { border-bottom:0; }
+  .rv-org-top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .rv-org-n { font-size:14.5px; font-weight:700; color:#1a1a18; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .rv-org-a { font-size:15px; font-weight:800; color:#0d3b7c; text-align:right; }
+  .rv-org.off .rv-org-n { color:#9aa6b2; }
+  .rv-org.off .rv-org-a { font-size:12.5px; font-weight:500; }
+  .rv-org-f { font-size:12.5px; color:#6b7a8d; margin-top:4px; line-height:1.6; }
+  .rv-bar { height:6px; background:#EEF2F7; border-radius:99px; overflow:hidden; margin-top:8px; }
+  .rv-bar span { display:block; height:100%; background:linear-gradient(90deg,#378ADD,#185FA5); border-radius:99px; }
+  .rv-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .rv-kpi { background:#FAFBFC; border:1px solid #EDF0F4; border-radius:12px; padding:12px; min-width:0; }
+  .rv-kpi-top { display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; }
+  .rv-kpi-k { font-size:12.5px; color:#6b7a8d; font-weight:600; }
+  .rv-kpi-v { font-size:22px; font-weight:800; letter-spacing:-.02em; }
+  .rv-kpi-v small { font-size:12px; color:#9aa6b2; }
+  .rv-kpi-h { font-size:11.5px; color:#9aa6b2; margin-top:4px; }
+  .rv-sales { display:flex; flex-direction:column; gap:10px; }
+  .rv-sale { display:grid; grid-template-columns:58px 1fr 170px; align-items:center; gap:10px; }
+  .rv-sale-v { text-align:right; }
+  .rv-sale-y { font-size:13px; color:#6b7a8d; font-weight:600; }
+  .rv-sale-bar { height:12px; background:#EEF2F7; border-radius:99px; overflow:hidden; }
+  .rv-sale-bar span { display:block; height:100%; background:linear-gradient(90deg,#9cc3ee,#185FA5); border-radius:99px; }
+  .rv-sale-v { font-size:14px; font-weight:700; color:#1a1a18; white-space:nowrap; }
+  .rv-list { display:flex; flex-direction:column; }
+  .rv-li { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #F0F2F5; }
+  .rv-li-t { font-size:14px; font-weight:600; color:#1a1a18; }
+  .rv-li-s { font-size:12px; color:#9aa6b2; margin-top:2px; }
+  .rv-li-v { font-size:14.5px; font-weight:800; color:#1a1a18; }
+  .rv-li-sum { border-bottom:0; border-top:2px solid #1a1a18; margin-top:2px; }
+  .rv-chips { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .rv-chip { background:#FFFAEB; border:1px solid #F6E3B4; border-radius:10px; padding:10px 12px; font-size:13px; line-height:1.5; min-width:0; }
+  .rv-chip b { display:block; color:#8A5A00; font-size:12.5px; margin-bottom:2px; }
+  .rv-chip span { color:#3d4b5c; }
+  .rv-empty { font-size:13.5px; color:#9aa6b2; padding:6px 0; }
+  .rv .ht-rp-cta.open { margin-top:4px; background:#fff; border:1px solid #E6EAF0; border-radius:14px; padding:16px; }
+  .rv .ht-rp-locked { max-height:420px; }
+  @media (max-width: 640px) {
+    .rv-sum { grid-template-columns:repeat(3,1fr); gap:6px; }
+    .rv-tile { padding:10px; }
+    .rv-tile-v { font-size:16px; }
+    .rv-tile-s { font-size:11px; }
+    .rv-tile-main { grid-column:1 / -1; }
+    .rv-tile-main .rv-tile-v { font-size:22px; }
+    .rv-dl { grid-template-columns:1fr; }
+    .rv-kpis { grid-template-columns:1fr 1fr; }
+    .rv-chips { grid-template-columns:1fr; }
+    .rv-sale { grid-template-columns:44px 1fr 128px; gap:8px; }
+    .rv-hero-v { font-size:22px; }
+    .rv .rv-body { padding:10px; gap:10px; }
+    .rv-sec { padding:14px; }
+  }
+  .ht-rp-sample.rv .rv-body { padding:12px; }
+`;
+document.head.insertAdjacentHTML("beforeend", "<style id=\"rv-css\">" + RV_CSS + "</style>");
 // 원클릭 결과 카드 HTML — 분석 화면과 예시(샘플) 카드가 같이 쓴다. opts.sample: 예시용
 // 화면용 디자인(rv-*): 핵심 요약 → 섹션별 카드. 색은 상태(양호·주의·위험)에만 쓰고 나머지는 무채색
 function htResultCardHTML(r, input, full, opts) {
@@ -8149,6 +8230,25 @@ function downloadResult() {
 
   /* 본문 */
   .body { padding: 16px 28px; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  ${RV_CSS}
+  /* 리포트(A4)용 — 화면보다 조금 작게, 섹션은 카드로 */
+  .body.rvr { background:#F5F7FA; padding:16px 20px; }
+  .rvr .rsec { background:#fff; border:1px solid #E6EAF0; border-radius:12px; padding:14px 16px; margin-bottom:12px; }
+  .rvr .rv-sum { margin-bottom:12px; }
+  .rvr .rv-sh { margin-bottom:10px; }
+  .rvr .rv-sh-t { font-size:14px; }
+  .rvr .rv-sh-en { font-size:10.5px; color:#9aa6b2; font-weight:500; }
+  .rvr .rv-tile-v { font-size:16px; }
+  .rvr .rv-hero-v { font-size:22px; }
+  .rvr .rv-eval-d, .rvr .rv-flag-d { font-size:12.5px; }
+  .rvr .rv-org-n { font-size:13px; }
+  .rvr .rv-org-a { font-size:13.5px; }
+  .rvr .rv-kpi-v { font-size:19px; }
+  .rvr .rv-sale-v, .rvr .rv-li-t, .rvr .rv-li-v { font-size:12.5px; }
+  .rvr .rv-chip { font-size:12px; }
+  .rvr .rv-org, .rvr .rv-kpi, .rvr .rv-chip, .rvr .rv-li, .rvr .rv-flag, .rvr .rv-tile { break-inside:avoid; page-break-inside:avoid; }
+  @media print { .body.rvr { padding:0; background:#fff; } .rvr .rsec { border-color:#dfe4ea; } }
 
   /* 섹션 헤더 */
   .sh { display:flex; align-items:center; gap:8px; margin-bottom:10px; margin-top:15px; page-break-after:avoid; break-after:avoid; page-break-inside:avoid; break-inside:avoid; }
@@ -8431,7 +8531,7 @@ ${isSample ? `<div class="sample-mark">SAMPLE</div>
   </div>
 </div>
 
-<div class="body">
+<div class="body${HT ? " rvr" : ""}">
 
 ${HT ? htReportBody(HT.r, HT.input) : `
   <!-- 1. 핵심 재무지표 -->
