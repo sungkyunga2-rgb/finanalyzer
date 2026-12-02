@@ -4575,7 +4575,18 @@ function htWizGo(step, opts) {
 }
 function htWizManual() { htWizGo(2, { all: true }); }
 function htWizAfterFill() { if (htWizOn() && document.getElementById("hometaxSection").dataset.wiz === "1") htWizGo(2, { all: false }); }
+// Basic — 한 번 분석한 사업자로 고정: 입력 칸·인증 창에 자동으로 채우고 바꾸지 못하게
+function htBasicBizLock() {
+  const lock = userTier === "basic" && !!userBasicBiz;
+  ["ht-biz", "htAuthBiz"].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (lock) { el.value = userBasicBiz; el.readOnly = true; el.title = "Basic 요금제는 등록된 사업자만 분석할 수 있어요 (변경은 문의하기)"; el.style.background = "#F3F5F8"; }
+    else if (el.readOnly) { el.readOnly = false; el.title = ""; el.style.background = ""; }
+  });
+}
 function htWizInit() {
+  htBasicBizLock();
   const sec = document.getElementById("hometaxSection");
   if (!sec) return;
   if (!htWizOn()) return htWizGo(0);
@@ -4861,6 +4872,7 @@ function htResetForm() {
   if (!confirm("입력한 내용을 모두 지울까요?")) return;
   if (htWizOn()) { const r0 = document.getElementById("ht-results"); if (r0) { r0.innerHTML = ""; r0.classList.add("hidden"); } setTimeout(() => htWizGo(1), 0); }
   htFillForm({ biz_type: "personal", arrears: { status: "unknown" }, years: [], loans: [], cert_list: [], credit: {}, rep: {}, fin: null });
+  htBasicBizLock();
   ["ht-age-birth"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
   ["ht-age-note", "incomeDocFileName"].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = ""; });
   htShowInd2(false);
@@ -4872,6 +4884,7 @@ function htResetForm() {
 
 function htFillForm(input) {
   if (!input) return;
+  setTimeout(htBasicBizLock, 0);     // 서류·인증으로 다른 번호가 와도 Basic 고정 사업자 유지
   htRestartReview = input.restart_review || null;
   htArrearsLocal = (input.arrears || {}).local || null;
   HT_FIELDS.forEach(([path, id, type]) => htWriteField(id, type, htGet(input, path)));
@@ -5003,6 +5016,7 @@ function htAuthOpen() {
   const bizIn = document.getElementById("htAuthBiz"), bizF = document.getElementById("ht-biz");
   const bizCur = (bizF && bizF.value) || userBasicBiz || (userTier === "basic" ? userBizNumber : "") || "";
   if (bizIn && !bizIn.value && bizCur) { bizIn.value = bizCur; htAuthBizFmt(bizIn); }
+  htBasicBizLock();
   const rep = document.getElementById("ht-rep");
   if (rep && rep.value && !document.getElementById("htAuthName").value) document.getElementById("htAuthName").value = rep.value;
   htCertDropInit();
@@ -6207,7 +6221,7 @@ async function doHometaxAnalyze() {
     input.__okOrgs = dr.ok_orgs || 0;
     if (dr.watched && !(window.Notification && Notification.permission === "granted"))
       setTimeout(() => toast("내 정보에서 알림을 켜면 이 업체 맞춤 공고와 재점검 안내를 받을 수 있어요."), 1500);
-    if (dr.tier === "basic" && !userBasicBiz) { const b = String(input.business_number || "").replace(/\D/g, ""); userBasicBiz = `${b.slice(0, 3)}-${b.slice(3, 5)}-${b.slice(5)}`; }
+    if (dr.tier === "basic" && !userBasicBiz) { const b = String(input.business_number || "").replace(/\D/g, ""); userBasicBiz = `${b.slice(0, 3)}-${b.slice(3, 5)}-${b.slice(5)}`; } htBasicBizLock(); updateCreditBadges();
     userCredits = dr.remaining_credits;
     localStorage.setItem("fa_credits", userCredits);
     updateCreditBadges();
