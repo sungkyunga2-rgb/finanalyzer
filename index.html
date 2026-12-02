@@ -2176,9 +2176,9 @@ let userRepName = localStorage.getItem("fa_rep") || "";
 let userBizNumber = localStorage.getItem("fa_biz") || "";
 let uploadedImages = []; // {data, mime, name, isPdf} — 최대 10장
 let selectedPkg = null;
-let userBasicBiz = "";     // Basic 요금제에 고정된 사업자번호 ("" = 아직 없음)
+let userBasicBiz = (localStorage.getItem("fa_token") && localStorage.getItem("fa_basic_biz")) || "";     // Basic 요금제에 고정된 사업자번호 ("" = 아직 없음)
 let userTier = (localStorage.getItem("fa_token") && localStorage.getItem("fa_tier")) || "";   // 새로고침 직후 화면이 바뀌지 않게 마지막 값으로 시작 // "pro" / "basic" / "" — 서버가 알려줌 (화면 안내용, 실제 가림은 서버가 함)
-let userHasSub = false;   // 구독(팀 요금제)이 유효한지 — 서버가 로그인·/me 응답으로 알려줌
+let userHasSub = !!(localStorage.getItem("fa_token") && localStorage.getItem("fa_sub") === "1");   // 새로고침 직후 '무료 이용 중'이 잠깐 보이지 않게 마지막 값으로 시작 // 구독(팀 요금제)이 유효한지 — 서버가 로그인·/me 응답으로 알려줌
 
 // ── 유틸 ──────────────────────────────────────────────────────
 function updateLandingHeader() {
@@ -2193,7 +2193,7 @@ function updateLandingHeader() {
   document.getElementById("landing-charge-btn").classList.toggle("hidden", !loggedIn);
   document.getElementById("landing-logout-btn").classList.toggle("hidden", !loggedIn);
   document.getElementById("landing-credits").classList.toggle("hidden", !loggedIn);
-  if (loggedIn) updateCreditBadges();
+  if (loggedIn) updateCreditBadges(false);
 }
 
 function heroStart() {
@@ -2259,7 +2259,7 @@ function renderHeaderNav(pageName) {
   });
   html += `<button class="btn" onclick="doLogout()">로그아웃</button>`;
   el.innerHTML = html;
-  updateCreditBadges();
+  updateCreditBadges(false);
 }
 
 function showPage(name) {
@@ -2354,7 +2354,12 @@ function fmt(n) {
   return new Intl.NumberFormat("ko-KR").format(Math.round(n)) + "원";
 }
 
-function updateCreditBadges() {
+let htMeKnown = !!(localStorage.getItem("fa_token") && localStorage.getItem("fa_sub") !== null);   // 이용 상태를 한 번이라도 받았는지
+function htSaveMeState() {
+  try { localStorage.setItem("fa_sub", userHasSub ? "1" : "0"); localStorage.setItem("fa_tier", userTier || ""); localStorage.setItem("fa_basic_biz", userBasicBiz || ""); } catch (e) {}
+}
+function updateCreditBadges(fromServer) {
+  if (fromServer !== false && token) { htMeKnown = true; htSaveMeState(); }
   document.querySelectorAll(".credit-badge").forEach(el => {
     const up = userHasSub && userTier === "basic";        // Basic → Pro 전환 버튼으로
     el.innerHTML = up ? `<span class="cb-up" aria-hidden="true"><svg viewBox="0 0 16 16" width="11" height="11"><path d="M8 2.5 3 8h3.2v5.5h3.6V8H13z" fill="currentColor"/></svg></span>Pro로 전환하기`
@@ -2365,7 +2370,7 @@ function updateCreditBadges() {
     el.title = up ? "Basic 이용 중 — Pro로 전환하면 여러 업체와 기관별 한도·자금을 볼 수 있어요" : userHasSub ? "" : "구독하면 전체 결과를 볼 수 있어요";
     el.onclick = up ? () => { showPage("charge"); setTimeout(() => { const b = document.getElementById("sub-upgrade-box"); if (b) b.scrollIntoView({ behavior: "smooth", block: "center" }); }, 700); }
       : userHasSub ? null : () => showPage("charge");
-    el.style.display = "inline-block";
+    el.style.display = htMeKnown ? "inline-block" : "none";      // 상태를 모를 땐 숨김 (잘못된 표시가 잠깐 보이지 않게)
   });
 }
 
@@ -2707,7 +2712,7 @@ async function doFindPw() {
 
 function doLogout() {
   token = userEmail = null; userCredits = 0; userHasSub = false; userTier = ""; userBasicBiz = ""; userCompanyName = ""; userRepName = ""; userBizNumber = "";
-  localStorage.removeItem("fa_token"); try { localStorage.removeItem("fa_tier"); } catch (e) {}
+  localStorage.removeItem("fa_token"); try { ["fa_tier", "fa_sub", "fa_basic_biz"].forEach(k => localStorage.removeItem(k)); } catch (e) {} htMeKnown = false;
   localStorage.removeItem("fa_email");
   localStorage.removeItem("fa_credits");
   localStorage.removeItem("fa_company");
@@ -9998,7 +10003,7 @@ window.addEventListener("DOMContentLoaded", () => {
   setTimeout(() => document.documentElement.classList.remove("fa-boot"), 0);
 
   if (token) {
-    updateCreditBadges();
+    updateCreditBadges(false);       // 기억해 둔 이용 상태로 먼저 표시 (서버 응답 오면 refreshMe가 다시 그림)
     flushPendingPrinted();
     const params = new URLSearchParams(window.location.search);
     if (params.get("billing")) {
