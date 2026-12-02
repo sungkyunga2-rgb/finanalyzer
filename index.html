@@ -1256,10 +1256,10 @@
         <div class="ht-head"><span class="ht-head-ic">💳</span><span class="ht-head-t">신용점수</span><span class="ht-head-s">대표자 신용</span></div>
         <div class="ht-body">
           <div class="ht-line">
-            <label class="ht-f"><span>대표 KCB</span><input type="number" inputmode="numeric" id="ht-kcb" min="0" max="1000" placeholder="850" /></label>
-            <label class="ht-f"><span>대표 NICE</span><input type="number" inputmode="numeric" id="ht-nice" min="0" max="1000" placeholder="870" /></label>
-            <label class="ht-f"><span>공동대표·배우자 KCB</span><input type="number" inputmode="numeric" id="ht-co-kcb" min="0" max="1000" placeholder="-" /></label>
-            <label class="ht-f"><span>공동대표·배우자 NICE</span><input type="number" inputmode="numeric" id="ht-co-nice" min="0" max="1000" placeholder="-" /></label>
+            <label class="ht-f"><span>대표 KCB</span><input type="text" inputmode="numeric" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" id="ht-kcb" placeholder="850" /></label>
+            <label class="ht-f"><span>대표 NICE</span><input type="text" inputmode="numeric" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" id="ht-nice" placeholder="870" /></label>
+            <label class="ht-f"><span>공동대표·배우자 KCB</span><input type="text" inputmode="numeric" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" id="ht-co-kcb" placeholder="-" /></label>
+            <label class="ht-f"><span>공동대표·배우자 NICE</span><input type="text" inputmode="numeric" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" id="ht-co-nice" placeholder="-" /></label>
           </div>
           <div class="ht-line">
             <label class="ht-f"><span>신용회복</span>
@@ -3159,10 +3159,6 @@ function htSanityForm(f) {
     if (fy > now.getFullYear() || (fy === now.getFullYear() && fmo > now.getMonth() + 1)) out.push({ ids: ["ht-founded-y", "ht-founded-m"], msg: "창업년월이 오늘 이후예요." });
     else if (age !== null && fy < now.getFullYear() - age + 15) out.push({ ids: ["ht-founded-y", "ht-founded-m"], msg: `창업년월(${fm[1]}년)이 대표자 나이(만 ${age}세)와 맞지 않아요. 생년월일을 창업일로 잘못 넣었는지 확인해 주세요.` });
   }
-  const cr = f.credit || {};       // 신용점수는 0~1000점 (1000점 만점은 정상)
-  [["kcb", "ht-kcb", "대표 KCB"], ["nice", "ht-nice", "대표 NICE"], ["co_kcb", "ht-co-kcb", "공동대표·배우자 KCB"], ["co_nice", "ht-co-nice", "공동대표·배우자 NICE"]].forEach(([k, id, lb]) => {
-    const v = n(cr[k]); if (v !== null && (v > 1000 || v < 0)) out.push({ ids: [id], msg: `${lb} 신용점수(${v}점)가 1000점을 넘어요. 숫자를 다시 확인해 주세요.` });
-  });
   const fin = f.fin || {};
   const L = n(fin.liabilities), sb = n(fin.short_borrowings), lb = n(fin.long_borrowings);
   if (L !== null && (sb || 0) + (lb || 0) > L + 1) out.push({ ids: ["ht-short-borrow", "ht-long-borrow"], msg: "단기·장기차입금 합계가 부채총계보다 커요." });
