@@ -57,7 +57,7 @@ def run_auto_migration():
                 conn.commit()
         except Exception as e:
             print(f"이전 요금제 정리 오류: {e}")
-    add_missing_columns("teams", {"plan_expires_at": "TIMESTAMP", "basic_biz": "VARCHAR DEFAULT ''"})
+    add_missing_columns("teams", {"plan_expires_at": "TIMESTAMP", "basic_biz": "VARCHAR DEFAULT ''", "basic_biz_set_at": "TIMESTAMP"})
     # 커뮤니티 글/댓글 수정 기능을 위한 updated_at 컬럼 추가
     add_missing_columns("community_posts", {"updated_at": "TIMESTAMP"})
     add_missing_columns("community_comments", {"updated_at": "TIMESTAMP"})
@@ -613,7 +613,7 @@ def auth_kakao(body: KakaoLoginBody, db: Session = Depends(get_db)):
 def me(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     tier = user_plan_tier(db, user)
     _maybe_run_alerts()
-    return {"email": user.email, "credits": user.credits, "subscribed": bool(tier), "tier": tier, "basic_biz": _basic_biz_of(db, user), "has_password": _has_password(user), "marketing_agreed": bool(user.marketing_agreed_at)}
+    return {"email": user.email, "credits": user.credits, "subscribed": bool(tier), "tier": tier, "basic_biz": _basic_biz_of(db, user), "basic_biz_next": _basic_biz_next(db, user), "has_password": _has_password(user), "marketing_agreed": bool(user.marketing_agreed_at)}
 
 # 비밀번호 재확인 후 상세 정보 조회
 class PasswordVerify(BaseModel):
@@ -6889,9 +6889,48 @@ def _basic_bind_check(db: Session, user, business_number):
         raise HTTPException(status_code=400, detail="Basic 요금제는 사업자등록번호를 입력해야 분석할 수 있어요.")
     if not team.basic_biz:
         team.basic_biz = biz
+        team.basic_biz_set_at = datetime.utcnow()
         db.commit()
     elif team.basic_biz != biz:
         raise HTTPException(status_code=403, detail=f"Basic 요금제는 등록된 사업자({_biz_fmt(team.basic_biz)})만 분석할 수 있어요. 여러 업체를 분석하시려면 Pro 요금제를 이용해 주세요.")
+
+
+BASIC_BIZ_CHANGE_DAYS = 30       # Basic 회원이 직접 분석 사업자를 바꿀 수 있는 간격
+
+
+def _basic_biz_next(db: Session, user) -> str:
+    """Basic 사업자를 다시 바꿀 수 있는 날 (한국 날짜 YYYY-MM-DD, 지금 바꿀 수 있으면 "")"""
+    team, _m = get_membership(db, user)
+    if not team or not team.basic_biz or not getattr(team, "basic_biz_set_at", None):
+        return ""
+    nxt = team.basic_biz_set_at + timedelta(days=BASIC_BIZ_CHANGE_DAYS)
+    return "" if nxt <= datetime.utcnow() else (nxt + timedelta(hours=9)).strftime("%Y-%m-%d")
+
+
+class BasicBizChangeBody(BaseModel):
+    business_number: str
+
+@app.post("/me/basic-biz")
+def me_change_basic_biz(body: BasicBizChangeBody, user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Basic 회원이 분석 사업자를 직접 변경 — 30일에 한 번"""
+    if user_plan_tier(db, user) != "basic":
+        raise HTTPException(status_code=400, detail="Basic 요금제에서만 변경할 수 있어요.")
+    team, m = get_membership(db, user)
+    if not team:
+        raise HTTPException(status_code=400, detail="구독 정보가 없어요.")
+    if team.owner_id != user.id:
+        raise HTTPException(status_code=403, detail="구독한 대표 계정만 변경할 수 있어요.")
+    biz = _biz_digits(body.business_number)
+    if not biz:
+        raise HTTPException(status_code=400, detail="사업자등록번호 10자리를 입력해 주세요.")
+    if biz == (team.basic_biz or ""):
+        return {"basic_biz": _biz_fmt(biz), "basic_biz_next": _basic_biz_next(db, user)}
+    nxt = _basic_biz_next(db, user)
+    if nxt:
+        raise HTTPException(status_code=429, detail=f"분석 사업자는 {BASIC_BIZ_CHANGE_DAYS}일에 한 번 바꿀 수 있어요. {nxt}부터 다시 바꿀 수 있어요.")
+    team.basic_biz, team.basic_biz_set_at = biz, datetime.utcnow()
+    db.commit()
+    return {"basic_biz": _biz_fmt(biz), "basic_biz_next": _basic_biz_next(db, user)}
 
 
 def _basic_biz_of(db: Session, user) -> str:
