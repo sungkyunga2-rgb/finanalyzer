@@ -6222,6 +6222,10 @@ class ContactUsBody(BaseModel):
     email: Optional[str] = None
     page: Optional[str] = None
     user_agent: Optional[str] = None
+    history_id: Optional[int] = None    # 상담 신청 시 함께 보낸 분석 결과
+    consult: bool = False
+
+SITE_URL = (os.getenv("SITE_URL") or "https://sungkyunga2-rgb.github.io/finanalyzer/").rstrip("/") + "/"
 
 @app.post("/support/contact-us")
 def contact_us(body: ContactUsBody):
@@ -6229,8 +6233,21 @@ def contact_us(body: ContactUsBody):
     if not msg:
         raise HTTPException(status_code=400, detail="문의 내용을 입력해주세요.")
     stat_inc("consult")
+    report_txt = ""
+    if body.history_id:                 # 관리자만 열 수 있는 링크 (관리자 비밀번호 필요)
+        try:
+            db = SessionLocal()
+            try:
+                h = db.query(models.AnalysisHistory).filter(models.AnalysisHistory.id == int(body.history_id)).first()
+            finally:
+                db.close()
+            if h:
+                report_txt = f"\n함께 보낸 분석 결과: {h.company_name or '-'} ({h.business_number or '-'}) · 분석일 {(h.created_at + timedelta(hours=9)).strftime('%Y-%m-%d') if h.created_at else '-'}\n리포트 보기(관리자): {SITE_URL}?adminHistory={h.id}\n"
+        except Exception as e:
+            print(f"[contact] 분석 결과 조회 오류: {e!r}")
 
-    body_text = f"""FinAnalyzer 문의하기가 접수되었습니다.
+    body_text = f"""FinAnalyzer {'상담 신청' if body.consult else '문의하기'}가 접수되었습니다.
+{report_txt}
 
 문의 내용:
 {msg}
@@ -6248,7 +6265,7 @@ User-Agent: {body.user_agent or '-'}
             email_payload = {
                 "sender": {"name": "FinAnalyzer 문의하기", "email": SENDER_EMAIL},
                 "to": [{"email": SENDER_EMAIL}],
-                "subject": f"[FinAnalyzer 문의하기] {body.page or '알 수 없음'}",
+                "subject": f"[FinAnalyzer {'상담 신청' if body.consult else '문의하기'}] {body.page or '알 수 없음'}",
                 "textContent": body_text,
             }
             if body.email:
