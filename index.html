@@ -329,10 +329,16 @@
     .dashboard-grid { grid-template-columns: 1fr 340px; }
     .dashboard-ad-col { display: none; }
   }
+  .ht-sample-btn { display:none; }
   @media (max-width: 900px) {
     .dashboard-grid { grid-template-columns: 1fr; }
-    .sample-report-card { position: relative; }
+    .sample-report-card { display:none; }
+    .ht-sample-btn { display:inline-flex; }
   }
+  .ht-sample-modal { position:fixed; inset:0; z-index:9400; background:rgba(10,20,40,.55); display:flex; align-items:flex-start; justify-content:center; overflow-y:auto; padding:16px 10px 40px; }
+  .ht-sample-modal-in { width:100%; max-width:560px; background:#fff; border-radius:16px; overflow:hidden; position:relative; }
+  .ht-sample-modal-x { position:sticky; top:0; display:flex; justify-content:space-between; align-items:center; background:#fff; padding:10px 14px; border-bottom:1px solid #E6EAF0; z-index:3; font-weight:800; font-size:15px; }
+  .ht-sample-modal-x button { border:none; background:#F2F4F7; border-radius:999px; width:32px; height:32px; font-size:18px; cursor:pointer; }
 
   /* ── 분석 이력 목록 ── */
   .hist-item { display:flex; align-items:center; justify-content:space-between; gap:14px;
@@ -1002,7 +1008,8 @@
 
     <div id="hometaxSection">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 .4rem;">
-      <h2 style="font-size:20px;font-weight:600;margin:0;letter-spacing:-0.02em;">원클릭 분석</h2>
+      <div style="display:flex;align-items:center;gap:8px;"><h2 style="font-size:20px;font-weight:600;margin:0;letter-spacing:-0.02em;">원클릭 분석</h2>
+        <button type="button" class="btn ht-sample-btn" onclick="htSampleOpen()" style="padding:5px 11px;font-size:12.5px;border-radius:999px;background:#FFF6DA;border-color:#F3DFA6;color:#7A4F00;font-weight:700;">📄 샘플 보기</button></div>
       <button type="button" class="btn" id="ht-reset-btn" onclick="htResetForm()" style="padding:6px 12px;font-size:13px;white-space:nowrap;">↺ 입력 초기화</button>
     </div>
     <p style="font-size:13px;color:var(--text2);margin-bottom:1.25rem;line-height:1.6;">
@@ -6966,6 +6973,7 @@ function renderHometaxResults(r, input) {
 // 결과 화면·리포트 공통 디자인 (rv-*) — 화면에는 여기서 넣고, 리포트 파일에도 같은 내용을 넣는다
 const RV_CSS = `
   /* ── 원클릭 분석 결과 화면 (rv) ── */
+  .rv { container-type:inline-size; }
   .rv .rv-body { background:#F5F7FA; padding:14px; display:flex; flex-direction:column; gap:12px; }
   .rv .srp-title { font-size:21px; }
   .rv-sum { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
@@ -7040,7 +7048,7 @@ const RV_CSS = `
   .rv-empty { font-size:13.5px; color:#9aa6b2; padding:6px 0; }
   .rv .ht-rp-cta.open { margin-top:4px; background:#fff; border:1px solid #E6EAF0; border-radius:14px; padding:16px; }
   .rv .ht-rp-locked { max-height:420px; }
-  @media (max-width: 640px) {
+  @container (max-width: 640px) {
     .rv-sum { grid-template-columns:repeat(3,1fr); gap:6px; }
     .rv-tile { padding:10px; }
     .rv-tile-v { font-size:16px; }
@@ -7056,7 +7064,31 @@ const RV_CSS = `
     .rv-sec { padding:14px; }
   }
   .ht-rp-sample.rv .rv-body { padding:12px; }
-`;
+
+  /* 좁은 칸(PC 오른쪽 예시 리포트 등) */
+  @container (max-width: 420px) {
+    .rv .srp-header { padding:14px 14px 12px; }
+    .rv .srp-title { font-size:17px; }
+    .rv .rv-body { padding:8px; gap:8px; }
+    .rv-sec { padding:12px; border-radius:12px; }
+    .rv-sh { margin-bottom:8px; } .rv-sh-t { font-size:14px; } .rv-sh-ic { font-size:15px; } .rv-sh-r { font-size:11px; }
+    .rv-sum { grid-template-columns:repeat(3,1fr); gap:6px; }
+    .rv-tile { padding:8px; border-radius:10px; }
+    .rv-tile-k { font-size:10.5px; margin-bottom:4px; white-space:nowrap; }
+    .rv-tile-v { font-size:14px; } .rv-tile-main .rv-tile-v { font-size:18px; }
+    .rv-tile-s { font-size:10.5px; margin-top:4px; }
+    .rv-pill { font-size:10.5px; padding:1px 6px; }
+    .rv-eval { padding:10px 11px; } .rv-eval-t { font-size:13.5px; } .rv-eval-d { font-size:12.5px; }
+    .rv-flag-t { font-size:12.5px; } .rv-flag-d { font-size:12px; }
+    .rv-dl-row { padding:7px 0; } .rv-dl-k { font-size:12px; } .rv-dl-v { font-size:12.5px; }
+    .rv-hero { padding:12px; margin-bottom:8px; } .rv-hero-v { font-size:18px; } .rv-hero-k, .rv-hero-s { font-size:11px; }
+    .rv-org { padding:8px 0; } .rv-org-n { font-size:12.5px; } .rv-org-a { font-size:12.5px; }
+    .rv-kpis { grid-template-columns:1fr 1fr; gap:6px; }
+    .rv-kpi { padding:9px; } .rv-kpi-k { font-size:11.5px; } .rv-kpi-v { font-size:17px; } .rv-kpi-h { font-size:10.5px; }
+    .rv-sale { grid-template-columns:36px 1fr 104px; gap:6px; } .rv-sale-y { font-size:11.5px; } .rv-sale-v { font-size:12px; }
+    .rv-li-t, .rv-li-v { font-size:12.5px; }
+    .rv-chip { padding:8px 10px; font-size:12px; }
+  }`;
 document.head.insertAdjacentHTML("beforeend", "<style id=\"rv-css\">" + RV_CSS + "</style>");
 // 원클릭 결과 카드 HTML — 분석 화면과 예시(샘플) 카드가 같이 쓴다. opts.sample: 예시용
 // 화면용 디자인(rv-*): 핵심 요약 → 섹션별 카드. 색은 상태(양호·주의·위험)에만 쓰고 나머지는 무채색
@@ -7257,6 +7289,19 @@ function htSample() {
   const input = JSON.parse(JSON.stringify(HT_SAMPLE_INPUT));
   input.certs = htCertText(input.cert_list);
   return { input, r: analyzeHometax(input, { limit: HT_SAMPLE_LIMIT }) };
+}
+// 휴대폰 — 오른쪽 예시 대신 '샘플 보기' 버튼으로 창 열기
+function htSampleOpen() {
+  const { r, input } = htSample();
+  const bg = document.createElement("div");
+  bg.className = "ht-sample-modal";
+  bg.innerHTML = `<div class="ht-sample-modal-in"><div class="ht-sample-modal-x"><span>원클릭 분석 결과 예시</span><button type="button" aria-label="닫기">×</button></div>
+    ${htResultCardHTML(r, input, true, { sample: true, date: "2026년 8월 31일" })}
+    <div class="srp-footnote" style="padding:10px 14px 14px;">💡 분석이 완료되면 이와 같은 형태의 결과와 리포트를 확인할 수 있어요. 가상의 예시이며 실제 결과와 다를 수 있습니다.</div></div>`;
+  const close = () => { bg.remove(); document.body.style.overflow = ""; };
+  bg.querySelector(".ht-sample-modal-x button").onclick = close;
+  bg.addEventListener("click", ev => { if (ev.target === bg) close(); });
+  document.body.appendChild(bg); document.body.style.overflow = "hidden";
 }
 function renderSampleCard() {
   const el = document.getElementById("sampleCardBody");
