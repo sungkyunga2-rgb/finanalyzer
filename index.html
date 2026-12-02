@@ -1009,6 +1009,12 @@
       인증 한 번으로 홈택스 자료(국세 체납, 부가세 과세표준, 소득금액, 매입금액)를 연동하면 AI가 업체 상태를 분석하고 예상 한도까지 알려드립니다. 재무제표가 없어도 분석할 수 있어요.
     </p>
 
+    <!-- Basic 3단계 진행 표시 -->
+    <div id="ht-wiz-bar" class="ht-wiz-bar hidden">
+      <div class="ht-wiz-st" data-st="1"><span>1</span>인증·서류</div><div class="ht-wiz-ln"></div>
+      <div class="ht-wiz-st" data-st="2"><span>2</span>추가 정보</div><div class="ht-wiz-ln"></div>
+      <div class="ht-wiz-st" data-st="3"><span>3</span>분석 결과</div>
+    </div>
     <!-- 홈택스 자동 불러오기 (인증하면 아래 빈칸이 자동으로 채워짐 — 연동 준비 중) -->
     <div class="card" id="ht-auto-card" style="background:var(--surface2);">
       <div class="card-title" style="margin-bottom:.4rem;">본인 인증으로 자동 채우기</div>
@@ -1111,6 +1117,35 @@
         font-size:15px; border-radius:10px; border-color:#D5DCE5; padding-top:10px; padding-bottom:10px; }
       #hometaxSection .ht-chk { font-size:14px; gap:8px; }
       #hometaxSection #ht-age-note:empty { display:none; }
+      /* Basic 3단계 */
+      #hometaxSection .ht-wiz-bar { display:flex; align-items:center; gap:8px; background:#fff; border:1px solid #E3E8EF; border-radius:14px; padding:12px 14px; margin-bottom:12px; }
+      #hometaxSection .ht-wiz-bar.hidden { display:none; }
+      #hometaxSection .ht-wiz-st { display:flex; align-items:center; gap:7px; font-size:13.5px; font-weight:700; color:#9aa6b2; white-space:nowrap; }
+      #hometaxSection .ht-wiz-st span { width:24px; height:24px; border-radius:50%; background:#EEF2F7; color:#9aa6b2; display:flex; align-items:center; justify-content:center; font-size:12.5px; }
+      #hometaxSection .ht-wiz-st.on { color:#0d3b7c; } #hometaxSection .ht-wiz-st.on span { background:#185FA5; color:#fff; }
+      #hometaxSection .ht-wiz-st.done span { background:#E7F6EF; color:#0F6E56; } #hometaxSection .ht-wiz-st.done { color:#0F6E56; }
+      #hometaxSection .ht-wiz-ln { flex:1; height:2px; background:#EEF2F7; min-width:12px; }
+      #hometaxSection .ht-wiz-guide { background:#FFF8E6; border:1px solid #F3DFA6; border-radius:14px; padding:14px 16px; margin-bottom:12px; }
+      #hometaxSection .ht-wiz-guide.hidden { display:none; }
+      #hometaxSection .ht-wiz-guide-t { font-size:15.5px; font-weight:800; color:#7A4F00; margin-bottom:4px; }
+      #hometaxSection .ht-wiz-guide-d { font-size:13.5px; color:#5c4a1e; line-height:1.6; }
+      #hometaxSection .ht-wiz-nav { display:flex; gap:8px; margin-top:12px; }
+      #hometaxSection .ht-wiz-nav.hidden { display:none; }
+      #hometaxSection .ht-wiz-skip { margin:0 auto; border:none; background:none; color:#6b7a8d; text-decoration:underline; font-size:13.5px; }
+      #hometaxSection .ht-wiz-loading { text-align:center; background:#fff; border:1px solid #E3E8EF; border-radius:16px; padding:40px 20px; }
+      #hometaxSection .ht-wiz-loading.hidden { display:none; }
+      #hometaxSection .ht-wiz-spin { width:42px; height:42px; border:4px solid #E3ECF7; border-top-color:#185FA5; border-radius:50%; margin:0 auto 14px; animation:htspin .9s linear infinite; }
+      @keyframes htspin { to { transform:rotate(360deg); } }
+      #hometaxSection .ht-wiz-loading-t { font-size:17px; font-weight:800; color:#0d3b7c; margin-bottom:6px; }
+      #hometaxSection .ht-wiz-loading-d { font-size:13.5px; color:#6b7a8d; }
+      #hometaxSection[data-wiz="1"] .ht-sheet, #hometaxSection[data-wiz="1"] #ht-analyze-btn, #hometaxSection[data-wiz="1"] #ht-results { display:none !important; }
+      #hometaxSection[data-wiz="2"] #ht-auto-card, #hometaxSection[data-wiz="2"] #ht-results { display:none !important; }
+      #hometaxSection[data-wiz="2"] .ht-sheet > .ht-row:not(.ht-s2) { display:none !important; }
+      #hometaxSection[data-wiz="2"][data-wiz-all="1"] .ht-sheet > .ht-row { display:block !important; }
+      #hometaxSection[data-wiz="3"] #ht-auto-card, #hometaxSection[data-wiz="3"] .ht-sheet, #hometaxSection[data-wiz="3"] #ht-analyze-btn { display:none !important; }
+      #hometaxSection .ht-wiz-chk { display:inline-flex; }
+      #hometaxSection[data-wiz="2"]:not([data-wiz-all="1"]) .ht-s2-hide { display:none !important; }
+      @media (max-width:560px) { #hometaxSection .ht-wiz-st { font-size:12px; gap:5px; } #hometaxSection .ht-wiz-st span { width:21px; height:21px; font-size:11px; } }
       #hometaxSection .ht-chk input, #hometaxSection .ht-radios input { width:17px; height:17px; accent-color:#185FA5; }
       #hometaxSection .ht-radios { font-size:15px; gap:18px; }
       #hometaxSection .ht-link { font-size:14px; font-weight:600; }
@@ -1129,6 +1164,10 @@
       }
     </style>
 
+    <div id="ht-wiz-guide" class="ht-wiz-guide hidden">
+      <div class="ht-wiz-guide-t">인증으로 확인되지 않는 정보를 입력해 주세요</div>
+      <div class="ht-wiz-guide-d">직원 수, 신용점수, 대출 현황 등을 넣을수록 예상 한도가 정확해져요. 모르는 칸은 비워 둬도 돼요.</div>
+    </div>
     <div class="card ht-sheet">
       <!-- 기본 정보 -->
       <div class="ht-row">
@@ -1296,7 +1335,18 @@
     </div>
 
 
+    <div id="ht-wiz-nav1" class="ht-wiz-nav hidden">
+      <button type="button" class="btn ht-wiz-skip" onclick="htWizManual()">인증 없이 직접 입력하기</button>
+    </div>
+    <div id="ht-wiz-nav2" class="ht-wiz-nav hidden">
+      <button type="button" class="btn" onclick="htWizGo(1)">← 이전</button>
+    </div>
     <button class="btn btn-primary btn-full" id="ht-analyze-btn" onclick="doHometaxAnalyze()">입력 정보로 분석하기</button>
+    <div id="ht-wiz-loading" class="ht-wiz-loading hidden">
+      <div class="ht-wiz-spin"></div>
+      <div class="ht-wiz-loading-t">분석 중이에요</div>
+      <div class="ht-wiz-loading-d">재무 상태와 기관별 예상 한도를 계산하고 있어요. 잠시만 기다려 주세요.</div>
+    </div>
 
     <!-- ── 결과창 ── -->
     <div id="ht-results" class="hidden" style="margin-top:1.5rem;"></div>
@@ -3087,7 +3137,7 @@ function htVerifyFocus(id) {
   setTimeout(() => { try { el.focus(); } catch (e) {} }, 350);
 }
 
-function htDocModalClose() { document.getElementById("htDocModal").style.display = "none"; }
+function htDocModalClose() { document.getElementById("htDocModal").style.display = "none"; htWizAfterFill(); }
 function htDocRender(rows, done) {
   const esc = v => String(v || "").replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
   const ic = { wait: "·", now: "⏳", ok: "✓", fail: "–" };
@@ -4414,47 +4464,113 @@ function htBuildYears(preset) {
 
 // 기대출 목록 (기관 / 시기 / 금액)
 const HT_LOAN_KIND = { personal: "개인대출", business: "사업자대출" };
-// Basic — 기대출을 신용대출·사업자대출·정책자금·총액 4칸으로만 받음 (분석에는 같은 목록 형태로 넘김)
+// ── Basic 3단계: 1 인증·서류 → 2 인증으로 안 나오는 정보 → 3 분석 중·결과 ──
+const HT_S2_ROWS = ["신용점수", "기대출", "고용", "대표자", "기업 현황"];
+const HT_S2_HIDE = ["ht-co-kcb", "ht-co-nice", "ht-rec-type", "ht-emp-avg", "ht-naeil", "ht-umbrella", "ht-emp-inc", "ht-factory", "ht-smart", "ht-rep-assets"];
+function htWizOn() { return userTier === "basic"; }
+function htWizGo(step, opts) {
+  const sec = document.getElementById("hometaxSection");
+  if (!sec) return;
+  if (!htWizOn()) { delete sec.dataset.wiz; ["ht-wiz-bar", "ht-wiz-guide", "ht-wiz-nav1", "ht-wiz-nav2", "ht-wiz-loading"].forEach(id => document.getElementById(id).classList.add("hidden")); return; }
+  opts = opts || {};
+  sec.dataset.wiz = String(step);
+  if (opts.all !== undefined) sec.dataset.wizAll = opts.all ? "1" : "";
+  document.getElementById("ht-wiz-bar").classList.remove("hidden");
+  document.querySelectorAll("#ht-wiz-bar .ht-wiz-st").forEach(el => { const n = Number(el.dataset.st); el.classList.toggle("on", n === step); el.classList.toggle("done", n < step); });
+  document.getElementById("ht-wiz-guide").classList.toggle("hidden", step !== 2);
+  document.getElementById("ht-wiz-nav1").classList.toggle("hidden", step !== 1);
+  document.getElementById("ht-wiz-nav2").classList.toggle("hidden", step !== 2);
+  document.getElementById("ht-wiz-loading").classList.add("hidden");
+  if (step === 2) {
+    // 기본으로 보여줄 칸 + 인증·서류로 못 채운 필수 칸이 있는 묶음
+    const miss = new Set((htMissing(htReadForm()) || []).map(m => m.id));
+    document.querySelectorAll("#hometaxSection .ht-sheet > .ht-row").forEach(row => {
+      const t = (row.querySelector(".ht-head-t") || {}).textContent || "";
+      const needed = [...row.querySelectorAll("[id]")].some(el => miss.has(el.id));
+      row.classList.toggle("ht-s2", HT_S2_ROWS.includes(t) || needed);
+    });
+    document.getElementById("ht-analyze-btn").textContent = "분석하기";
+    // 2단계는 꼭 필요한 칸만 (직접 입력 모드는 전부)
+    HT_S2_HIDE.forEach(id => { const el = document.getElementById(id); const box = el && (el.closest(".ht-f") || el.closest(".ht-chk") || el.closest("label")); if (box) box.classList.add("ht-s2-hide"); });
+  }
+  if (step === 3 && opts.loading) document.getElementById("ht-wiz-loading").classList.remove("hidden");
+  const top = document.getElementById("hometaxSection");
+  if (!opts.noScroll && top) top.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function htWizManual() { htWizGo(2, { all: true }); }
+function htWizAfterFill() { if (htWizOn() && document.getElementById("hometaxSection").dataset.wiz === "1") htWizGo(2, { all: false }); }
+function htWizInit() {
+  const sec = document.getElementById("hometaxSection");
+  if (!sec) return;
+  if (!htWizOn()) return htWizGo(0);
+  if (!sec.dataset.wiz) htWizGo(1, { noScroll: true });
+}
+
+// Basic — 기대출은 종류(드롭다운)+금액 줄과 총액 (분석에는 같은 목록 형태로 넘김)
 const HT_POLICY_RE = /소진공|소상공인시장진흥|소상공인진흥|중진공|중소벤처기업진흥|중소기업진흥|재단|신보|신용보증|기술보증|기보|미소|정책자금/;
 function htLoanSimple() { return userTier === "basic"; }
+const HT_LS_KINDS = [["personal", "신용대출"], ["business", "사업자대출"], ["policy", "정책자금"]];
+function htLsKind(l) {
+  if (l.kind === "personal") return "personal";
+  return HT_POLICY_RE.test(String(l.org || "").replace(/\s/g, "")) ? "policy" : "business";
+}
 function htRenderLoansSimple(list) {
+  const isRest = l => /^기타 대출$|^기대출\(총액\)$/.test(l.org || "");
+  const src = (list || []).filter(l => htNum(l.amount) && !isRest(l));
+  const rest = (list || []).filter(isRest).reduce((a, l) => a + (htNum(l.amount) || 0), 0);
+  const rows = src.length ? src.map(l => ({ k: htLsKind(l), a: htNum(l.amount) })) : [{ k: "", a: null }];
+  const tot = rows.reduce((a, r) => a + (r.a || 0), 0) + rest;
+  htRenderLsRows(rows, tot || null, !!rest);
+}
+function htRenderLsRows(rows, total, manual) {
   const box = document.getElementById("ht-loans");
-  const isPol = l => HT_POLICY_RE.test(String(l.org || "").replace(/\s/g, ""));
-  const sum = f => (list || []).filter(f).reduce((a, l) => a + (htNum(l.amount) || 0), 0) || null;
-  const per = sum(l => l.kind === "personal");
-  const pol = sum(l => l.kind !== "personal" && isPol(l));
-  const biz = sum(l => l.kind !== "personal" && !isPol(l) && !/^기타 대출$|^기대출\(총액\)$/.test(l.org || ""));
-  const tot = sum(() => true);
   box.dataset.mode = "simple";
-  box.innerHTML = `<div class="ht-line">
-      <label class="ht-f"><span>신용대출 (원)</span><input type="text" inputmode="numeric" id="ht-ls-personal" placeholder="개인 신용대출" oninput="formatMoneyInput(this);htLoanSimpleSum()" /></label>
-      <label class="ht-f"><span>사업자대출 (원)</span><input type="text" inputmode="numeric" id="ht-ls-business" placeholder="은행 사업자대출" oninput="formatMoneyInput(this);htLoanSimpleSum()" /></label>
-      <label class="ht-f"><span>정책자금 (원)</span><input type="text" inputmode="numeric" id="ht-ls-policy" placeholder="소진공·재단·신보 등" oninput="formatMoneyInput(this);htLoanSimpleSum()" /></label>
-      <label class="ht-f"><span>총액 (원)</span><input type="text" inputmode="numeric" id="ht-ls-total" placeholder="자동 합계" oninput="formatMoneyInput(this);this.dataset.manual=this.value?'1':''" /></label>
+  box.innerHTML = rows.map((r, i) => `<div class="ht-ls-row" style="display:grid;grid-template-columns:1fr 1.3fr auto;gap:8px;align-items:center;">
+      <select id="ht-ls-${i}-k" onchange="htLoanSimpleSum()"><option value="">대출 종류</option>${HT_LS_KINDS.map(([v, t]) => `<option value="${v}"${r.k === v ? " selected" : ""}>${t}</option>`).join("")}</select>
+      <input type="text" inputmode="numeric" id="ht-ls-${i}-a" placeholder="금액 (원)" oninput="formatMoneyInput(this);htLoanSimpleSum()" />
+      <button type="button" class="ht-x" title="삭제" onclick="htLsDel(${i})">×</button></div>`).join("") + `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:2px;flex-wrap:wrap;">
+      <button type="button" class="ht-link" onclick="htLsAdd()">+ 대출 추가</button>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:#1a1a18;">총액
+        <input type="text" inputmode="numeric" id="ht-ls-total" placeholder="자동 합계" oninput="formatMoneyInput(this);this.dataset.manual=this.value?'1':''" style="width:150px;" /></label>
     </div>`;
-  htSetMoney("ht-ls-personal", per); htSetMoney("ht-ls-business", biz); htSetMoney("ht-ls-policy", pol); htSetMoney("ht-ls-total", tot);
+  rows.forEach((r, i) => htSetMoney(`ht-ls-${i}-a`, r.a));
+  htSetMoney("ht-ls-total", total);
+  if (manual) document.getElementById("ht-ls-total").dataset.manual = "1";
   htToggleLoans();
+}
+function htLsRows() {
+  const out = [];
+  for (let i = 0; document.getElementById(`ht-ls-${i}-k`); i++) out.push({ k: document.getElementById(`ht-ls-${i}-k`).value, a: htMoney(`ht-ls-${i}-a`) });
+  return out;
+}
+function htLsAsList(rows, total) {
+  const name = { personal: "신용대출", business: "사업자대출", policy: "정책자금" };
+  const list = rows.filter(r => r.a).map(r => ({ org: name[r.k] || "기타 대출", date: "", amount: r.a, kind: r.k === "personal" ? "personal" : "business" }));
+  const rest = (total || 0) - list.reduce((a, l) => a + l.amount, 0);
+  if (rest > 0) list.push({ org: list.length ? "기타 대출" : "기대출(총액)", date: "", amount: rest, kind: "business" });
+  return list;
+}
+function htLsState() { const t = document.getElementById("ht-ls-total"); return [htMoney("ht-ls-total"), !!(t && t.dataset.manual)]; }
+function htLsAdd() { const rows = htLsRows(); rows.push({ k: "", a: null }); const [t, m] = htLsState(); htRenderLsRows(rows, t, m); }
+function htLsDel(i) {
+  const rows = htLsRows(); rows.splice(i, 1);
+  const [t, m] = htLsState();
+  htRenderLsRows(rows.length ? rows : [{ k: "", a: null }], t, m);
+  htLoanSimpleSum();
 }
 function htLoanSimpleSum() {
   const t = document.getElementById("ht-ls-total");
   if (!t || t.dataset.manual) return;
-  const v = ["personal", "business", "policy"].reduce((a, k) => a + (htMoney("ht-ls-" + k) || 0), 0);
+  const v = htLsRows().reduce((a, r) => a + (r.a || 0), 0);
   htSetMoney("ht-ls-total", v || null);
 }
-function htReadLoansSimple() {
-  const per = htMoney("ht-ls-personal"), biz = htMoney("ht-ls-business"), pol = htMoney("ht-ls-policy"), tot = htMoney("ht-ls-total");
-  const list = [];
-  if (per) list.push({ org: "신용대출", date: "", amount: per, kind: "personal" });
-  if (biz) list.push({ org: "사업자대출", date: "", amount: biz, kind: "business" });
-  if (pol) list.push({ org: "정책자금", date: "", amount: pol, kind: "business" });
-  const rest = (tot || 0) - (per || 0) - (biz || 0) - (pol || 0);
-  if (rest > 0) list.push({ org: list.length ? "기타 대출" : "기대출(총액)", date: "", amount: rest, kind: "business" });
-  return list;
-}
+function htReadLoansSimple() { return htLsAsList(htLsRows(), htMoney("ht-ls-total")); }
 function htRenderLoans(list) {
   const box = document.getElementById("ht-loans");
   if (!box) return;
   if (htLoanSimple()) return htRenderLoansSimple(list);
+  { const add0 = document.getElementById("ht-loan-add"); if (add0) add0.style.display = ""; }
   box.dataset.mode = "list";
   const rows = (list && list.length) ? list : [{ org: "", date: "", amount: null }];
   box.innerHTML = rows.map((l, i) => `
@@ -4491,6 +4607,7 @@ function htLoanModeSync() {
   const box = document.getElementById("ht-loans");
   if (!box || !box.dataset.mode) return;
   if ((box.dataset.mode === "simple") !== htLoanSimple()) htRenderLoans(htReadLoans());
+  htWizInit();
 }
 function htAddLoan() { const l = htReadLoans(); l.push({ org: "", date: "", amount: null }); htRenderLoans(l.length ? l : null); }
 function htRemoveLoan(i) {
@@ -4666,6 +4783,7 @@ function htReadForm() {
 // 입력 초기화 — 원클릭 분석의 모든 입력 칸을 비움 (확인 후)
 function htResetForm() {
   if (!confirm("입력한 내용을 모두 지울까요?")) return;
+  if (htWizOn()) { const r0 = document.getElementById("ht-results"); if (r0) { r0.innerHTML = ""; r0.classList.add("hidden"); } setTimeout(() => htWizGo(1), 0); }
   htFillForm({ biz_type: "personal", arrears: { status: "unknown" }, years: [], loans: [], cert_list: [], credit: {}, rep: {}, fin: null });
   ["ht-age-birth"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
   ["ht-age-note", "incomeDocFileName"].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = ""; });
@@ -4742,6 +4860,7 @@ function htFoundedToSelects() {
 }
 
 function initHometaxPage() {
+  setTimeout(htWizInit, 0);
   htBuildFoundedSelects();
   const co = document.getElementById("ht-company");
   if (co && !co.value && userCompanyName) co.value = userCompanyName;
@@ -5746,6 +5865,7 @@ function htAuthApply(res) {
   else toast(res.cached ? "오늘 조회한 결과로 입력 칸을 채웠어요. (다시 조회하지 않아 추가 요금 없음)" : "인증 정보로 입력 칸을 채웠어요. 확인한 뒤 분석해 주세요.");
   if (f._business_list && f._business_list.length > 1 && !htAuthState.bizChosen) htBizPickOpen(f._business_list, f.business_number);
   htAuthState.bizChosen = false;
+  htWizAfterFill();
 }
 
 // 재창업 요건 검토 — 폐업사실증명으로 확인한 결과. Basic은 결과만, Pro는 눌러서 검토 내역
@@ -5979,6 +6099,8 @@ async function doHometaxAnalyze() {
   }
   const btn = document.getElementById("ht-analyze-btn");
   btn.disabled = true; btn.textContent = "분석 중...";
+  const wiz = htWizOn();
+  if (wiz) { const r0 = document.getElementById("ht-results"); r0.classList.add("hidden"); htWizGo(3, { loading: true }); }
   let dr;
   try {
     dr = await api("POST", "/hometax/limit", { input, consume: true });   // 이용 확인 + 예상 한도(서버 계산)
@@ -5993,10 +6115,12 @@ async function doHometaxAnalyze() {
   } catch (e) {
     alertError(e.message);
     if (e.message.includes("부족") || e.message.includes("구독이 필요")) openPaymentModal();
-    btn.disabled = false; btn.textContent = "입력 정보로 분석하기";
+    btn.disabled = false; btn.textContent = wiz ? "분석하기" : "입력 정보로 분석하기";
+    if (wiz) htWizGo(2);
     return;
   }
-  btn.disabled = false; btn.textContent = "입력 정보로 분석하기";
+  btn.disabled = false; btn.textContent = wiz ? "분석하기" : "입력 정보로 분석하기";
+  if (wiz) document.getElementById("ht-wiz-loading").classList.add("hidden");
 
   const r = analyzeHometax(input, { limit: dr.limit });
   window.currentHistoryId = null;
@@ -6832,7 +6956,8 @@ function renderHometaxResults(r, input) {
   wrap.innerHTML = htResultCardHTML(r, input, faFullAccess(input)) + `
     <p class="note" style="margin-bottom:12px;">※ 입력하신 자료를 기준으로 자동 계산한 참고용 분석이며, 실제 심사 결과와 다를 수 있습니다.</p>
     <div style="display:flex;gap:8px;margin-bottom:24px;">
-      <button class="btn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑ 입력 수정하기</button>
+      <button class="btn" onclick="${htWizOn() ? "htWizGo(2)" : "window.scrollTo({top:0,behavior:'smooth'})"}">${htWizOn() ? "← 입력 수정하기" : "↑ 입력 수정하기"}</button>
+      ${htWizOn() ? `<button class="btn" onclick="htResetForm()">새로 분석하기</button>` : ""}
     </div>`;
   wrap.classList.remove("hidden");
 }
@@ -7055,7 +7180,10 @@ function htResultCardHTML(r, input, full, opts) {
     : `<div class="rv-empty">우대 요소 입력 없음</div>`;
 
   let lockedInner;
-  if (full) {
+  const partial = full && !opts.sample && userTier === "basic";     // Basic 3단계 — 결과 화면은 일부만, 전체는 리포트로
+  if (partial) {
+    lockedInner = sec("💰", "예상 한도 · 신청 가능 기관", limHTML);
+  } else if (full) {
     lockedInner = sec("💰", "예상 한도 · 신청 가능 기관", limHTML)
       + sec("📊", "재무 분석", `<div class="rv-kpis">${finHTML}</div>`)
       + sec("📈", "매출 추이", salesHTML, "부가세 과세표준")
@@ -7094,7 +7222,7 @@ function htResultCardHTML(r, input, full, opts) {
       <div class="rv-body">
         ${summary}
         ${sec("🧭", "종합 평가", evalHTML)}
-        ${sec("🏢", "기업 개요", ovHTML)}
+        ${partial ? "" : sec("🏢", "기업 개요", ovHTML)}
         ${full ? lockedInner : `<div class="ht-rp-locked"><div class="ht-rp-blur" aria-hidden="true">${lockedInner}</div><div class="ht-rp-fade"></div></div>`}
         <div class="ht-rp-cta${full ? " open" : ""}">${cta}</div>
       </div>
