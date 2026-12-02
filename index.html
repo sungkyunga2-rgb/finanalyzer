@@ -1187,6 +1187,15 @@
       #hometaxSection .ht-rvs-sub { font-size:12.5px; opacity:.85; margin-top:3px; }
       #hometaxSection .ht-rvs-b { padding:12px; display:flex; flex-direction:column; gap:10px; }
       #hometaxSection .ht-rvs .rv-sec { padding:14px; }
+      #hometaxSection .ht-rvs-in { width:100%; max-width:180px; padding:6px 9px; border:1.5px solid #9ec0e6; background:#F3F8FD; border-radius:8px; font-size:14.5px; font-weight:600;
+        font-family:inherit; text-align:right; color:#1a1a18; font-variant-numeric:tabular-nums; }
+      #hometaxSection .ht-rvs-in:focus { outline:none; border-color:#185FA5; background:#fff; box-shadow:0 0 0 3px rgba(24,95,165,.15); }
+      #hometaxSection select.ht-rvs-in { text-align:left; max-width:none; width:auto; min-width:78px; padding:6px 4px; }
+      #hometaxSection .rv-tile .ht-rvs-in { max-width:none; font-size:15px; }
+      #hometaxSection .ht-rvs-two { display:inline-flex; gap:5px; align-items:center; justify-content:flex-end; }
+      #hometaxSection .ht-rvs-two .ht-rvs-in { max-width:74px; }
+      #hometaxSection .ht-rvs-lb { font-size:11.5px; color:#6b7a8d; font-weight:600; }
+      #hometaxSection .ht-rvs.editing .rv-dl-row { padding:6px 0; }
       #hometaxSection .ht-rvs-note { font-size:12.5px; color:#6b7a8d; text-align:center; padding:2px 0 4px; }
       #hometaxSection:not([data-wiz="3"]) #ht-review, #hometaxSection:not([data-wiz="3"]) #ht-wiz-nav3 { display:none !important; }
       #hometaxSection .ht-rvw { background:#fff; border:1px solid #E3E8EF; border-radius:16px; padding:18px 18px 8px; margin-bottom:12px; }
@@ -4613,86 +4622,56 @@ function htWizGo(step, opts) {
 }
 function htWizManual() { htWizGo(2, { all: true }); }
 // 3단계 요약 — 입력된 내용을 리포트처럼 보여줌 (읽기 전용)
-function htReviewSummary(box) {
-  const f = htReadForm(), fin = f.fin || {}, cr = f.credit || {};
+// 3단계 — 입력된 내용을 리포트처럼 보여줌. '수정하기'를 누르면 같은 화면에서 숫자만 바로 고칠 수 있게
+function htReviewSummary(box, edit) {
+  const g = id => document.getElementById(id);
+  const f = htReadForm(), cr = f.credit || {};
   const n = v => htNum(v);
   const mi = '<span class="rv-dim">미입력</span>';
-  const kw = v => n(v) === null ? mi : htKwon(n(v));
-  const warn = htSanityForm(f);
-  const ys = (f.years || []).filter(y => y && y.year).sort((a, b) => a.year - b.year);
-  const vmax = Math.max(1, ...ys.map(y => n(y.vat) || 0));
-  const latest = [...ys].reverse().find(y => n(y.vat) !== null);
-  const loanTot = n((document.getElementById("ht-ls-total") || {}).value ? String(document.getElementById("ht-ls-total").value).replace(/,/g, "") : null)
-    ?? (f.loans || []).reduce((a, l) => a + (n(l.amount) || 0), 0);
+  const val = id => { const el = g(id); return el ? n(String(el.value || "").replace(/,/g, "")) : null; };
+  const kw = id => val(id) === null ? mi : htKwon(val(id));
+  // 편집 칸 (원래 입력 칸과 연결)
+  const inp = (id, kind, ph) => { const el = g(id); if (!el) return mi;
+    const mx = kind === "int" ? ` maxlength="${/kcb|nice/.test(id) ? 4 : 6}"` : "";
+    return `<input class="ht-rvs-in" type="text" inputmode="numeric"${mx} data-src="${id}" data-kind="${kind}" value="${escapeHtml(el.value || "")}" placeholder="${ph || "미입력"}" />`; };
+  const show = (id, kind, disp) => edit ? inp(id, kind) : disp;
+  const years = [...document.querySelectorAll("#ht-years input[id$='-vat']")].map(el => { const i = el.id.match(/ht-y(\d+)-vat/)[1]; return { id: el.id, year: Number((g(`ht-y${i}-year`) || {}).value) || 0 }; }).filter(y => y.year).sort((a, b) => a.year - b.year);
+  const vmax = Math.max(1, ...years.map(y => val(y.id) || 0));
+  const latest = [...years].reverse().find(y => val(y.id) !== null) || years[years.length - 1];
+  const hasLsTotal = !!g("ht-ls-total");
+  const loanTot = hasLsTotal ? val("ht-ls-total") : (f.loans || []).reduce((a, l) => a + (n(l.amount) || 0), 0) || null;
   const fm = String(f.founded || "").match(/^(\d{4})-?(\d{1,2})?/);
+  const warn = htSanityForm(f);
   const dl = rows => `<div class="rv-dl">${rows.map(([k, v]) => `<div class="rv-dl-row"><span class="rv-dl-k">${k}</span><span class="rv-dl-v">${v}</span></div>`).join("")}</div>`;
   const sec = (ic, t, body) => `<section class="rv-sec"${rvAc(ic)}><div class="rv-sh"><span class="rv-sh-ic">${ic}</span><span class="rv-sh-t">${t}</span></div>${body}</section>`;
-  box.innerHTML = `<div class="ht-wiz-guide"><div class="ht-wiz-guide-t">아래 내용이 맞는지 확인해주세요!</div><div class="ht-wiz-guide-d">입력된 내용이 다르면 분석결과가 다를 수 있어요.</div></div>
-    <div class="ht-rvs rv">
+  const yM = g("ht-founded-y"), mM = g("ht-founded-m");
+  const foundedV = edit && yM && mM ? `<span class="ht-rvs-two"><select class="ht-rvs-in" data-src="ht-founded-y">${yM.innerHTML}</select><select class="ht-rvs-in" data-src="ht-founded-m">${mM.innerHTML}</select></span>`
+    : (fm ? `${fm[1]}년${fm[2] ? ` ${+fm[2]}월` : ""}` : mi);
+  const creditV = edit ? `<span class="ht-rvs-two"><span class="ht-rvs-lb">NICE</span>${inp("ht-nice", "int")}<span class="ht-rvs-lb">KCB</span>${inp("ht-kcb", "int")}</span>`
+    : (n(cr.nice) === null && n(cr.kcb) === null ? mi : `NICE ${n(cr.nice) ?? "-"} · KCB ${n(cr.kcb) ?? "-"}`);
+  box.innerHTML = `<div class="ht-wiz-guide"><div class="ht-wiz-guide-t">아래 내용이 맞는지 확인해주세요!</div><div class="ht-wiz-guide-d">${edit ? "고칠 숫자를 바로 눌러 바꿔 주세요. 금액은 원 단위로 입력해요." : "입력된 내용이 다르면 분석결과가 다를 수 있어요."}</div></div>
+    <div class="ht-rvs rv${edit ? " editing" : ""}">
     <div class="ht-rvs-h"><div class="ht-rvs-k">입력 내용 확인</div><div class="ht-rvs-co">${escapeHtml(f.company_name || "업체명 미입력")}</div>
       <div class="ht-rvs-sub">${[f.business_number, [f.industry, f.item].filter(Boolean).join(" · "), f.location].filter(Boolean).map(escapeHtml).join(" · ")}</div></div>
     <div class="ht-rvs-b">
       <div class="rv-sum">
-        <div class="rv-tile"><div class="rv-tile-k">최근 매출</div><div class="rv-tile-v">${latest ? htKwon(n(latest.vat)) : mi}</div>${latest ? `<div class="rv-tile-s">${latest.year}년</div>` : ""}</div>
-        <div class="rv-tile"><div class="rv-tile-k">총자산</div><div class="rv-tile-v">${kw(fin.assets)}</div></div>
-        <div class="rv-tile"><div class="rv-tile-k">총부채</div><div class="rv-tile-v">${kw(fin.liabilities)}</div></div>
-        <div class="rv-tile"><div class="rv-tile-k">기대출 총액</div><div class="rv-tile-v">${loanTot ? htKwon(loanTot) : (f.loans_none ? "없음" : mi)}</div></div>
+        <div class="rv-tile"><div class="rv-tile-k">최근 매출${latest ? ` <small>${latest.year}년</small>` : ""}</div><div class="rv-tile-v">${latest ? show(latest.id, "money", kw(latest.id)) : mi}</div></div>
+        <div class="rv-tile"><div class="rv-tile-k">총자산</div><div class="rv-tile-v">${show("ht-assets", "money", kw("ht-assets"))}</div></div>
+        <div class="rv-tile"><div class="rv-tile-k">총부채</div><div class="rv-tile-v">${show("ht-debt", "money", kw("ht-debt"))}</div></div>
+        <div class="rv-tile"><div class="rv-tile-k">기대출 총액</div><div class="rv-tile-v">${hasLsTotal ? show("ht-ls-total", "money", loanTot ? htKwon(loanTot) : (f.loans_none ? "없음" : mi)) : (loanTot ? htKwon(loanTot) : (f.loans_none ? "없음" : mi))}</div></div>
       </div>
       ${warn.length ? `<div class="rv-eval" style="background:#FDECEC;border-color:#D9534F55;"><div class="rv-eval-t" style="color:#B42318;">⚠️ 확인이 필요한 값</div><div class="rv-eval-d">${warn.map(w => escapeHtml(w.msg)).join("<br>")}</div></div>` : ""}
-      ${sec("📈", "매출", ys.length ? `<div class="rv-sales">${ys.map(y => `<div class="rv-sale"><div class="rv-sale-y">${y.year}년</div><div class="rv-sale-bar"><span style="width:${Math.max(3, Math.round((n(y.vat) || 0) / vmax * 100))}%;"></span></div><div class="rv-sale-v">${n(y.vat) === null ? mi : htKwon(n(y.vat))}</div></div>`).join("")}</div>
-        ${f.ytd && n(f.ytd.sales) !== null ? `<div class="rv-kpi-h" style="margin-top:8px;">올해 매출 ${htKwon(n(f.ytd.sales))}${f.ytd.month ? ` (${f.ytd.month}월까지)` : ""}</div>` : ""}` : `<div class="rv-empty">매출 미입력</div>`)}
-      ${sec("🧾", "재무", dl([["총자산", kw(fin.assets)], ["총부채", kw(fin.liabilities)], ["단기차입금", kw(fin.short_borrowings)], ["장기차입금", kw(fin.long_borrowings)], ["영업이익", kw(fin.operating_income)]]))}
-      ${sec("🏢", "업체 · 대표자", dl([["창업년월", fm ? `${fm[1]}년${fm[2] ? ` ${+fm[2]}월` : ""}` : mi], ["직원 수", n(f.employees) === null ? mi : `${n(f.employees)}명`],
-        ["신용점수", n(cr.nice) === null && n(cr.kcb) === null ? mi : `NICE ${n(cr.nice) ?? "-"} · KCB ${n(cr.kcb) ?? "-"}`], ["대표자", escapeHtml(f.rep_name || "") || mi]]))}
+      ${sec("📈", "매출", years.length ? `<div class="rv-sales">${years.map(y => `<div class="rv-sale"><div class="rv-sale-y">${y.year}년</div><div class="rv-sale-bar"><span style="width:${Math.max(3, Math.round((val(y.id) || 0) / vmax * 100))}%;"></span></div><div class="rv-sale-v">${show(y.id, "money", kw(y.id))}</div></div>`).join("")}</div>
+        ${g("ht-ytd-sales") && (edit || val("ht-ytd-sales") !== null) ? `<div class="rv-dl" style="margin-top:6px;"><div class="rv-dl-row"><span class="rv-dl-k">올해 매출${(g("ht-ytd-month") || {}).value ? ` (${g("ht-ytd-month").value}월까지)` : ""}</span><span class="rv-dl-v">${show("ht-ytd-sales", "money", kw("ht-ytd-sales"))}</span></div></div>` : ""}` : `<div class="rv-empty">매출 미입력</div>`)}
+      ${sec("🧾", "재무", dl([["총자산", show("ht-assets", "money", kw("ht-assets"))], ["총부채", show("ht-debt", "money", kw("ht-debt"))], ["단기차입금", show("ht-short-borrow", "money", kw("ht-short-borrow"))],
+        ["장기차입금", show("ht-long-borrow", "money", kw("ht-long-borrow"))], ["영업이익", show("ht-opincome", "signed", kw("ht-opincome"))]]))}
+      ${sec("🏢", "업체 · 대표자", dl([["창업년월", foundedV], ["직원 수", edit ? inp("ht-employees", "int") : (n(f.employees) === null ? mi : `${n(f.employees)}명`)],
+        ["신용점수", creditV], ["대표자", escapeHtml(f.rep_name || "") || mi]]))}
     </div></div>`;
-}
-// 3단계 — 분석에 꼭 필요한 값만 모아 보여주고 여기서 바로 고칠 수 있게 (원래 입력 칸과 연결)
-let htReviewEdit = false;        // 3단계: false = 요약(리포트처럼) / true = 고치기
-function htReviewLeft() {
-  htReviewEdit = !htReviewEdit;
-  htReviewRender();
-  const t = document.getElementById("ht-review"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-function htReviewRender() {
-  const box = document.getElementById("ht-review");
-  if (!box) return;
-  const lb = document.getElementById("ht-rvw-left"); if (lb) lb.textContent = htReviewEdit ? "← 이전" : "수정하기";
-  box.classList.toggle("ht-rvw", htReviewEdit);
-  if (!htReviewEdit) return htReviewSummary(box);
-  const g = id => document.getElementById(id);
-  const warn = htSanityForm(htReadForm());
-  const badMsg = {}; warn.forEach(w => (w.ids || []).forEach(id => { badMsg[id] = w.msg; }));
-  const money = (id, label) => { const el = g(id); if (!el) return ""; return { id, label, kind: "money" }; };
-  const rows = [];
-  const yrs = [...document.querySelectorAll("#ht-years input[id$='-vat']")];
-  const salesRows = yrs.map(el => { const i = el.id.match(/ht-y(\d+)-vat/)[1]; return { id: el.id, label: `${(g(`ht-y${i}-year`) || {}).value || ""}년 매출`, kind: "money" }; });
-  const ytd = g("ht-ytd-sales");
-  if (ytd && ytd.value) salesRows.push({ id: "ht-ytd-sales", label: `올해 매출${(g("ht-ytd-month") || {}).value ? ` (${g("ht-ytd-month").value}월까지)` : ""}`, kind: "money" });
-  rows.push(["매출", salesRows]);
-  rows.push(["재무", [money("ht-assets", "총자산"), money("ht-debt", "총부채"), money("ht-short-borrow", "단기차입금"), money("ht-long-borrow", "장기차입금"),
-    { id: "ht-opincome", label: "영업이익", kind: "signed" }].filter(Boolean)]);
-  rows.push(["업체·대표자", [{ id: "ht-founded", label: "창업년월", kind: "founded" }, { id: "ht-employees", label: "직원 수", kind: "int", unit: "명" },
-    { id: "ht-nice", label: "신용점수 NICE", kind: "int" }, { id: "ht-kcb", label: "신용점수 KCB", kind: "int" },
-    g("ht-ls-total") ? { id: "ht-ls-total", label: "기대출 총액", kind: "money" } : null].filter(Boolean)]);
-  const inputHtml = r => {
-    const src = g(r.id); if (!src) return "";
-    if (r.kind === "founded") {
-      const y = g("ht-founded-y"), m = g("ht-founded-m");
-      return `<div class="ht-rvw-two"><select data-src="ht-founded-y">${y ? y.innerHTML : ""}</select><select data-src="ht-founded-m">${m ? m.innerHTML : ""}</select></div>`;
-    }
-    const attrs = r.kind === "int" ? `inputmode="numeric" maxlength="${r.id.includes("kcb") || r.id.includes("nice") ? 4 : 6}"` : `inputmode="numeric"`;
-    return `<input type="text" ${attrs} data-src="${r.id}" data-kind="${r.kind}" value="${escapeHtml(src.value || "")}" placeholder="미입력" />`;
-  };
-  box.innerHTML = `<div class="ht-rvw-t">아래 내용이 맞는지 확인해주세요!</div>
-    <div class="ht-rvw-d">입력된 내용이 다르면 분석결과가 다를 수 있어요.</div>` +
-    rows.filter(([, list]) => list.length).map(([title, list]) => `<div class="ht-rvw-g">${title}</div>` + list.map(r => {
-      const src = g(r.id) || {};
-      const bad = badMsg[r.id] || (r.kind === "founded" && (badMsg["ht-founded-y"] || badMsg["ht-founded-m"]));
-      return `<div class="ht-rvw-r${bad ? " bad" : ""}"><div class="ht-rvw-k">${r.label}</div><div>${inputHtml(r)}</div>${bad ? `<div class="ht-rvw-m">⚠️ ${escapeHtml(bad)}</div>` : ""}</div>`;
-    }).join("")).join("");
-  // 선택값 맞추기 + 바꾸면 원래 칸에 반영
+  if (!edit) return;
   box.querySelectorAll("select[data-src]").forEach(sel => { const o = g(sel.dataset.src); if (o) sel.value = o.value; });
   box.querySelectorAll("[data-src]").forEach(el => {
+    if (el.tagName === "INPUT" && el.dataset.kind === "money" && el.value) formatMoneyInput(el);
     const sync = () => {
       const o = g(el.dataset.src); if (!o) return;
       if (el.tagName === "INPUT") {
@@ -4704,11 +4683,24 @@ function htReviewRender() {
       o.classList.remove("ht-verify-bad");
       if (o.id === "ht-ls-total") o.dataset.manual = o.value ? "1" : "";
       o.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
-      if (el.tagName === "INPUT" && el.dataset.kind === "money") formatMoneyInput(o);
-      const row = el.closest(".ht-rvw-r"); if (row) row.classList.remove("bad");
+      // 같은 칸이 화면에 두 번 있으면(총자산·총부채·최근 매출) 함께 맞춤
+      box.querySelectorAll(`[data-src="${el.dataset.src}"]`).forEach(x => { if (x !== el) x.value = el.value; });
     };
     el.addEventListener(el.tagName === "SELECT" ? "change" : "input", sync);
   });
+}
+let htReviewEdit = false;        // 3단계: false = 요약 / true = 같은 화면에서 숫자 고치기
+function htReviewLeft() {
+  htReviewEdit = !htReviewEdit;
+  htReviewRender();
+  const t = document.getElementById("ht-review"); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function htReviewRender() {
+  const box = document.getElementById("ht-review");
+  if (!box) return;
+  const lb = document.getElementById("ht-rvw-left"); if (lb) lb.textContent = htReviewEdit ? "수정 완료" : "수정하기";
+  box.classList.remove("ht-rvw");
+  htReviewSummary(box, htReviewEdit);
 }
 function htWizAfterFill() { if (htWizOn() && document.getElementById("hometaxSection").dataset.wiz === "1") htWizGo(2, { all: false }); }
 // Basic — 한 번 분석한 사업자로 고정: 입력 칸·인증 창에 자동으로 채우고 바꾸지 못하게
