@@ -1044,7 +1044,8 @@
     <div id="ht-wiz-bar" class="ht-wiz-bar hidden">
       <div class="ht-wiz-st" data-st="1"><span>1</span>인증·서류</div><div class="ht-wiz-ln"></div>
       <div class="ht-wiz-st" data-st="2"><span>2</span>추가 정보</div><div class="ht-wiz-ln"></div>
-      <div class="ht-wiz-st" data-st="3"><span>3</span>분석 결과</div>
+      <div class="ht-wiz-st" data-st="3"><span>3</span>내용 확인</div><div class="ht-wiz-ln"></div>
+      <div class="ht-wiz-st" data-st="4"><span>4</span>분석 결과</div>
     </div>
     <!-- 홈택스 자동 불러오기 (인증하면 아래 빈칸이 자동으로 채워짐 — 연동 준비 중) -->
     <div class="card" id="ht-auto-card" style="background:var(--surface2);">
@@ -1173,7 +1174,24 @@
       #hometaxSection[data-wiz="2"] #ht-auto-card, #hometaxSection[data-wiz="2"] #ht-results { display:none !important; }
       #hometaxSection[data-wiz="2"] .ht-sheet > .ht-row:not(.ht-s2) { display:none !important; }
       #hometaxSection[data-wiz="2"][data-wiz-all="1"] .ht-sheet > .ht-row { display:block !important; }
-      #hometaxSection[data-wiz="3"] #ht-auto-card, #hometaxSection[data-wiz="3"] .ht-sheet, #hometaxSection[data-wiz="3"] #ht-analyze-btn { display:none !important; }
+      #hometaxSection[data-wiz="3"] #ht-auto-card, #hometaxSection[data-wiz="3"] .ht-sheet, #hometaxSection[data-wiz="3"] #ht-results { display:none !important; }
+      #hometaxSection[data-wiz="4"] #ht-auto-card, #hometaxSection[data-wiz="4"] .ht-sheet, #hometaxSection[data-wiz="4"] #ht-analyze-btn { display:none !important; }
+      #hometaxSection:not([data-wiz="3"]) #ht-review, #hometaxSection:not([data-wiz="3"]) #ht-wiz-nav3 { display:none !important; }
+      #hometaxSection .ht-rvw { background:#fff; border:1px solid #E3E8EF; border-radius:16px; padding:18px 18px 8px; margin-bottom:12px; }
+      #hometaxSection .ht-rvw-t { font-size:17px; font-weight:800; color:#1a1a18; }
+      #hometaxSection .ht-rvw-d { font-size:13px; color:#6b7a8d; margin:4px 0 12px; }
+      #hometaxSection .ht-rvw-g { font-size:12.5px; font-weight:800; color:#0F766E; margin:14px 0 4px; }
+      #hometaxSection .ht-rvw-r { display:grid; grid-template-columns:130px 1fr; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid #F0F2F5; }
+      #hometaxSection .ht-rvw-r:last-child { border-bottom:0; }
+      #hometaxSection .ht-rvw-k { font-size:13.5px; color:#3d4b5c; font-weight:600; }
+      #hometaxSection .ht-rvw-r input, #hometaxSection .ht-rvw-r select { width:100%; padding:9px 11px; border:1px solid #d6dde8; border-radius:9px; font-size:15px; font-family:inherit; text-align:right; background:#fff; font-variant-numeric:tabular-nums; }
+      #hometaxSection .ht-rvw-r .ht-rvw-two { display:flex; gap:6px; } #hometaxSection .ht-rvw-r .ht-rvw-two > * { flex:1; text-align:left; }
+      #hometaxSection .ht-rvw-r input:focus, #hometaxSection .ht-rvw-r select:focus { outline:none; border-color:#185FA5; box-shadow:0 0 0 3px rgba(24,95,165,.15); }
+      #hometaxSection .ht-rvw-r.doc input { background:#FFF8E6; border-color:#EBCB7A; }
+      #hometaxSection .ht-rvw-r.bad input, #hometaxSection .ht-rvw-r.bad select { background:#FDECEC; border-color:#D9534F; }
+      #hometaxSection .ht-rvw-m { grid-column:1 / -1; font-size:12px; color:#A32D2D; margin-top:-2px; }
+      #hometaxSection .ht-rvw-note { font-size:12px; color:#9aa6b2; margin:10px 0 6px; }
+      @media (max-width:560px) { #hometaxSection .ht-rvw-r { grid-template-columns:104px 1fr; } }
       #hometaxSection .ht-wiz-chk { display:inline-flex; }
       #hometaxSection[data-wiz="2"]:not([data-wiz-all="1"]) .ht-s2-hide { display:none !important; }
       @media (max-width:560px) { #hometaxSection .ht-wiz-st { font-size:12px; gap:5px; } #hometaxSection .ht-wiz-st span { width:21px; height:21px; font-size:11px; } }
@@ -1370,6 +1388,10 @@
     </div>
     <div id="ht-wiz-nav2" class="ht-wiz-nav hidden">
       <button type="button" class="btn" onclick="htWizGo(1)">← 이전</button>
+    </div>
+    <div id="ht-review" class="ht-rvw"></div>
+    <div id="ht-wiz-nav3" class="ht-wiz-nav">
+      <button type="button" class="btn" onclick="htWizGo(2)">← 이전</button>
     </div>
     <button class="btn btn-primary btn-full" id="ht-analyze-btn" onclick="doHometaxAnalyze()">입력 정보로 분석하기</button>
     <div id="ht-wiz-loading" class="ht-wiz-loading hidden">
@@ -4566,15 +4588,72 @@ function htWizGo(step, opts) {
       const needed = [...row.querySelectorAll("[id]")].some(el => miss.has(el.id));
       row.classList.toggle("ht-s2", HT_S2_ROWS.includes(t) || needed);
     });
-    document.getElementById("ht-analyze-btn").textContent = "분석하기";
     // 2단계는 꼭 필요한 칸만 (직접 입력 모드는 전부)
     HT_S2_HIDE.forEach(id => { const el = document.getElementById(id); const box = el && (el.closest(".ht-f") || el.closest(".ht-chk") || el.closest("label")); if (box) box.classList.add("ht-s2-hide"); });
   }
-  if (step === 3 && opts.loading) document.getElementById("ht-wiz-loading").classList.remove("hidden");
+  if (step === 2) document.getElementById("ht-analyze-btn").textContent = "다음";
+  if (step === 3) { htReviewRender(); document.getElementById("ht-analyze-btn").textContent = "확인했어요, 분석하기"; }
+  if (step === 4 && opts.loading) document.getElementById("ht-wiz-loading").classList.remove("hidden");
   const top = document.getElementById("hometaxSection");
   if (!opts.noScroll && top) top.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function htWizManual() { htWizGo(2, { all: true }); }
+// 3단계 — 분석에 꼭 필요한 값만 모아 보여주고 여기서 바로 고칠 수 있게 (원래 입력 칸과 연결)
+function htReviewRender() {
+  const box = document.getElementById("ht-review");
+  if (!box) return;
+  const g = id => document.getElementById(id);
+  const warn = htSanityForm(htReadForm());
+  const badMsg = {}; warn.forEach(w => (w.ids || []).forEach(id => { badMsg[id] = w.msg; }));
+  const money = (id, label) => { const el = g(id); if (!el) return ""; return { id, label, kind: "money" }; };
+  const rows = [];
+  const yrs = [...document.querySelectorAll("#ht-years input[id$='-vat']")];
+  const salesRows = yrs.map(el => { const i = el.id.match(/ht-y(\d+)-vat/)[1]; return { id: el.id, label: `${(g(`ht-y${i}-year`) || {}).value || ""}년 매출`, kind: "money" }; });
+  const ytd = g("ht-ytd-sales");
+  if (ytd && ytd.value) salesRows.push({ id: "ht-ytd-sales", label: `올해 매출${(g("ht-ytd-month") || {}).value ? ` (${g("ht-ytd-month").value}월까지)` : ""}`, kind: "money" });
+  rows.push(["매출", salesRows]);
+  rows.push(["재무", [money("ht-assets", "총자산"), money("ht-debt", "총부채"), money("ht-short-borrow", "단기차입금"), money("ht-long-borrow", "장기차입금"),
+    { id: "ht-opincome", label: "영업이익", kind: "signed" }].filter(Boolean)]);
+  rows.push(["업체·대표자", [{ id: "ht-founded", label: "창업년월", kind: "founded" }, { id: "ht-employees", label: "직원 수", kind: "int", unit: "명" },
+    { id: "ht-nice", label: "신용점수 NICE", kind: "int" }, { id: "ht-kcb", label: "신용점수 KCB", kind: "int" },
+    g("ht-ls-total") ? { id: "ht-ls-total", label: "기대출 총액", kind: "money" } : null].filter(Boolean)]);
+  const inputHtml = r => {
+    const src = g(r.id); if (!src) return "";
+    if (r.kind === "founded") {
+      const y = g("ht-founded-y"), m = g("ht-founded-m");
+      return `<div class="ht-rvw-two"><select data-src="ht-founded-y">${y ? y.innerHTML : ""}</select><select data-src="ht-founded-m">${m ? m.innerHTML : ""}</select></div>`;
+    }
+    const attrs = r.kind === "int" ? `inputmode="numeric" maxlength="${r.id.includes("kcb") || r.id.includes("nice") ? 4 : 6}"` : `inputmode="numeric"`;
+    return `<input type="text" ${attrs} data-src="${r.id}" data-kind="${r.kind}" value="${escapeHtml(src.value || "")}" placeholder="미입력" />`;
+  };
+  box.innerHTML = `<div class="ht-rvw-t">입력된 내용이 맞는지 확인해주세요</div>
+    <div class="ht-rvw-d">분석에 꼭 필요한 값이에요. 틀린 값은 여기서 바로 고칠 수 있어요.</div>` +
+    rows.filter(([, list]) => list.length).map(([title, list]) => `<div class="ht-rvw-g">${title}</div>` + list.map(r => {
+      const src = g(r.id) || {};
+      const bad = badMsg[r.id] || (r.kind === "founded" && (badMsg["ht-founded-y"] || badMsg["ht-founded-m"]));
+      const doc = src.classList && src.classList.contains("ht-verify");
+      return `<div class="ht-rvw-r${bad ? " bad" : doc ? " doc" : ""}"><div class="ht-rvw-k">${r.label}</div><div>${inputHtml(r)}</div>${bad ? `<div class="ht-rvw-m">⚠️ ${escapeHtml(bad)}</div>` : ""}</div>`;
+    }).join("")).join("") + `<div class="ht-rvw-note">노란 칸은 서류에서 읽은 값이에요. 원본과 다르면 고쳐 주세요.</div>`;
+  // 선택값 맞추기 + 바꾸면 원래 칸에 반영
+  box.querySelectorAll("select[data-src]").forEach(sel => { const o = g(sel.dataset.src); if (o) sel.value = o.value; });
+  box.querySelectorAll("[data-src]").forEach(el => {
+    const sync = () => {
+      const o = g(el.dataset.src); if (!o) return;
+      if (el.tagName === "INPUT") {
+        if (el.dataset.kind === "money") formatMoneyInput(el);
+        else if (el.dataset.kind === "signed" && typeof htSignedMoney === "function") htSignedMoney(el);
+        else if (el.dataset.kind === "int") el.value = el.value.replace(/\D/g, "").slice(0, Number(el.getAttribute("maxlength")) || 6);
+      }
+      o.value = el.value;
+      o.classList.remove("ht-verify-bad");
+      if (o.id === "ht-ls-total") o.dataset.manual = o.value ? "1" : "";
+      o.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+      if (el.tagName === "INPUT" && el.dataset.kind === "money") formatMoneyInput(o);
+      const row = el.closest(".ht-rvw-r"); if (row) row.classList.remove("bad");
+    };
+    el.addEventListener(el.tagName === "SELECT" ? "change" : "input", sync);
+  });
+}
 function htWizAfterFill() { if (htWizOn() && document.getElementById("hometaxSection").dataset.wiz === "1") htWizGo(2, { all: false }); }
 // Basic — 한 번 분석한 사업자로 고정: 입력 칸·인증 창에 자동으로 채우고 바꾸지 못하게
 function htBasicBizLock() {
@@ -6207,8 +6286,11 @@ async function doHometaxAnalyze() {
     return;
   }
 
-  // 앞뒤가 안 맞는 값이 있으면 분석 전에 한 번 확인
-  const warn = htSanityForm(input);
+  // Basic 4단계 — 2단계에서 '다음'을 누르면 3단계(내용 확인)로
+  const wzStep = htWizOn() ? document.getElementById("hometaxSection").dataset.wiz : "";
+  if (wzStep === "2") { htWizGo(3); return; }
+  // 앞뒤가 안 맞는 값이 있으면 분석 전에 한 번 확인 (3단계 화면에서 이미 보여준 경우는 생략)
+  const warn = wzStep === "3" ? [] : htSanityForm(input);
   if (warn.length) {
     warn.forEach(w => htMarkVerify(w.ids, true, w.msg));
     if (!confirm(`확인이 필요한 값이 있어요.\n\n${warn.map(w => "· " + w.msg).join("\n")}\n\n그대로 분석할까요?`)) {
@@ -6222,12 +6304,12 @@ async function doHometaxAnalyze() {
     const biz = String(input.business_number || "").replace(/\D/g, "");
     if (biz.length !== 10) { alertError("Basic 요금제는 사업자등록번호를 입력해야 분석할 수 있어요."); return; }
     const fmt = `${biz.slice(0, 3)}-${biz.slice(3, 5)}-${biz.slice(5)}`;
-    if (!userBasicBiz && !confirm(`Basic 요금제는 처음 분석한 사업자 1곳만 계속 분석할 수 있어요.\n\n분석하려는 사업자번호 ${fmt} 가 맞습니까?\n(확인을 누르면 이 사업자로 등록돼요. 이후 변경은 문의하기로 요청해 주세요)`)) return;
+    if (!userBasicBiz && !confirm(`Basic 요금제는 처음 분석한 사업자 1곳만 계속 분석할 수 있어요.\n\n분석하려는 사업자번호 ${fmt} 가 맞습니까?\n(확인을 누르면 이 사업자로 등록돼요. 변경은 30일에 한 번 할 수 있어요)`)) return;
   }
   const btn = document.getElementById("ht-analyze-btn");
   btn.disabled = true; btn.textContent = "분석 중...";
   const wiz = htWizOn();
-  if (wiz) { const r0 = document.getElementById("ht-results"); r0.classList.add("hidden"); htWizGo(3, { loading: true }); }
+  if (wiz) { const r0 = document.getElementById("ht-results"); r0.classList.add("hidden"); htWizGo(4, { loading: true }); }
   let dr;
   try {
     dr = await api("POST", "/hometax/limit", { input, consume: true });   // 이용 확인 + 예상 한도(서버 계산)
@@ -6242,11 +6324,11 @@ async function doHometaxAnalyze() {
   } catch (e) {
     alertError(e.message);
     if (e.message.includes("부족") || e.message.includes("구독이 필요")) openPaymentModal();
-    btn.disabled = false; btn.textContent = wiz ? "분석하기" : "입력 정보로 분석하기";
-    if (wiz) htWizGo(2);
+    btn.disabled = false; btn.textContent = "입력 정보로 분석하기";
+    if (wiz) htWizGo(3);
     return;
   }
-  btn.disabled = false; btn.textContent = wiz ? "분석하기" : "입력 정보로 분석하기";
+  btn.disabled = false; btn.textContent = "입력 정보로 분석하기";
   if (wiz) document.getElementById("ht-wiz-loading").classList.add("hidden");
 
   const r = analyzeHometax(input, { limit: dr.limit });
