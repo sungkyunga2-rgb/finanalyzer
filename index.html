@@ -2207,8 +2207,8 @@ document.addEventListener("click", e => { const w = document.getElementById("fab
     </div>
     <p class="modal-desc">궁금한 점이나 제안하고 싶은 내용을 남겨주시면 확인 후 답변드릴게요.</p>
     <div class="field">
-      <label>연락받으실 이메일 (선택)</label>
-      <input type="email" id="contactus-email" placeholder="답변 받으실 이메일" />
+      <label>연락받으실 이메일 (필수)</label>
+      <input type="email" id="contactus-email" placeholder="답변 받으실 이메일" required />
     </div>
     <div class="field">
       <label>문의 내용</label>
@@ -8435,6 +8435,12 @@ async function submitContactUs() {
   const message = document.getElementById("contactus-message").value.trim();
   const errEl = document.getElementById("contactus-error");
   errEl.style.display = "none";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errEl.textContent = "연락받으실 이메일을 정확히 입력해주세요.";
+    errEl.style.display = "block";
+    document.getElementById("contactus-email").focus();
+    return;
+  }
   if (!message) {
     errEl.textContent = "문의 내용을 입력해주세요.";
     errEl.style.display = "block";
