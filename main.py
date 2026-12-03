@@ -4946,12 +4946,13 @@ def _admin_plan_status(db: Session, u) -> dict:
         if owner_sub and owner_sub.status in ("active", "cancel_scheduled", "past_due"):
             cyc = {"quarter": "3개월", "year": "연간"}.get(owner_sub.cycle or "month", "월간")
             extra = " · 해지 예정" if owner_sub.status == "cancel_scheduled" else " · 결제 실패" if owner_sub.status == "past_due" else ""
-            end = (owner_sub.period_end + timedelta(hours=9)).strftime("%m/%d") if owner_sub.period_end else ""
-            return {"label": f"{lab} {cyc}{extra}" + (f" (~{end})" if end else ""), "kind": "fail" if owner_sub.status == "past_due" else tier}
+            end = (owner_sub.period_end + timedelta(hours=9)).strftime("%Y-%m-%d") if owner_sub.period_end else ""
+            return {"label": f"{lab} {cyc}{extra}", "kind": "fail" if owner_sub.status == "past_due" else tier, "end": end,
+                    "end_kind": "만료" if owner_sub.status == "cancel_scheduled" else "다음 결제"}
         exp = getattr(team, "plan_expires_at", None)
         if exp and exp < datetime.utcnow():
             return {"label": "무료 (관리자 지정 만료)", "kind": "free"}
-        return {"label": f"{lab} (관리자 지정{', ~' + (exp + timedelta(hours=9)).strftime('%m/%d') if exp else ''})", "kind": tier}
+        return {"label": f"{lab} (관리자 지정)", "kind": tier, "end": (exp + timedelta(hours=9)).strftime("%Y-%m-%d") if exp else "", "end_kind": "만료" if exp else "만료 없음"}
     except Exception as e:
         print(f"[admin] 구독 상태 오류: {e!r}")
         return {"label": "-", "kind": "free"}

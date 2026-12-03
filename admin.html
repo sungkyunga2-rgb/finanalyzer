@@ -367,14 +367,15 @@ function renderUserList(d) {
       <td>${u.rep_name || "-"}</td>
       <td>${u.phone || "-"}</td>
       <td>${u.plan ? `<span style="display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;${({pro:"background:#E8EEFB;color:#1E3A8A;", basic:"background:#E6F4F1;color:#0F766E;", fail:"background:#FDECEC;color:#B42318;", free:"background:#F1F3F6;color:#6b7a8d;"})[u.plan.kind] || ""}">${u.plan.label}</span>` : "-"}</td>
+      <td style="white-space:nowrap;">${u.plan && u.plan.end ? `${u.plan.end}<div style="font-size:11px;color:#9aa7b8;">${u.plan.end_kind}</div>` : (u.plan && u.plan.end_kind === "만료 없음" ? `<span style="color:#9aa7b8;">만료 없음</span>` : "-")}</td>
       <td style="text-align:right;font-weight:700;">${u.remaining_count}건</td>
       <td>${u.created_at ? u.created_at.slice(0,10) : "-"}</td>
     </tr>`).join("");
   card.innerHTML = `
     <div class="section-title">전체 가입자 (${d.count}명)</div>
     <table>
-      <thead><tr><th>회사명</th><th>이메일</th><th>대표자</th><th>휴대폰</th><th>구독 상태</th><th>잔여횟수</th><th>가입일</th></tr></thead>
-      <tbody>${rows || `<tr><td colspan="7" style="text-align:center;color:#9aa7b8;">가입자가 없습니다.</td></tr>`}</tbody>
+      <thead><tr><th>회사명</th><th>이메일</th><th>대표자</th><th>휴대폰</th><th>구독 상태</th><th>만료·결제일</th><th>잔여횟수</th><th>가입일</th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="8" style="text-align:center;color:#9aa7b8;">가입자가 없습니다.</td></tr>`}</tbody>
     </table>`;
 }
 
