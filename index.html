@@ -10252,7 +10252,7 @@ window.addEventListener("DOMContentLoaded", () => {
     } else if (params.get("payment")) {
       handlePaymentCallback();
     } else {
-      showPage("dashboard");
+      showPage(isMobileDevice() ? "landing" : "dashboard");     // 휴대폰은 처음 켜면 홈 화면부터
       retryPendingPayment();
     }
     refreshMe();
