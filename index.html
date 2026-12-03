@@ -4959,7 +4959,7 @@ function htRenderLoans(list) {
   const rows = (list && list.length) ? list : [{ org: "", date: "", amount: null }];
   box.innerHTML = rows.map((l, i) => `
     <div class="ht-loan-row">
-      <select id="ht-loan-${i}-kind" class="ht-loan-kind"><option value="">구분</option><option value="personal">개인대출</option><option value="business">사업자대출</option></select>
+      <select id="ht-loan-${i}-kind" class="ht-loan-kind"><option value="">구분</option><option value="personal">개인대출</option><option value="business">사업자대출</option><option value="policy">정책자금</option></select>
       <input type="text" id="ht-loan-${i}-org" placeholder="기관·종류 (예: 신용보증기금, ○○카드 카드론)" />
       <input type="text" id="ht-loan-${i}-date" placeholder="시기 (예: 2024.03)" />
       <input type="text" inputmode="numeric" class="ht-loan-amt" id="ht-loan-${i}-amount" placeholder="금액 (원)" oninput="formatMoneyInput(this)" />
@@ -4969,7 +4969,7 @@ function htRenderLoans(list) {
     document.getElementById(`ht-loan-${i}-org`).value = l.org || "";
     document.getElementById(`ht-loan-${i}-date`).value = l.date || "";
     htSetMoney(`ht-loan-${i}-amount`, l.amount);
-    document.getElementById(`ht-loan-${i}-kind`).value = l.kind === "personal" || l.kind === "business" ? l.kind : "";
+    document.getElementById(`ht-loan-${i}-kind`).value = l.kind === "personal" ? "personal" : l.kind === "business" ? htLsKind(l) : "";      // 정책자금 기관이면 '정책자금'으로
   });
   htToggleLoans();
 }
@@ -4982,6 +4982,10 @@ function htReadLoans() {
                 date: document.getElementById(`ht-loan-${i}-date`).value.trim(),
                 amount: htMoney(`ht-loan-${i}-amount`),
                 kind: document.getElementById(`ht-loan-${i}-kind`).value };
+    if (l.kind === "policy") {      // 정책자금 = 사업자 대출로 넘기되, 기관명으로 정책자금임을 알 수 있게
+      l.kind = "business";
+      if (!HT_POLICY_RE.test(l.org.replace(/\s/g, ""))) l.org = l.org ? `${l.org} (정책자금)` : "정책자금";
+    }
     if (l.org || l.date || l.amount !== null) list.push(l);
   }
   return list;
