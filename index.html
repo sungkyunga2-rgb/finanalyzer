@@ -2,9 +2,10 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <script>/* 로그인 상태로 새로고침할 때 첫 화면(소개 페이지)이 잠깐 보이지 않게 */ try { if (localStorage.getItem("fa_token")) document.documentElement.classList.add("fa-boot"); } catch (e) {} setTimeout(function () { document.documentElement.classList.remove("fa-boot"); }, 4000);</script>
-<style>.fa-boot .page { visibility: hidden; }</style>
+<style>.fa-boot .page { visibility: hidden; } html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }</style>
+<script>/* 아이폰 사파리는 확대 금지 설정을 무시해서 두 손가락 확대를 직접 막음 */ document.addEventListener("gesturestart", function (e) { e.preventDefault(); }, { passive: false });</script>
 <!-- 앱 설치(PWA) -->
 <link rel="manifest" href="manifest.webmanifest" />
 <meta name="theme-color" content="#185FA5" />
@@ -122,6 +123,7 @@
     .metric-value { font-size: 22px !important; }
   }
   .main { max-width: 760px; margin: 0 auto; padding: 2rem 1.5rem; }
+  @media (max-width: 640px) { .main { padding: 1.25rem 18px 2rem; } .ht-auto-btns { display:grid !important; grid-template-columns:1fr; } .ht-auto-btns .btn { width:100%; } }
 
   /* ── 카드 ── */
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; margin-bottom: 1rem; }
@@ -329,8 +331,9 @@
     .dashboard-ad-col { display: none; }
   }
   .ht-sample-btn { display:none; }
+  .dashboard-main-col { min-width: 0; }
   @media (max-width: 900px) {
-    .dashboard-grid { grid-template-columns: 1fr; }
+    .dashboard-grid { grid-template-columns: minmax(0, 1fr); }     /* 내용이 넓어도 화면 밖으로 밀려나지 않게 */
     .sample-report-card { display:none; }
     .ht-sample-btn { display:inline-flex; }
   }
@@ -1055,7 +1058,7 @@
       <p style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:10px;">
         공동인증서·휴대폰·간편인증으로 인증하면 아래 정보가 자동으로 채워집니다. 이미 입력한 칸도 인증으로 받은 정보로 바뀝니다.
       </p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <div class="ht-auto-btns" style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" class="btn btn-primary" onclick="htStartAuto('direct')">🔐 본인 인증하기</button>
         <button type="button" class="btn ht-loan-btn" onclick="htLoanOpen()">🏦 대출현황 불러오기<small>(공동인증서만 가능)</small></button>
       </div>
@@ -1159,6 +1162,11 @@
       #hometaxSection .ht-wiz-st.on { color:#0d3b7c; } #hometaxSection .ht-wiz-st.on span { background:#185FA5; color:#fff; }
       #hometaxSection .ht-wiz-st.done span { background:#E7F6EF; color:#0F6E56; } #hometaxSection .ht-wiz-st.done { color:#0F6E56; }
       #hometaxSection .ht-wiz-ln { flex:1; height:2px; background:#EEF2F7; min-width:12px; }
+      @media (max-width:560px) {
+        #hometaxSection .ht-wiz-bar { gap:4px; padding:10px 10px; }
+        #hometaxSection .ht-wiz-st { flex-direction:column; gap:4px; font-size:11.5px; }
+        #hometaxSection .ht-wiz-ln { min-width:6px; margin-bottom:18px; }
+      }
       #hometaxSection .ht-wiz-guide { background:#FFF8E6; border:1px solid #F3DFA6; border-radius:14px; padding:14px 16px; margin-bottom:12px; }
       #hometaxSection .ht-wiz-guide.hidden { display:none; }
       #hometaxSection .ht-wiz-guide-t { font-size:15.5px; font-weight:800; color:#7A4F00; margin-bottom:4px; }
