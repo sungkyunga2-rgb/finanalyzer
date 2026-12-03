@@ -2175,8 +2175,8 @@ document.addEventListener("click", e => { const w = document.getElementById("fab
     </div>
     <p class="modal-desc">어떤 화면에서 어떤 문제가 있었는지 알려주시면 빠르게 확인할게요.</p>
     <div class="field">
-      <label>연락받으실 이메일 (선택)</label>
-      <input type="email" id="bugreport-email" placeholder="답변 받으실 이메일" />
+      <label>연락받으실 이메일 (필수)</label>
+      <input type="email" id="bugreport-email" placeholder="답변 받으실 이메일" required />
     </div>
     <div class="field">
       <label>오류 내용</label>
@@ -8367,6 +8367,12 @@ async function submitBugReport() {
   const message = document.getElementById("bugreport-message").value.trim();
   const errEl = document.getElementById("bugreport-error");
   errEl.style.display = "none";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errEl.textContent = "연락받으실 이메일을 정확히 입력해주세요.";
+    errEl.style.display = "block";
+    document.getElementById("bugreport-email").focus();
+    return;
+  }
   if (!message) {
     errEl.textContent = "오류 내용을 입력해주세요.";
     errEl.style.display = "block";
