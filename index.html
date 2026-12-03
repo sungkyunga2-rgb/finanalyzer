@@ -298,6 +298,25 @@
   .mt1 { margin-top: 1rem; }
   .error-msg { color: var(--danger); font-size: 13px; margin-top: 6px; display: none; }
 
+  /* ── 휴대폰 아래 탭 메뉴 (PC는 위 메뉴 그대로) ── */
+  .fa-tabbar { display: none; }
+  @media (max-width: 640px) {
+    .fa-tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; left: 0; right: 0; bottom: 0; z-index: 450;
+      background: rgba(255,255,255,.97); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-top: 1px solid #E6EAF0;
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 16px rgba(16,24,40,.06); }
+    .fa-tabbar.hidden { display: none; }
+    .fa-tab { display: flex; flex-direction: column; align-items: center; gap: 3px; border: none; background: none; color: #8A96A6; font-size: 11px; font-weight: 600;
+      font-family: inherit; padding: 4px 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .fa-tab svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .fa-tab.on { color: #185FA5; }
+    body.has-tabbar { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+    body.has-tabbar .fab-wrap { bottom: calc(84px + env(safe-area-inset-bottom)); }
+    /* 위 메뉴는 로고·이용 배지(+뒤로가기·시작하기)만 */
+    header .header-right .btn:not(.btn-primary):not(.nav-back) { display: none !important; }
+  }
+  .fa-mlinks { display: none; }
+  @media (max-width: 640px) { .fa-mlinks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .fa-mlinks .btn { width: 100%; padding: 12px 6px; font-size: 14px; } }
+
   /* ── 오른쪽 아래 도움 메뉴 (상담 신청·문의하기·오류신고) — 접었다 폈다 ── */
   .fab-wrap { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 500; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
   .fab-menu { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; transition: opacity .18s, transform .18s; }
@@ -1717,6 +1736,12 @@
   <div class="main" style="max-width:480px;">
     <h2 style="font-size:20px;font-weight:600;margin-bottom:1.5rem;letter-spacing:-0.02em;">내 정보</h2>
 
+    <!-- 휴대폰: 아래 탭에 없는 메뉴 -->
+    <div class="fa-mlinks" style="margin-bottom:1rem;">
+      <button class="btn" onclick="showPage('charge')">💳 구독</button>
+      <button class="btn" onclick="goCommunity()">💬 커뮤니티</button>
+      <button class="btn" onclick="doLogout()">로그아웃</button>
+    </div>
     <!-- 팀 관리 — 요금제가 모두 1명이라 숨김 (기능은 남겨둠) -->
     <div class="card hidden" id="myinfo-team-link" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
       <div>
@@ -2149,6 +2174,9 @@
 <!-- 토스트 컨테이너 -->
 <div class="toast-wrap" id="toastWrap"></div>
 
+<!-- 휴대폰 아래 탭 메뉴 -->
+<nav class="fa-tabbar hidden" id="faTabbar" aria-label="메뉴"></nav>
+
 <!-- 도움 메뉴 (모든 페이지 공통) — 버튼 하나로 접었다 폈다 -->
 <div class="fab-wrap" id="fabWrap">
   <div class="fab-menu" id="fabMenu">
@@ -2324,7 +2352,7 @@ function renderHeaderNav(pageName) {
   const back = NAV_BACK[pageName];
   const current = NAV_CURRENT[pageName];
   let html = "";
-  if (back) html += `<button class="btn" onclick="${back.action}">${back.label}</button>`;
+  if (back) html += `<button class="btn nav-back" onclick="${back.action}">${back.label}</button>`;
   html += `<span class="credit-badge">잔여횟수 0건</span>`;
   NAV_ITEMS.forEach(item => {
     if (item.key === current) return;
@@ -2335,10 +2363,34 @@ function renderHeaderNav(pageName) {
   updateCreditBadges(false);
 }
 
+// 휴대폰 아래 탭 메뉴
+const FA_TAB_IC = {
+  home: '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>',
+  dashboard: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 16v-4M12 16V8M16 16v-6"/></svg>',
+  grants: '<svg viewBox="0 0 24 24"><path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  history: '<svg viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 12h8M8 16h5"/></svg>',
+  myinfo: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  community: '<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
+  login: '<svg viewBox="0 0 24 24"><path d="M15 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5M15 12H3"/></svg>',
+};
+const FA_TAB_OF = { landing: "home", dashboard: "dashboard", grants: "grants", history: "history", myinfo: "myinfo", withdraw: "myinfo", team: "myinfo", charge: "myinfo",
+  community: "community", communityWrite: "community", communityDetail: "community", login: "login", register: "login" };
+function faTabbarRender(page) {
+  const bar = document.getElementById("faTabbar");
+  if (!bar) return;
+  const tabs = token
+    ? [["home", "홈", "showPage('landing')"], ["dashboard", "분석하기", "showPage('dashboard')"], ["grants", "지원공고", "goGrants()"], ["history", "분석이력", "goHistory()"], ["myinfo", "내 정보", "showPage('myinfo')"]]
+    : [["home", "홈", "showPage('landing')"], ["grants", "지원공고", "goGrants()"], ["community", "커뮤니티", "goCommunity()"], ["login", "로그인", "showPage('login')"]];
+  const cur = FA_TAB_OF[page] || "";
+  bar.innerHTML = tabs.map(([k, l, a]) => `<button type="button" class="fa-tab${k === cur ? " on" : ""}" onclick="${a}" aria-label="${l}"${k === cur ? ' aria-current="page"' : ""}>${FA_TAB_IC[k]}<span>${l}</span></button>`).join("");
+  bar.classList.remove("hidden");
+  document.body.classList.add("has-tabbar");
+}
 function showPage(name) {
   document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
   document.getElementById("page-" + name).classList.add("active");
   renderHeaderNav(name);
+  faTabbarRender(name);
   window.scrollTo(0, 0);
   if (name === "landing") {
     updateLandingHeader();
