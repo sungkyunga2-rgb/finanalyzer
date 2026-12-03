@@ -9758,12 +9758,14 @@ function htYearAsk() {
 function htYearOff(p) { return p.quarter_month ? Math.floor((1 - p.quarter_month / p.price) * 100) : 0; }   // 월간 요금 대비
 function setSubCycle(c) {
   subCycle = c === "quarter" ? "quarter" : "month";
-  renderPlanCards(subState && subState.plans);
+  renderPlanCards(planShown || (subState && subState.plans));      // 지금 보여주는 요금제만 (Basic 이용 중이면 Pro만)
 }
 function toggleSubCycle() { setSubCycle(subCycle === "quarter" ? "month" : "quarter"); }
+let planShown = null;      // 화면에 보여주는 요금제 목록 (월간/3개월을 바꿔도 그대로)
 function renderPlanCards(plans) {
   const grid = document.getElementById("plan-grid");
   plans = plans || [];
+  planShown = plans;
   if (plans.length === 1 && !selectedPlan) selectedPlan = plans[0].id;   // 요금제가 하나면 바로 선택
   // 월간/3개월 스위치
   const sw = document.getElementById("plan-cycle");
