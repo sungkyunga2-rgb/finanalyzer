@@ -104,13 +104,15 @@
 
   /* ── 모바일 헤더 대응 ── */
   @media (max-width: 640px) {
-    header { padding: 0 10px; }
+    header { padding: 0 16px; gap: 10px; }
     header .logo { font-size: 15px; flex-shrink: 0; }
     .header-right {
-      gap: 6px;
+      gap: 8px;
       flex-wrap: nowrap;
       overflow-x: auto;
-      max-width: calc(100vw - 80px);
+      max-width: calc(100vw - 104px);
+      padding: 4px 2px;
+      scroll-padding-inline: 8px;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
     }
@@ -1715,8 +1717,8 @@
   <div class="main" style="max-width:480px;">
     <h2 style="font-size:20px;font-weight:600;margin-bottom:1.5rem;letter-spacing:-0.02em;">내 정보</h2>
 
-    <!-- 팀·요금제 (비밀번호 확인 없이 항상 표시) -->
-    <div class="card" id="myinfo-team-link" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+    <!-- 팀 관리 — 요금제가 모두 1명이라 숨김 (기능은 남겨둠) -->
+    <div class="card hidden" id="myinfo-team-link" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
       <div>
         <div style="font-size:14px;font-weight:600;">팀 관리</div>
         <div style="font-size:12px;color:var(--text2);margin-top:2px;">요금제별 사용자 수 확인 · 팀원 초대 · 초대 수락</div>
@@ -1919,7 +1921,6 @@
         <p style="font-size:11.5px;color:rgba(255,255,255,.7);margin-top:8px;line-height:1.6;">등록된 카드로 바로 결제돼요. Basic 남은 기간 금액은 빼고 결제하며, 이용기간은 오늘부터 새로 시작해요.</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:1rem;">
-        <button class="btn btn-primary" onclick="goTeam()">팀 관리 (팀원 초대)</button>
         <button class="btn hidden" id="sub-cancel-btn" onclick="cancelSubscription()">구독 해지</button>
         <button class="btn btn-primary hidden" id="sub-resume-btn" onclick="resumeSubscription()">해지 취소</button>
       </div>
@@ -1938,7 +1939,6 @@
     <div class="card hidden" id="sub-admin-card">
       <div class="card-title" style="margin-bottom:.5rem;">요금제 이용 중</div>
       <p style="font-size:13px;color:var(--text2);line-height:1.6;" id="sub-admin-text"></p>
-      <button class="btn btn-primary" style="margin-top:.75rem;" onclick="goTeam()">팀 관리</button>
     </div>
 
     <!-- 구독 신청 -->
@@ -9456,7 +9456,7 @@ function renderSubscription(d) {
 
   if (d.is_team_member) {
     document.getElementById("sub-member-text").textContent =
-      `소속 팀의 ${d.team_plan_label} 요금제를 사용 중입니다. 결제와 요금제 관리는 팀 대표가 합니다. 팀 정보는 '팀 관리'에서 확인할 수 있습니다.`;
+      `소속 팀의 ${d.team_plan_label} 요금제를 사용 중입니다. 결제와 요금제 관리는 팀 대표가 합니다.`;
     document.getElementById("sub-member-card").classList.remove("hidden");
   } else if (sub) {
     renderCurrentSubscription(sub);
