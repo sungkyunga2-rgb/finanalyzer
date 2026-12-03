@@ -1233,6 +1233,7 @@
       #hometaxSection .ht-wiz-nav { display:flex; gap:8px; margin-top:12px; }
       #hometaxSection .ht-wiz-nav.hidden { display:none; }
       #hometaxSection .ht-wiz-skip { margin:0 auto; border:none; background:none; color:#6b7a8d; text-decoration:underline; font-size:13.5px; }
+      #hometaxSection .ht-wiz-skip.ht-wiz-skip-btn { width:100%; padding:13px 16px; border:1.5px solid #185FA5; border-radius:12px; background:#fff; color:#185FA5; text-decoration:none; font-size:15px; font-weight:700; }
       #hometaxSection .ht-wiz-loading { text-align:center; background:#fff; border:1px solid #E3E8EF; border-radius:16px; padding:40px 20px; }
       #hometaxSection .ht-wiz-loading.hidden { display:none; }
       #hometaxSection .ht-wiz-spin { width:42px; height:42px; border:4px solid #E3ECF7; border-top-color:#185FA5; border-radius:50%; margin:0 auto 14px; animation:htspin .9s linear infinite; }
@@ -4727,12 +4728,14 @@ const HT_LOAN_KIND = { personal: "개인대출", business: "사업자대출" };
 // ── Basic 3단계: 1 인증·서류 → 2 인증으로 안 나오는 정보 → 3 분석 중·결과 ──
 const HT_S2_ROWS = ["신용점수", "기대출", "고용", "대표자", "기업 현황"];
 const HT_S2_HIDE = ["ht-co-kcb", "ht-co-nice", "ht-rec-type", "ht-emp-avg", "ht-naeil", "ht-umbrella", "ht-emp-inc", "ht-factory", "ht-smart", "ht-rep-assets"];
-function htWizOn() { return userTier !== "pro"; }      // Basic·무료 이용은 단계별 화면, Pro는 한 화면
+function htWizOn() { return true; }      // 모든 요금제 단계별 화면 (Pro는 2단계에서 칸을 전부 보여줌)
 function htWizGo(step, opts) {
   const sec = document.getElementById("hometaxSection");
   if (!sec) return;
   if (!htWizOn()) { delete sec.dataset.wiz; ["ht-wiz-bar", "ht-wiz-guide", "ht-wiz-nav1", "ht-wiz-nav2", "ht-wiz-loading"].forEach(id => document.getElementById(id).classList.add("hidden")); return; }
   opts = opts || {};
+  if (step === 2 && userTier === "pro") opts.all = true;      // Pro — 추가 정보 칸 전부
+  { const sk = document.querySelector("#ht-wiz-nav1 .ht-wiz-skip"); if (sk) sk.classList.toggle("ht-wiz-skip-btn", userTier === "pro"); }
   sec.dataset.wizPrev = sec.dataset.wiz || "";
   sec.dataset.wiz = String(step);
   if (opts.all !== undefined) sec.dataset.wizAll = opts.all ? "1" : "";
@@ -4877,6 +4880,7 @@ function htWizInit() {
   if (!sec) return;
   if (!htWizOn()) return htWizGo(0);
   if (!sec.dataset.wiz) htWizGo(1, { noScroll: true });
+  { const sk = document.querySelector("#ht-wiz-nav1 .ht-wiz-skip"); if (sk) sk.classList.toggle("ht-wiz-skip-btn", userTier === "pro"); }
 }
 
 // Basic — 기대출은 종류(드롭다운)+금액 줄과 총액 (분석에는 같은 목록 형태로 넘김)
@@ -7440,7 +7444,8 @@ const RV_CSS = `
   .rv-sale-y { font-size:13px; color:#6b7a8d; font-weight:600; }
   .rv-sale-bar { height:12px; background:#EEF2F7; border-radius:99px; overflow:hidden; }
   .rv-sale-bar span { display:block; height:100%; background:linear-gradient(90deg,#9cc3ee,#185FA5); border-radius:99px; }
-  .rv-sale-v { font-size:14px; font-weight:700; color:#1a1a18; white-space:nowrap; }
+  .rv-sale-v { font-size:14px; font-weight:700; color:#1a1a18; white-space:normal; min-width:0; line-height:1.45; }
+  .rv-sale-v .rv-dim, .rv-sale-v .rv-pill { display:inline-block; white-space:nowrap; }
   .rv-list { display:flex; flex-direction:column; }
   .rv-li { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #F0F2F5; }
   .rv-li-t { font-size:14px; font-weight:600; color:#1a1a18; }
@@ -8898,12 +8903,14 @@ function downloadResult() {
 <html lang="ko">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1"/>
 <title>${reportTitle}</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: #1a2332; background: #fff; font-size: 12px; }
+  /* 휴대폰 — 화면보다 넓은 내용이 없게(축소돼 잘려 보이지 않게). 확대는 그대로 가능 */
+  @media screen { html, body { max-width:100%; overflow-x:hidden; } }
 
   /* 헤더 */
   .rh { background: linear-gradient(135deg, #0d3b7c 0%, #185FA5 60%, #2e80d8 100%); color: #fff; padding: 20px 28px 16px; position: relative; overflow: hidden; }
@@ -8929,7 +8936,7 @@ function downloadResult() {
   .rvr .rv-sh-t { font-size:14px; }
   .rvr .rv-sh-en { font-size:10.5px; color:#9aa6b2; font-weight:500; }
   .rvr .rv-tile-v { font-size:16px; }
-  .rvr .rv-sale-y, .rvr .rv-sale-v { white-space:nowrap; }
+  .rvr .rv-sale-y { white-space:nowrap; }
   /* 휴대폰으로 볼 때 — 칸이 좁아 글자가 세로로 쪼개지지 않게 */
   @media screen and (max-width: 640px) {
     .body.rvr { padding:10px; }
