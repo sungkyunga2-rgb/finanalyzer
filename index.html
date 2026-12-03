@@ -6684,10 +6684,7 @@ function htConsultOpen(general) {
   }
   const tt = document.querySelector("#contactus-modal .modal-title"); if (tt) tt.textContent = "상담 신청";
   const m = document.getElementById("contactus-message");
-  const ph = String(userPhone || "").replace(/\D/g, "");
-  const phFmt = ph.length === 11 ? `${ph.slice(0, 3)}-${ph.slice(3, 7)}-${ph.slice(7)}` : ph.length === 10 ? `${ph.slice(0, 3)}-${ph.slice(3, 6)}-${ph.slice(6)}` : (userPhone || "");
-  const tpl = `상호명 : ${token ? userCompanyName || "" : ""}\n대표자명 : ${token ? userRepName || "" : ""}\n연락처 : ${token ? phFmt : ""}\n`;
-  if (m && (!m.value.trim() || /^정책자금·지원금 전문가 상담을 신청합니다|^분석 결과의 기관별 예상 금액|^상호명 :/.test(m.value))) m.value = tpl;
+  if (m && htContactIsTpl(m.value)) htContactFill(m, htContactTpl());
 }
 function htWon(n) { return n === null || n === undefined ? "-" : Math.round(n).toLocaleString("ko-KR") + "원"; }
 function htPctText(n) { return n === null || n === undefined ? "-" : (n > 0 ? "+" : "") + n.toFixed(1) + "%"; }
@@ -8402,8 +8399,18 @@ async function submitBugReport() {
 }
 
 // ── 문의하기 ────────────────────────────────────────────────────
-function openContactUs() {
+// 문의·상담 창 공통 — 상호·대표자명·연락처를 가입 정보로 미리 채운 양식
+function htContactTpl() {
+  const ph = String(userPhone || "").replace(/\D/g, "");
+  const phFmt = ph.length === 11 ? `${ph.slice(0, 3)}-${ph.slice(3, 7)}-${ph.slice(7)}` : ph.length === 10 ? `${ph.slice(0, 3)}-${ph.slice(3, 6)}-${ph.slice(6)}` : (userPhone || "");
+  return `상호명 : ${token ? userCompanyName || "" : ""}\n대표자명 : ${token ? userRepName || "" : ""}\n연락처 : ${token ? phFmt : ""}\n`;
+}
+// 비었거나 우리가 채워 둔 그대로일 때만 바꿈 (고객이 적은 내용은 지우지 않음)
+function htContactIsTpl(v) { return !String(v || "").trim() || v === window.__ctAuto; }
+function htContactFill(m, v) { m.value = v; window.__ctAuto = v; }
+function openContactUs(extra) {
   window.__consultMode = false;
+  { const m = document.getElementById("contactus-message"); if (m && htContactIsTpl(m.value)) htContactFill(m, htContactTpl() + (extra ? "\n" + extra : "")); }
   const ar = document.getElementById("contactus-attach-row"); if (ar) ar.style.display = "none";
   const tt = document.querySelector("#contactus-modal .modal-title"); if (tt) tt.textContent = "문의하기";
   document.getElementById("contactus-error").style.display = "none";
@@ -9489,9 +9496,7 @@ let subCycle = "month";     // month / quarter — 구독 화면 스위치 (연�
 function htCycWord(c) { return c === "year" ? "연" : c === "quarter" ? "3개월" : "월"; }
 function htCycEvery(c) { return c === "year" ? "매년" : c === "quarter" ? "3개월마다" : "매월"; }
 function htYearAsk() {
-  openContactUs();
-  const m = document.getElementById("contactus-message");
-  if (m && !m.value) m.value = "연간 결제로 구독하고 싶어요. (요금제: Basic / Pro 중 선택)";
+  openContactUs("연간 결제로 구독하고 싶어요. (요금제: Basic / Pro 중 선택)");
 }
 function htYearOff(p) { return p.quarter_month ? Math.floor((1 - p.quarter_month / p.price) * 100) : 0; }   // 월간 요금 대비
 function setSubCycle(c) {
