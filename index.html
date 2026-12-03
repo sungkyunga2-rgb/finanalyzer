@@ -1404,7 +1404,7 @@
 
 
     <div id="ht-wiz-nav1" class="ht-wiz-nav hidden">
-      <button type="button" class="btn ht-wiz-skip" onclick="htWizManual()">인증 없이 직접 입력하기</button>
+      <button type="button" class="btn ht-wiz-skip" onclick="htWizManual()">내용 직접 입력하기</button>
     </div>
     <div id="ht-wiz-nav2" class="ht-wiz-nav ht-wiz-half hidden">
       <button type="button" class="btn" onclick="htWizGo(1)">← 이전</button>
@@ -4588,7 +4588,7 @@ const HT_LOAN_KIND = { personal: "개인대출", business: "사업자대출" };
 // ── Basic 3단계: 1 인증·서류 → 2 인증으로 안 나오는 정보 → 3 분석 중·결과 ──
 const HT_S2_ROWS = ["신용점수", "기대출", "고용", "대표자", "기업 현황"];
 const HT_S2_HIDE = ["ht-co-kcb", "ht-co-nice", "ht-rec-type", "ht-emp-avg", "ht-naeil", "ht-umbrella", "ht-emp-inc", "ht-factory", "ht-smart", "ht-rep-assets"];
-function htWizOn() { return userTier === "basic"; }
+function htWizOn() { return userTier !== "pro"; }      // Basic·무료 이용은 단계별 화면, Pro는 한 화면
 function htWizGo(step, opts) {
   const sec = document.getElementById("hometaxSection");
   if (!sec) return;
@@ -4742,7 +4742,7 @@ function htWizInit() {
 
 // Basic — 기대출은 종류(드롭다운)+금액 줄과 총액 (분석에는 같은 목록 형태로 넘김)
 const HT_POLICY_RE = /소진공|소상공인시장진흥|소상공인진흥|중진공|중소벤처기업진흥|중소기업진흥|재단|신보|신용보증|기술보증|기보|미소|정책자금/;
-function htLoanSimple() { return userTier === "basic"; }
+function htLoanSimple() { return userTier !== "pro"; }
 const HT_LS_KINDS = [["personal", "신용대출"], ["business", "사업자대출"], ["policy", "정책자금"]];
 function htLsKind(l) {
   if (l.kind === "personal") return "personal";
