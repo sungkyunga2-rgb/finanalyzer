@@ -7728,7 +7728,7 @@ function htResultCardHTML(r, input, full, opts) {
     : full
     ? `<button class="btn ht-rp-btn" onclick="showHometaxReport()">📄 분석결과 전체 확인하기</button>
        <div class="ht-rp-cta-sub">저장·인쇄할 수 있는 리포트로 확인하세요</div>
-       ${userTier === "pro" ? `<button class="btn ht-rp-btn2" onclick="htExportIncall(this)">📝 인콜일지로 저장 (.docx)</button>`
+       ${userTier === "pro" && !isMobileDevice() ? `<button class="btn ht-rp-btn2" onclick="htExportIncall(this)">📝 인콜일지로 저장 (.docx)</button>`
          : ""}`
     : `<div style="font-size:22px;">🔒</div>
        <div class="ht-rp-cta-title">예상 한도와 신청 가능 기관은 구독 후 확인할 수 있어요</div>
@@ -8180,7 +8180,8 @@ function renderHistoryList() {
 }
 
 // 출력가능 → 저장된 분석 결과를 불러와 리포트(상단에 PDF 저장 버튼이 있는 화면)로 이동
-async function openHistoryReport(historyId, btn) {
+async function openHistoryReport(historyId, btn, opts) {
+  opts = opts || {};
   if (btn) { btn.disabled = true; btn.textContent = "불러오는 중..."; }
   try {
     const res = await api("GET", "/history/" + historyId);
@@ -8192,6 +8193,7 @@ async function openHistoryReport(historyId, btn) {
       window.currentHistoryId = historyId;
       showPage("dashboard");
       htFillForm(d.hometax);
+      if (htWizOn()) htWizGo(4, { noScroll: true });      // 단계별 화면 — 결과 단계로
       await htRenderSaved(d.hometax);
       document.getElementById("ht-results").scrollIntoView({ behavior: "smooth", block: "start" });
       if (btn) { btn.disabled = false; btn.textContent = "결과 보기"; }
@@ -8205,7 +8207,7 @@ async function openHistoryReport(historyId, btn) {
     renderResults(d);
     document.getElementById("results").classList.remove("hidden");
     // 화면이 그려진 뒤에 리포트를 생성해야 지표/진단 영역이 정상적으로 담김
-    setTimeout(() => downloadResult(), 300);
+    if (!opts.noReport) setTimeout(() => downloadResult(), 300);
   } catch (e) {
     alertError(e.message);
     if (btn) { btn.disabled = false; btn.textContent = "출력가능"; }
@@ -9468,6 +9470,7 @@ async function saveAsImage() {
     toast(isSample
       ? "샘플 리포트를 불러옵니다. 확인 후 뒤로가기를 눌러주세요."
       : "리포트 화면으로 전환합니다. 상단의 'PDF로 저장하기' 버튼을 탭해주세요.");
+    if (!isSample) faReturnSave();      // '돌아가기'로 앱이 다시 열리면 리포트를 열기 직전 화면으로
     setTimeout(() => {
       document.open();
       document.write(htmlContent);
@@ -9486,6 +9489,39 @@ async function saveAsImage() {
     }
     setTimeout(() => URL.revokeObjectURL(url), 15000);
   }
+}
+
+// 휴대폰 — 리포트는 같은 탭을 리포트로 바꿔 보여주므로, 돌아올 때 직전 화면을 다시 그리기 위한 정보
+function faReturnSave() {
+  try {
+    const page = document.querySelector(".page.active")?.id?.replace("page-", "") || "";
+    const src = window.__htReport || window.__htLast, ht = src && src.input ? src.input : null;
+    sessionStorage.setItem("fa_return", JSON.stringify({ page, hid: window.currentHistoryId || null, ht: page === "dashboard" ? ht : null, t: Date.now() }));
+  } catch (e) {}
+}
+function faReturnTake() {
+  try {
+    const r = JSON.parse(sessionStorage.getItem("fa_return") || "null");
+    sessionStorage.removeItem("fa_return");
+    if (r && Date.now() - r.t < 6 * 3600 * 1000) return r;
+  } catch (e) {}
+  return null;
+}
+async function faReturnRestore(r) {
+  try {
+    if (r.ht) {             // 원클릭 분석 결과 화면
+      showPage("dashboard");
+      window.currentHistoryId = r.hid;
+      htFillForm(r.ht);
+      if (htWizOn()) htWizGo(4, { noScroll: true });
+      await htRenderSaved(r.ht);
+      const box = document.getElementById("ht-results"); if (box) box.scrollIntoView({ block: "start" });
+    } else if (r.page === "dashboard" && r.hid) {
+      await openHistoryReport(r.hid, null, { noReport: true });
+    } else {
+      if (r.page === "history") goHistory(); else showPage(r.page || "dashboard");
+    }
+  } catch (e) { showPage("dashboard"); }
 }
 
 function isMobileDevice() {
@@ -10393,7 +10429,9 @@ window.addEventListener("DOMContentLoaded", () => {
     } else if (params.get("payment")) {
       handlePaymentCallback();
     } else {
-      showPage(isMobileDevice() && !htJobPending() ? "landing" : "dashboard");     // 휴대폰은 처음 켜면 홈 화면부터 (불러오던 홈택스 자료가 있으면 분석 화면)
+      const back = faReturnTake();
+      if (back) { showPage("dashboard"); setTimeout(() => faReturnRestore(back), 0); }
+      else showPage(isMobileDevice() && !htJobPending() ? "landing" : "dashboard");     // 휴대폰은 처음 켜면 홈 화면부터 (불러오던 홈택스 자료가 있으면 분석 화면)
       retryPendingPayment();
     }
     Promise.resolve(refreshMe()).catch(() => {}).finally(() => { if (htJobPending()) setTimeout(htJobResume, 300); });
