@@ -4933,6 +4933,30 @@ def admin_login(body: AdminLoginBody):
         raise HTTPException(status_code=401, detail="비밀번호가 올바르지 않습니다.")
     return {"ok": True}
 
+def _admin_plan_status(db: Session, u) -> dict:
+    """관리자 목록용 구독 상태 (결제사 조회 없이 DB 기준) — {label, kind: pro/basic/free/fail}"""
+    try:
+        team, _m = get_membership(db, u)
+        plan = SUBSCRIPTION_PLANS.get((team.plan or "") if team else "", {})
+        if not team or not team.plan:
+            return {"label": "무료", "kind": "free"}
+        owner_sub = db.query(models.Subscription).filter(models.Subscription.user_id == team.owner_id).first()
+        lab = plan.get("label", team.plan)
+        tier = plan.get("tier", "pro")
+        if owner_sub and owner_sub.status in ("active", "cancel_scheduled", "past_due"):
+            cyc = {"quarter": "3개월", "year": "연간"}.get(owner_sub.cycle or "month", "월간")
+            extra = " · 해지 예정" if owner_sub.status == "cancel_scheduled" else " · 결제 실패" if owner_sub.status == "past_due" else ""
+            end = (owner_sub.period_end + timedelta(hours=9)).strftime("%m/%d") if owner_sub.period_end else ""
+            return {"label": f"{lab} {cyc}{extra}" + (f" (~{end})" if end else ""), "kind": "fail" if owner_sub.status == "past_due" else tier}
+        exp = getattr(team, "plan_expires_at", None)
+        if exp and exp < datetime.utcnow():
+            return {"label": "무료 (관리자 지정 만료)", "kind": "free"}
+        return {"label": f"{lab} (관리자 지정{', ~' + (exp + timedelta(hours=9)).strftime('%m/%d') if exp else ''})", "kind": tier}
+    except Exception as e:
+        print(f"[admin] 구독 상태 오류: {e!r}")
+        return {"label": "-", "kind": "free"}
+
+
 @app.get("/admin/users")
 def admin_list_users(_: bool = Depends(check_admin), db: Session = Depends(get_db)):
     users = db.query(models.User).order_by(models.User.created_at.desc()).all()
@@ -4947,6 +4971,7 @@ def admin_list_users(_: bool = Depends(check_admin), db: Session = Depends(get_d
                 "credits": u.credits,
                 "remaining_count": u.credits // COST_PER_ANALYSIS,
                 "created_at": u.created_at.isoformat() if u.created_at else None,
+                "plan": _admin_plan_status(db, u),
             }
             for u in users
         ],
