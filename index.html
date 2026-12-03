@@ -10064,6 +10064,13 @@ function detectSource(params) {
 function trackVisit() {
   try {
     const params = new URLSearchParams(window.location.search);
+    if (params.get("notrack") === "1") localStorage.setItem("fa_notrack", "1");     // 관리자·테스트 기기: 주소 뒤 ?notrack=1 로 한 번 열면 통계에서 빠짐
+    if (params.get("notrack") === "0") localStorage.removeItem("fa_notrack");
+    if (localStorage.getItem("fa_notrack") === "1") return;
+    // 30분 안에 다시 열거나 새로고침하면 같은 방문으로 봄
+    const now = Date.now(), last = Number(localStorage.getItem("fa_vlast") || 0);
+    localStorage.setItem("fa_vlast", String(now));
+    if (last && now - last < 30 * 60 * 1000) return;
     const source = detectSource(params);
     if (source === "") return;   // 내부 이동
 

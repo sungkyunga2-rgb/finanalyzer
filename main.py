@@ -5830,6 +5830,20 @@ BOT_HINTS = ("bot", "crawl", "spider", "slurp", "curl", "wget", "python-requests
              "headlesschrome", "lighthouse", "preview", "monitor", "pingdom", "uptime")
 
 
+class VisitExcludeBody(BaseModel):
+    visitor_id: str
+
+@app.post("/admin/visits/exclude")
+def admin_visits_exclude(body: VisitExcludeBody, _: bool = Depends(check_admin), db: Session = Depends(get_db)):
+    """관리자·테스트 브라우저의 방문 기록 삭제 (이후 기록은 브라우저 쪽에서 막음)"""
+    vid = (body.visitor_id or "").strip()[:64]
+    if not vid:
+        return {"deleted": 0}
+    n = db.query(models.SiteVisit).filter(models.SiteVisit.visitor_id == vid).delete(synchronize_session=False)
+    db.commit()
+    return {"deleted": n}
+
+
 @app.post("/track/visit")
 def track_visit(
     body: VisitBody,

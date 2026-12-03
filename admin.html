@@ -982,8 +982,33 @@ function renderStats(d) {
     <div class="muted" style="margin-top:16px;line-height:1.7;">
       방문자의 IP나 개인정보는 저장하지 않고, 브라우저가 만든 임의 식별자로 순방문자만 구분합니다.
       방문 기록은 ${d.retention_days}일간 보관 후 자동 삭제됩니다.<br>
-      유입경로를 정확히 나누려면 링크 뒤에 <strong>?src=kakao</strong> 처럼 붙여서 배포하세요.
+      유입경로를 정확히 나누려면 링크 뒤에 <strong>?src=kakao</strong> 처럼 붙여서 배포하세요.<br>
+      같은 브라우저에서 30분 안에 다시 열거나 새로고침한 것은 방문으로 세지 않아요.
+    </div>
+    <div style="margin-top:12px;padding:12px 14px;border:1px solid #e5e9f0;border-radius:10px;background:#fafbfd;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div style="font-size:13px;color:#3d4b5c;line-height:1.6;">
+        <b>이 브라우저: ${localStorage.getItem("fa_notrack") === "1" ? '<span style="color:#0F766E;">통계에서 빠짐</span>' : '<span style="color:#B45309;">통계에 포함 중</span>'}</b><br>
+        <span class="muted">휴대폰 등 다른 기기는 피나 주소 뒤에 <strong>?notrack=1</strong> 을 붙여 한 번 열면 빠져요.</span>
+      </div>
+      ${localStorage.getItem("fa_notrack") === "1"
+        ? `<button class="btn-ghost" onclick="setNoTrack(false)">다시 포함하기</button>`
+        : `<button class="btn-primary" onclick="setNoTrack(true)">이 브라우저 통계에서 빼기</button>`}
     </div>`;
+}
+async function setNoTrack(on) {
+  try {
+    if (on) {
+      if (!confirm("이 브라우저의 방문을 통계에서 뺄까요?\n지금까지 이 브라우저로 기록된 방문도 함께 지워요.")) return;
+      localStorage.setItem("fa_notrack", "1");
+      const vid = localStorage.getItem("fa_vid");
+      if (vid) { const r = await api("POST", "/admin/visits/exclude", { visitor_id: vid }); toast(`이 브라우저 방문 기록 ${r.deleted || 0}건을 지웠어요.`); }
+      else toast("이 브라우저는 이제 통계에서 빠져요.");
+    } else {
+      localStorage.removeItem("fa_notrack");
+      toast("이 브라우저 방문을 다시 통계에 포함해요.");
+    }
+  } catch (e) { toast("오류: " + e.message); }
+  if (typeof loadStats === "function") loadStats(statsDays || 30);
 }
 
 function showChartTip(ev, date, visits, visitors) {
