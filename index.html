@@ -9664,10 +9664,12 @@ function renderSubscription(d) {
     if (d.tier === "basic") {           // 관리자가 지정한 Basic → Pro 결제로 전환
       const pro = (d.plans || []).filter(p => p.tier === "pro");
       selectedPlan = pro.length ? pro[0].id : null;
-      renderPlanCards(pro);
+      planNoMonth = (d.plans || []).filter(p => p.tier === "basic").map(p => p.id);      // Basic은 3개월(할인)일 때만
+      renderPlanCards(d.plans);
       document.getElementById("sub-buy-wrap").classList.remove("hidden");
     }
   } else {
+    planNoMonth = [];
     renderPlanCards(d.plans);
     document.getElementById("sub-buy-wrap").classList.remove("hidden");
   }
@@ -9762,10 +9764,15 @@ function setSubCycle(c) {
 }
 function toggleSubCycle() { setSubCycle(subCycle === "quarter" ? "month" : "quarter"); }
 let planShown = null;      // 화면에 보여주는 요금제 목록 (월간/3개월을 바꿔도 그대로)
+let planNoMonth = [];      // 월간에서는 숨길 요금제 (지금 이용 중인 Basic — 3개월 할인 구독은 보여줌)
 function renderPlanCards(plans) {
   const grid = document.getElementById("plan-grid");
   plans = plans || [];
   planShown = plans;
+  if (subCycle === "month" && planNoMonth.length) {
+    plans = plans.filter(p => !planNoMonth.includes(p.id));
+    if (planNoMonth.includes(selectedPlan)) selectedPlan = plans.length ? plans[0].id : null;
+  }
   if (plans.length === 1 && !selectedPlan) selectedPlan = plans[0].id;   // 요금제가 하나면 바로 선택
   // 월간/3개월 스위치
   const sw = document.getElementById("plan-cycle");
