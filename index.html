@@ -4649,8 +4649,7 @@ function htReviewSummary(box, edit) {
     : (fm ? `${fm[1]}년${fm[2] ? ` ${+fm[2]}월` : ""}` : mi);
   const creditV = edit ? `<span class="ht-rvs-two"><span class="ht-rvs-lb">NICE</span>${inp("ht-nice", "int")}<span class="ht-rvs-lb">KCB</span>${inp("ht-kcb", "int")}</span>`
     : (n(cr.nice) === null && n(cr.kcb) === null ? mi : `NICE ${n(cr.nice) ?? "-"} · KCB ${n(cr.kcb) ?? "-"}`);
-  box.innerHTML = `<div class="ht-wiz-guide"><div class="ht-wiz-guide-t">아래 내용이 맞는지 확인해주세요!</div><div class="ht-wiz-guide-d">${edit ? "고칠 숫자를 바로 눌러 바꿔 주세요. 금액은 원 단위로 입력해요." : "입력된 내용이 다르면 분석결과가 다를 수 있어요."}</div></div>
-    <div class="ht-rvs rv${edit ? " editing" : ""}">
+  box.innerHTML = `<div class="ht-rvs rv${edit ? " editing" : ""}">
     <div class="ht-rvs-h"><div class="ht-rvs-k">입력 내용 확인</div><div class="ht-rvs-co">${escapeHtml(f.company_name || "업체명 미입력")}</div>
       <div class="ht-rvs-sub">${[f.business_number, [f.industry, f.item].filter(Boolean).join(" · "), f.location].filter(Boolean).map(escapeHtml).join(" · ")}</div></div>
     <div class="ht-rvs-b">
@@ -4667,7 +4666,8 @@ function htReviewSummary(box, edit) {
         ["장기차입금", show("ht-long-borrow", "money", kw("ht-long-borrow"))], ["영업이익", show("ht-opincome", "signed", kw("ht-opincome"))]]))}
       ${sec("🏢", "업체 · 대표자", dl([["창업년월", foundedV], ["직원 수", edit ? inp("ht-employees", "int") : (n(f.employees) === null ? mi : `${n(f.employees)}명`)],
         ["신용점수", creditV], ["대표자", escapeHtml(f.rep_name || "") || mi]]))}
-    </div></div>`;
+    </div></div>
+    <div class="ht-wiz-guide" style="margin:0;"><div class="ht-wiz-guide-t">위 내용이 맞는지 확인해주세요!</div><div class="ht-wiz-guide-d">${edit ? "고칠 숫자를 바로 눌러 바꿔 주세요. 금액은 원 단위로 입력해요." : "입력된 내용이 다르면 분석결과가 다를 수 있어요."}</div></div>`;
   if (!edit) return;
   box.querySelectorAll("select[data-src]").forEach(sel => { const o = g(sel.dataset.src); if (o) sel.value = o.value; });
   box.querySelectorAll("[data-src]").forEach(el => {
