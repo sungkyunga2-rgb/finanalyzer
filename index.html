@@ -1901,12 +1901,10 @@
       <button class="btn btn-primary btn-full" onclick="doChangePassword()" id="pwchange-btn">비밀번호 변경</button>
     </div>
 
-    <!-- 결제 / 분석 내역 -->
+    <!-- 결제 내역 (분석 기록은 '분석이력'에서) -->
     <div class="card hidden" id="myinfo-history-card">
       <div class="card-title" style="margin-bottom:.75rem;">결제 내역</div>
       <div id="mi-payments-table"></div>
-      <div class="card-title" style="margin:1.25rem 0 .75rem;">분석 내역</div>
-      <div id="mi-analyses-table"></div>
     </div>
 
     <!-- 환불 신청 -->
@@ -2980,17 +2978,38 @@ async function verifyMyInfo() {
   } catch (e) { errEl.textContent = e.message; errEl.style.display = "block"; }
 }
 
+// 결제 내역 — 구독 결제만, 한국 시간·한글 이름으로, 최근 5건 + 더보기
+const MI_PAY_PLAN = { basic: ["Basic", 39900, 89700], fina_pro: ["Pro", 399000, 897000] };
+function miKst(iso) {      // 서버 시각(UTC) → 한국 시간 "YYYY.MM.DD HH:MM"
+  if (!iso) return "-";
+  const d = new Date(/Z|[+-]\d\d:?\d\d$/.test(iso) ? iso : iso + "Z");
+  if (isNaN(d)) return String(iso).slice(0, 10);
+  const k = new Date(d.getTime() + 9 * 3600000).toISOString();
+  return `${k.slice(0, 4)}.${k.slice(5, 7)}.${k.slice(8, 10)} ${k.slice(11, 16)}`;
+}
+function miPayName(p) {
+  const id = String(p.package_id || "").replace(/^sub_/, "");
+  const pl = MI_PAY_PLAN[id];
+  if (!pl) return "구독 결제";
+  if (p.amount === pl[1]) return `${pl[0]} 월간 구독`;
+  if (p.amount === pl[2]) return `${pl[0]} 3개월 구독`;
+  return id === "fina_pro" ? "Pro 전환 결제" : `${pl[0]} 구독 결제`;
+}
+let miPays = [], miPayAll = false;
+function miPayRender() {
+  const box = document.getElementById("mi-payments-table");
+  if (!box) return;
+  if (!miPays.length) { box.innerHTML = `<p style="font-size:13px;color:var(--text3);">결제 내역이 없습니다.</p>`; return; }
+  const list = miPayAll ? miPays : miPays.slice(0, 5);
+  box.innerHTML = list.map(p => `<div class="diag-item"><div><div class="di-label">${escapeHtml(miPayName(p))}</div><div style="font-size:12px;color:var(--text3);margin-top:2px;">${miKst(p.created_at)}</div></div><span style="font-size:14px;font-weight:700;white-space:nowrap;">${p.amount ? p.amount.toLocaleString() + "원" : "-"}</span></div>`).join("")
+    + (miPays.length > 5 ? `<button type="button" style="display:block;width:100%;margin-top:8px;padding:10px;border:none;background:none;color:#185FA5;font-size:13.5px;font-weight:700;font-family:inherit;cursor:pointer;" onclick="miPayAll=!miPayAll;miPayRender()">${miPayAll ? "접기" : `더보기 (${miPays.length - 5}건)`}</button>` : "");
+}
 async function loadMyHistory() {
   try {
     const d = await api("GET", "/auth/my-history");
-    const payRows = d.payments.length
-      ? d.payments.map(p => `<div class="diag-item"><div><div class="di-label">${p.created_at ? p.created_at.slice(0,10) : "-"}</div></div><span style="font-size:13px;">${p.package_id || "-"} · ${p.amount ? p.amount.toLocaleString()+"원" : "-"} · +${Math.floor((p.credits||0)/10)}건</span></div>`).join("")
-      : `<p style="font-size:13px;color:var(--text3);">결제 내역이 없습니다.</p>`;
-    const anaRows = d.recent_analyses.length
-      ? d.recent_analyses.map(l => `<div class="diag-item"><div><div class="di-label">${l.created_at ? l.created_at.slice(0,16).replace('T',' ') : "-"}</div></div><span style="font-size:13px;">${(l.credits_used||0) > 0 ? "-" + Math.floor(l.credits_used/10) + "건" : "구독"}</span></div>`).join("")
-      : `<p style="font-size:13px;color:var(--text3);">분석 내역이 없습니다.</p>`;
-    document.getElementById("mi-payments-table").innerHTML = payRows;
-    document.getElementById("mi-analyses-table").innerHTML = anaRows;
+    miPays = (d.payments || []).filter(p => /^sub_/.test(p.package_id || ""));      // 예전 건당 충전(테스트) 내역은 표시 안 함
+    miPayAll = false;
+    miPayRender();
   } catch (e) { /* 조용히 무시 */ }
 }
 
