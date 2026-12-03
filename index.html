@@ -1738,8 +1738,8 @@
 
     <!-- 휴대폰: 아래 탭에 없는 메뉴 -->
     <div class="fa-mlinks" style="margin-bottom:1rem;">
+      <button class="btn" onclick="goHistory()">🗂️ 분석이력</button>
       <button class="btn" onclick="showPage('charge')">💳 구독</button>
-      <button class="btn" onclick="goCommunity()">💬 커뮤니티</button>
       <button class="btn" onclick="doLogout()">로그아웃</button>
     </div>
     <!-- 팀 관리 — 요금제가 모두 1명이라 숨김 (기능은 남겨둠) -->
@@ -2373,13 +2373,13 @@ const FA_TAB_IC = {
   community: '<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
   login: '<svg viewBox="0 0 24 24"><path d="M15 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5M15 12H3"/></svg>',
 };
-const FA_TAB_OF = { landing: "home", dashboard: "dashboard", grants: "grants", history: "history", myinfo: "myinfo", withdraw: "myinfo", team: "myinfo", charge: "myinfo",
+const FA_TAB_OF = { landing: "home", dashboard: "dashboard", grants: "grants", history: "myinfo", myinfo: "myinfo", withdraw: "myinfo", team: "myinfo", charge: "myinfo",
   community: "community", communityWrite: "community", communityDetail: "community", login: "login", register: "login" };
 function faTabbarRender(page) {
   const bar = document.getElementById("faTabbar");
   if (!bar) return;
   const tabs = token
-    ? [["home", "홈", "showPage('landing')"], ["dashboard", "분석하기", "showPage('dashboard')"], ["grants", "지원공고", "goGrants()"], ["history", "분석이력", "goHistory()"], ["myinfo", "내 정보", "showPage('myinfo')"]]
+    ? [["home", "홈", "showPage('landing')"], ["dashboard", "분석하기", "showPage('dashboard')"], ["grants", "지원공고", "goGrants()"], ["community", "커뮤니티", "goCommunity()"], ["myinfo", "내 정보", "showPage('myinfo')"]]
     : [["home", "홈", "showPage('landing')"], ["grants", "지원공고", "goGrants()"], ["community", "커뮤니티", "goCommunity()"], ["login", "로그인", "showPage('login')"]];
   const cur = FA_TAB_OF[page] || "";
   bar.innerHTML = tabs.map(([k, l, a]) => `<button type="button" class="fa-tab${k === cur ? " on" : ""}" onclick="${a}" aria-label="${l}"${k === cur ? ' aria-current="page"' : ""}>${FA_TAB_IC[k]}<span>${l}</span></button>`).join("");
