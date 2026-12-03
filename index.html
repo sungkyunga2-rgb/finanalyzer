@@ -722,7 +722,7 @@
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   /* 앱 시작 화면 (휴대폰에서 처음 켤 때 한 번) */
-  #faSplash { position: fixed; inset: 0; z-index: 99999; background: linear-gradient(160deg, #0d2f66 0%, #123f7a 55%, #1a5aa8 100%);
+  #faSplash { position: fixed; inset: 0; z-index: 99999; background: #123f7a;      /* 안드로이드 앱 시작 화면(manifest background_color)과 같은 색 — 이어지듯 보이게 */
     display: none; flex-direction: column; align-items: center; justify-content: center; transition: opacity .45s ease; }
   .fa-splash-on #faSplash { display: flex; }
   #faSplash.out { opacity: 0; pointer-events: none; }
