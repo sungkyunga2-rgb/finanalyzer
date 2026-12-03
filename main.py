@@ -406,7 +406,7 @@ NO_PW_PREFIX = "!google:"          # 구글로 가입해 비밀번호가 없는 
 
 
 def _has_password(user):
-    return not str(user.password_hash or "").startswith("!")      # "!google:" / "!kakao:" — 소셜 가입(비밀번호 없음)
+    return not str(user.password_hash or "").startswith("!")      # "!google:" / "!kakao:" / "!naver:" — 소셜 가입(비밀번호 없음)
 
 
 def _pw_ok(user, pw):
@@ -536,7 +536,7 @@ def _kakao_phone(v):
     return f"{d[:3]}-{d[3:-4]}-{d[-4:]}" if len(d) in (10, 11) and d.startswith("01") else ""
 
 
-def _kakao_user_or_new(db, email, nickname, terms_agreed, name="", phone="", marketing=False):
+def _kakao_user_or_new(db, email, nickname, terms_agreed, name="", phone="", marketing=False, provider="kakao"):
     user = db.query(models.User).filter(_email_eq(email)).first()
     if user:
         changed = False                               # 비어 있는 대표자명·휴대폰만 카카오 값으로 채움
@@ -549,13 +549,13 @@ def _kakao_user_or_new(db, email, nickname, terms_agreed, name="", phone="", mar
         return user
     if not terms_agreed:
         return None
-    user = models.User(email=email, password_hash="!kakao:" + uuid.uuid4().hex, token=str(uuid.uuid4()), credits=0,
+    user = models.User(email=email, password_hash=f"!{provider}:" + uuid.uuid4().hex, token=str(uuid.uuid4()), credits=0,
                        nickname=(nickname or email.split("@")[0])[:20], terms_agreed_at=datetime.utcnow(),
                        rep_name=(name or "")[:50], phone=phone or "", marketing_agreed_at=datetime.utcnow() if marketing else None)
     db.add(user)
     db.commit()
     db.refresh(user)
-    print(f"[kakao] 새 회원 가입: {email.split('@')[0][:3]}***")
+    print(f"[{provider}] 새 회원 가입: {email.split('@')[0][:3]}***")
     return user
 
 
@@ -604,6 +604,72 @@ def auth_kakao(body: KakaoLoginBody, db: Session = Depends(get_db)):
     if not user:
         tk = uuid.uuid4().hex
         _kakao_tickets[tk] = {"email": email, "nick": nick, "name": kname, "phone": kphone, "exp": now + 600}
+        return {"need_terms": True, "email": email, "ticket": tk}
+    return _login_payload(db, user)
+
+
+# ── 네이버 로그인 (인가 코드 → 서버에서 토큰 교환 → 이메일) ──────────
+NAVER_CLIENT_ID = os.getenv("NAVER_CLIENT_ID", "").strip()
+NAVER_CLIENT_SECRET = os.getenv("NAVER_CLIENT_SECRET", "").strip()
+_naver_tickets = {}
+
+
+@app.get("/auth/naver/config")
+def auth_naver_config():
+    """화면용 — Client ID는 인가 주소에 그대로 노출되는 값이라 공개해도 됨 (Secret은 서버에만)"""
+    return {"enabled": bool(NAVER_CLIENT_ID and NAVER_CLIENT_SECRET), "client_id": NAVER_CLIENT_ID}
+
+
+class NaverLoginBody(BaseModel):
+    code: str = ""
+    state: str = ""
+    ticket: str = ""
+    terms_agreed: bool = False
+    marketing_agreed: bool = False
+
+
+@app.post("/auth/naver")
+def auth_naver(body: NaverLoginBody, db: Session = Depends(get_db)):
+    import httpx as _hx
+    if not (NAVER_CLIENT_ID and NAVER_CLIENT_SECRET):
+        raise HTTPException(status_code=503, detail="네이버 로그인이 아직 설정되지 않았어요.")
+    now = _time.time()
+    for k in [k for k, v in _naver_tickets.items() if v["exp"] < now]:
+        _naver_tickets.pop(k, None)
+    if body.ticket:                                   # 약관 동의 후 가입 마무리
+        t = _naver_tickets.pop(body.ticket, None)
+        if not t:
+            raise HTTPException(status_code=400, detail="가입 시간이 지났어요. 네이버로 다시 시작해 주세요.")
+        user = _kakao_user_or_new(db, t["email"], t["nick"], body.terms_agreed, t.get("name", ""), t.get("phone", ""), body.marketing_agreed, provider="naver")
+        if not user:
+            raise HTTPException(status_code=400, detail="약관에 동의해야 가입할 수 있어요.")
+        return _login_payload(db, user)
+    if not body.code or not body.state:
+        raise HTTPException(status_code=400, detail="네이버 로그인 요청이 올바르지 않아요.")
+    try:
+        tr = _hx.post("https://nid.naver.com/oauth2.0/token", data={"grant_type": "authorization_code", "client_id": NAVER_CLIENT_ID,
+                      "client_secret": NAVER_CLIENT_SECRET, "code": body.code, "state": body.state}, timeout=10)
+        tok = tr.json() if tr.status_code == 200 else {}
+        if not tok.get("access_token"):
+            print(f"[naver] 토큰 교환 실패 {tr.status_code}: {str(tr.text)[:200]}")
+            raise HTTPException(status_code=401, detail="네이버 로그인 확인에 실패했어요. 다시 시도해 주세요.")
+        ur = _hx.get("https://openapi.naver.com/v1/nid/me", headers={"Authorization": f"Bearer {tok['access_token']}"}, timeout=10)
+        me = (ur.json() if ur.status_code == 200 else {}).get("response") or {}
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"[naver] 확인 오류: {e!r}")
+        raise HTTPException(status_code=502, detail="네이버 로그인 확인에 실패했어요. 잠시 후 다시 시도해 주세요.")
+    email = str(me.get("email") or "").strip().lower()
+    if not email:
+        raise HTTPException(status_code=401, detail="네이버 계정의 이메일을 확인할 수 없어요. 이메일 제공에 동의해야 가입할 수 있어요.")
+    nick = str(me.get("nickname") or "").strip()
+    nname = str(me.get("name") or "").strip()                    # 제공 항목 '이름'을 켠 경우에만 옴
+    nphone = _kakao_phone(me.get("mobile") or me.get("mobile_e164"))   # 제공 항목 '휴대전화번호'를 켠 경우에만 옴
+    user = _kakao_user_or_new(db, email, nick, False, nname, nphone, provider="naver")
+    if not user:
+        tk = uuid.uuid4().hex
+        _naver_tickets[tk] = {"email": email, "nick": nick, "name": nname, "phone": nphone, "exp": now + 600}
         return {"need_terms": True, "email": email, "ticket": tk}
     return _login_payload(db, user)
 
