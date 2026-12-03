@@ -6191,14 +6191,15 @@ async function htAuthFinish(res) {
     res = await api("POST", "/codef/hometax/pick", { job: res.job, business_number: chosen || "" });
     htAuthState.bizChosen = true;                   // 이미 골랐으니 끝나고 다시 묻지 않음
   }
-  if (!res || res.status !== "collecting") return htAuthApply(res);
+  if (!res || res.status !== "collecting") { htJobKeep(null); return htAuthApply(res); }
+  htJobKeep(res.job);
   htAuthShow(3);
   htAuthProgress(res);
   const started = Date.now();
   let misses = 0;
   while (Date.now() - started < 9 * 60 * 1000) {
     await new Promise(r => setTimeout(r, 2500));
-    if (document.getElementById("htAuthModal").style.display === "none") return;   // 사용자가 닫음
+    if (document.getElementById("htAuthModal").style.display === "none") { htJobKeep(null); return; }   // 사용자가 닫음
     let p;
     try { p = await api("GET", "/codef/hometax/job/" + res.job); misses = 0; }
     catch (e) {
@@ -6207,10 +6208,39 @@ async function htAuthFinish(res) {
     }
     htAuthProgress(p);
     htCwState(p, res.job);
-    if (p.status === "done") { htCwState({}, null); return htAuthApply(p); }
-    if (p.status === "error") throw new Error(p.detail || "홈택스 자료를 불러오지 못했어요.");
+    if (p.status === "done") { htJobKeep(null); htCwState({}, null); return htAuthApply(p); }
+    if (p.status === "error") { htJobKeep(null); throw new Error(p.detail || "홈택스 자료를 불러오지 못했어요."); }
   }
+  htJobKeep(null);
   throw new Error("자료 조회가 너무 오래 걸려요. 잠시 후 다시 시도해 주세요.");
+}
+
+// 조회 중에 앱이 정리돼 다시 열려도 서버에서 이어받기 — 작업 번호만 기기에 잠시 보관 (서버 보관 1시간)
+const HT_JOB_KEY = "fa_htjob";
+function htJobKeep(job) {
+  try { if (job) localStorage.setItem(HT_JOB_KEY, JSON.stringify({ job, t: Date.now() })); else localStorage.removeItem(HT_JOB_KEY); } catch (e) {}
+}
+function htJobPending() {
+  try {
+    const j = JSON.parse(localStorage.getItem(HT_JOB_KEY) || "null");
+    if (j && j.job && Date.now() - j.t < 50 * 60 * 1000) return j;
+    localStorage.removeItem(HT_JOB_KEY);
+  } catch (e) {}
+  return null;
+}
+async function htJobResume() {
+  const j = htJobPending();
+  if (!j || !token) return;
+  let p;
+  try { p = await api("GET", "/codef/hometax/job/" + j.job); }
+  catch (e) { if (/찾을 수 없/.test(e.message)) htJobKeep(null); return; }
+  if (p.status !== "done" && p.status !== "running") { htJobKeep(null); return; }
+  showPage("dashboard");
+  htWizInit();
+  if (p.status === "done") { htJobKeep(null); return htAuthApply(p); }
+  document.getElementById("htAuthModal").style.display = "flex";      // 아직 조회 중 — 진행 화면으로 이어서
+  try { await htAuthFinish(Object.assign({}, p, { status: "collecting", job: j.job })); }
+  catch (e) { alertError(e.message); htAuthClose(); }
 }
 
 function htAuthApply(res) {
@@ -6503,7 +6533,9 @@ async function doHometaxAnalyze() {
   if (wiz) { const r0 = document.getElementById("ht-results"); r0.classList.add("hidden"); htWizGo(4, { loading: true }); }
   let dr;
   try {
-    dr = await api("POST", "/hometax/limit", { input, consume: true });   // 이용 확인 + 예상 한도(서버 계산)
+    // 이용 확인 + 예상 한도(서버 계산). 분석이력도 같은 요청에서 서버가 바로 저장 (도중에 앱을 나가 응답을 못 받아도 이력은 남음)
+    const hist = { company_name: input.company_name, rep_name: input.rep_name, business_number: input.business_number, revenue: null, hometax: input };
+    dr = await api("POST", "/hometax/limit", { input, consume: true, history: hist });
     input.__full = dr.full !== false;
     input.__okOrgs = dr.ok_orgs || 0;
     if (dr.watched && !(window.Notification && Notification.permission === "granted"))
@@ -6527,10 +6559,11 @@ async function doHometaxAnalyze() {
   renderHometaxResults(r, input);
   const latestVat = r.vat && r.vat.latest ? r.vat.latest.vat : null;
   window.currentStabilityGrade = r.financial ? { label: r.financial.grade, score: r.financial.total, max: r.financial.max } : null;
-  saveAnalysisHistory({
-    company_name: input.company_name, rep_name: input.rep_name, business_number: input.business_number,
-    revenue: latestVat, hometax: input,
-  }, "hometax");
+  const histData = { company_name: input.company_name, rep_name: input.rep_name, business_number: input.business_number, revenue: latestVat, hometax: input };
+  if (dr.history_id) {       // 서버가 이미 저장 → 매출·안정성 등급만 채움
+    window.currentHistoryId = dr.history_id; window.currentHistoryPrinted = false;
+    updateAnalysisHistory(histData); updateReportButtons();
+  } else saveAnalysisHistory(histData, "hometax");
   document.getElementById("ht-results").scrollIntoView({ behavior: "smooth", block: "start" });
   toast("분석 완료");
 }
@@ -10349,10 +10382,10 @@ window.addEventListener("DOMContentLoaded", () => {
     } else if (params.get("payment")) {
       handlePaymentCallback();
     } else {
-      showPage(isMobileDevice() ? "landing" : "dashboard");     // 휴대폰은 처음 켜면 홈 화면부터
+      showPage(isMobileDevice() && !htJobPending() ? "landing" : "dashboard");     // 휴대폰은 처음 켜면 홈 화면부터 (불러오던 홈택스 자료가 있으면 분석 화면)
       retryPendingPayment();
     }
-    refreshMe();
+    Promise.resolve(refreshMe()).catch(() => {}).finally(() => { if (htJobPending()) setTimeout(htJobResume, 300); });
   } else {
     showPage("landing");
   }

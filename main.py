@@ -4007,6 +4007,7 @@ def _bojeung_for(inp, today=None):
 class HometaxLimitBody(BaseModel):
     input: dict
     consume: bool = False     # True = 새 분석(이용 횟수 기록), False = 분석이력 다시 보기
+    history: Optional[dict] = None   # consume=True — 횟수 기록과 함께 분석이력도 서버에서 바로 저장 (응답을 못 받아도 이력은 남게)
 
 @app.post("/hometax/limit")
 def hometax_limit(body: HometaxLimitBody, user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -4022,6 +4023,25 @@ def hometax_limit(body: HometaxLimitBody, user: models.User = Depends(get_curren
         used, full = _consume_analysis(db, user, subscribed)
     else:
         full = subscribed
+    history_id = None
+    if body.consume and isinstance(body.history, dict):
+        try:
+            h = body.history
+            item = models.AnalysisHistory(
+                user_id=user.id,
+                company_name=str(h.get("company_name") or "").strip()[:200],
+                rep_name=str(h.get("rep_name") or "").strip()[:100],
+                business_number=str(h.get("business_number") or "").strip()[:50],
+                source_type="hometax",
+                data_json=_json.dumps(h, ensure_ascii=False, default=str),
+            )
+            db.add(item)
+            db.commit()
+            db.refresh(item)
+            history_id = item.id
+        except Exception as e:
+            db.rollback()
+            print(f"[hometax_limit] 이력 저장 오류: {e!r}")
     try:
         L = _ht_clean(ht_estimate_limit(body.input or {}))
     except Exception as e:
@@ -4045,7 +4065,7 @@ def hometax_limit(body: HometaxLimitBody, user: models.User = Depends(get_curren
             watched = _watch_upsert(db, user, tier, body.input or {})
         except Exception as e:
             print(f"[watch] 등록 오류: {e!r}")
-    return {"full": full, "limit": L if full else None, "ok_orgs": ok_orgs, "tier": tier, "watched": watched,
+    return {"full": full, "limit": L if full else None, "ok_orgs": ok_orgs, "tier": tier, "watched": watched, "history_id": history_id,
             "credits_used": used, "remaining_credits": user.credits, "subscribed": subscribed}
 
 
