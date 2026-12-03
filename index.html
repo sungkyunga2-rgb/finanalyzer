@@ -720,8 +720,46 @@
   .srp-footnote { font-size: 10.5px; color: var(--text3); line-height: 1.6; padding: 14px 18px 16px; border-top: 1px solid var(--border); }
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  /* 앱 시작 화면 (휴대폰에서 처음 켤 때 한 번) */
+  #faSplash { position: fixed; inset: 0; z-index: 99999; background: linear-gradient(160deg, #0d2f66 0%, #123f7a 55%, #1a5aa8 100%);
+    display: none; flex-direction: column; align-items: center; justify-content: center; transition: opacity .45s ease; }
+  .fa-splash-on #faSplash { display: flex; }
+  #faSplash.out { opacity: 0; pointer-events: none; }
+  #faSplash .sp-kr { font-family: 'Nanum Pen Script', cursive; font-size: 84px; line-height: 1; animation: faSpIn .7s ease both; }
+  #faSplash .sp-kr .c1 { color: #FFD166; } #faSplash .sp-kr .c2 { color: #fff; }
+  #faSplash .sp-en { margin-top: 6px; font-size: 15px; font-weight: 700; letter-spacing: .08em; color: rgba(255,255,255,.8); animation: faSpIn .7s .12s ease both; }
+  #faSplash .sp-sub { margin-top: 14px; font-size: 13px; color: rgba(255,255,255,.6); animation: faSpIn .7s .24s ease both; }
+  #faSplash .sp-foot { position: absolute; bottom: calc(28px + env(safe-area-inset-bottom)); font-size: 12px; font-weight: 700; letter-spacing: .12em; color: rgba(255,255,255,.45); }
+  @keyframes faSpIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+</style>
+<script>
+  // 휴대폰에서 처음 켤 때(한 번 켠 뒤에는 앱을 닫기 전까지 다시 안 뜸)만 시작 화면
+  (function () {
+    try {
+      var mob = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.matchMedia("(max-width: 640px)").matches;
+      if (!mob || sessionStorage.getItem("fa_splash")) return;
+      sessionStorage.setItem("fa_splash", "1");
+      document.documentElement.classList.add("fa-splash-on");
+      var t0 = Date.now();
+      function hide() {
+        var el = document.getElementById("faSplash"); if (!el) return;
+        setTimeout(function () { el.classList.add("out"); setTimeout(function () { document.documentElement.classList.remove("fa-splash-on"); }, 500); },
+          Math.max(0, 1300 - (Date.now() - t0)));
+      }
+      if (document.readyState === "complete") hide(); else window.addEventListener("load", hide);
+      setTimeout(hide, 3500);       // 느린 망에서도 3.5초 넘게 붙잡지 않음
+    } catch (e) {}
+  })();
+</script>
 </head>
 <body>
+<div id="faSplash" aria-hidden="true">
+  <div class="sp-kr"><span class="c1">피</span><span class="c2">나</span></div>
+  <div class="sp-en">FinAnalyzer</div>
+  <div class="sp-sub">기업분석·평가는 피나</div>
+  <div class="sp-foot">C&amp;G PARTNERS</div>
+</div>
 
 <!-- ───────────────────────── 랜딩 페이지 ───────────────────────── -->
 <div id="page-landing" class="page active">
