@@ -1979,6 +1979,7 @@
         <div class="diag-item"><div><div class="di-label">사용자 수</div></div><span id="sub-cur-seats" style="font-size:14px;font-weight:500;"></span></div>
       </div>
       <div id="sub-cur-msg" class="error-msg" style="display:none;"></div>
+      <div id="sub-cycle-box" class="hidden" style="margin-top:12px;padding:14px 16px;border:1px solid #D6E4F5;border-radius:12px;background:#F5F9FE;font-size:13.5px;line-height:1.6;"></div>
       <div id="sub-upgrade-box" class="sub-upgrade hidden">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
           <div style="font-size:15px;font-weight:700;">Pro로 업그레이드 <span class="plan-hot">✦ 인기</span></div>
@@ -2065,7 +2066,7 @@
       ① 서비스는 월간 또는 3개월 단위 구독(정기결제) 방식으로 제공되며, 월 분석 횟수는 Basic 10회, Pro는 제한하지 않습니다(제7조의 공정사용 원칙 적용). 월 분석 횟수는 매월 1일(한국 시간)에 초기화됩니다.<br/>
       &nbsp;&nbsp;· Basic: 사용자 1명, <strong>월 39,900원</strong>(3개월 구독 시 월 29,900원, 3개월 89,700원 일시 결제) — 처음 분석한 사업자 1곳에 한해 월 10회까지 분석할 수 있으며, 예상 한도와 신청 가능 기관을 제공합니다(기관별 예상 금액·해당 자금 정보 제외).<br/>
       &nbsp;&nbsp;· Pro: 사용자 1명, <strong>월 399,000원</strong>(3개월 구독 시 월 299,000원, 3개월 897,000원 일시 결제) — 분석할 수 있는 업체 수와 분석 횟수에 제한이 없으며, 기관별 예상 금액과 해당 자금 정보, 신청 가능 지원금 정보를 함께 제공합니다.<br/>
-      ② 표시된 금액은 부가가치세를 포함한 금액이며, 월간 구독은 매월, 3개월 구독은 3개월마다 같은 금액이 결제됩니다. 연간 결제는 [문의하기]로 요청할 수 있습니다. Basic의 분석 대상 사업자는 30일에 한 번 원클릭 분석 화면에서 직접 변경할 수 있으며, 그 밖의 변경은 [문의하기]로 요청할 수 있습니다.<br/>
+      ② 표시된 금액은 부가가치세를 포함한 금액이며, 월간 구독은 매월, 3개월 구독은 3개월마다 같은 금액이 결제됩니다. 연간 결제는 [문의하기]로 요청할 수 있습니다. 결제 주기(월간·3개월)는 구독 화면에서 바꿀 수 있으며, 바꾼 주기와 금액은 다음 결제일부터 적용됩니다. Basic의 분석 대상 사업자는 30일에 한 번 원클릭 분석 화면에서 직접 변경할 수 있으며, 그 밖의 변경은 [문의하기]로 요청할 수 있습니다.<br/>
       ③ 할인가는 회사의 정책에 따라 변경될 수 있으며, 변경하는 경우 제3조 ④에 따라 사전에 안내합니다.<br/>
       ④ 사용자 수에는 요금제를 결제한 대표 계정이 포함되며, 팀 초대는 초대받은 회원이 수락하여 팀에 합류한 시점에 사용자 수에 포함됩니다. 요금제의 사용자 수를 초과하여 합류할 수 없습니다.<br/>
       ⑤ Basic 구독 중에는 [구독] 화면에서 Pro로 바로 전환할 수 있습니다. 전환하면 등록된 카드로 Pro 첫 이용기간 요금에서 Basic의 남은 이용기간에 해당하는 금액(일할 계산)을 뺀 금액이 즉시 결제되고, 이용기간은 전환한 날부터 새로 시작됩니다. 그 밖의 요금제 변경은 [문의하기]로 요청하거나, 기존 구독을 해지한 뒤 새 요금제로 다시 가입할 수 있습니다.<br/>
@@ -9749,6 +9750,42 @@ function renderCurrentSubscription(sub) {
     document.getElementById("sub-cur-date").textContent = end;
     cancelBtn.classList.remove("hidden");
   }
+  renderCycleBox(sub, end);
+}
+// 결제 주기 변경 (월간 ↔ 3개월) — 다음 결제일부터 적용
+function renderCycleBox(sub, end) {
+  const box = document.getElementById("sub-cycle-box");
+  if (!box) return;
+  const plan = ((subState && subState.plans) || []).find(p => p.id === sub.plan);
+  if (sub.status !== "active" || !plan || !plan.quarter_month || !["month", "quarter"].includes(sub.cycle)) { box.classList.add("hidden"); return; }
+  const off = htYearOff(plan);
+  const btn = (t, c, primary) => `<button type="button" class="btn${primary ? " btn-primary" : ""}" style="margin-top:10px;width:100%;" onclick="subChangeCycle('${c}')">${t}</button>`;
+  if (sub.next_cycle) {
+    const q = sub.next_cycle === "quarter";
+    box.innerHTML = `<b>${end}부터 ${q ? "3개월" : "월간"} 구독으로 바뀌어요.</b><br>그날 ${won(sub.next_amount)}이 결제되고, 이후 ${q ? "3개월마다" : "매월"} 같은 날 결제돼요.`
+      + btn("변경 취소", sub.cycle, false);
+  } else if (sub.cycle === "month") {
+    box.innerHTML = `<b>3개월 구독으로 바꾸면 월 ${won(plan.quarter_month)}</b> <span style="color:#d6336c;font-weight:700;">(${off}% 할인)</span><br>지금 이용기간은 그대로이고, 다음 결제일(${end})부터 3개월마다 ${won(plan.quarter_month * 3)}이 결제돼요.`
+      + btn("3개월 구독으로 바꾸기", "quarter", true);
+  } else {
+    box.innerHTML = `월간 구독으로 바꾸면 다음 결제일(${end})부터 매월 ${won(plan.price)}이 결제돼요.` + btn("월간 구독으로 바꾸기", "month", false);
+  }
+  box.classList.remove("hidden");
+}
+async function subChangeCycle(c) {
+  const sub = subState && subState.subscription;
+  if (!sub) return;
+  const back = c === sub.cycle;     // 예약 취소
+  const plan = ((subState && subState.plans) || []).find(p => p.id === sub.plan) || {};
+  const end = histDate(sub.period_end);
+  if (!back && !confirm(c === "quarter"
+      ? `다음 결제일(${end})부터 3개월 구독으로 바꿀까요?\n그날 ${won((plan.quarter_month || 0) * 3)}이 결제되고 이후 3개월마다 결제돼요.`
+      : `다음 결제일(${end})부터 월간 구독으로 바꿀까요?\n그날부터 매월 ${won(plan.price || 0)}이 결제돼요.`)) return;
+  try {
+    const r = await api("POST", "/subscription/cycle", { cycle: c });
+    toast(r.message || "바꿨어요.");
+    await loadSubscription();
+  } catch (e) { alertError(e.message); }
 }
 
 let subCycle = "month";     // month / quarter — 구독 화면 스위치 (연간은 PG 제한으로 문의 접수)

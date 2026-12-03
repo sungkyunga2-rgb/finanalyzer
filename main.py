@@ -46,7 +46,7 @@ def run_auto_migration():
         "quota_adj": "INTEGER DEFAULT 0",
         "quota_adj_month": "VARCHAR DEFAULT ''",
     })
-    add_missing_columns("subscriptions", {"cycle": "VARCHAR DEFAULT 'month'"})
+    add_missing_columns("subscriptions", {"cycle": "VARCHAR DEFAULT 'month'", "next_cycle": "VARCHAR DEFAULT ''"})
     # 이전 요금제(피나 구독·스탠다드·프로 10명) 정리 — 테스트 단계라 남은 것은 Pro로 옮긴다
     if "teams" in tables:
         try:
@@ -6839,18 +6839,27 @@ def _sub_charge(billing_key: str, payment_id: str, plan_id: str, amount: int, us
         return True, info
     return False, (data.get("message") or "결제에 실패했습니다.")
 
+def _sub_next(sub):
+    """다음 결제의 (주기, 금액) — 다음 결제일부터 주기를 바꾸기로 했으면 바뀐 주기 기준"""
+    nc = getattr(sub, "next_cycle", "") or ""
+    plan = SUBSCRIPTION_PLANS.get(sub.plan) or {}
+    if nc in ("month", "quarter") and nc != (sub.cycle or "month") and plan and (nc == "month" or plan.get("quarter_month")):
+        return nc, sub_cycle_amount(plan, nc)
+    return sub.cycle or "month", sub.amount
+
 def _sub_schedule(sub, user, when: datetime) -> str:
     """다음 결제를 포트원에 예약. 성공하면 예약한 paymentId, 실패하면 "" (그 경우 만료 시점에 직접 결제로 대체)"""
     if not sub.billing_key or when <= datetime.utcnow():
         return ""
+    n_cycle, n_amount = _sub_next(sub)
     pid = _new_sub_payment_id()
     st, _d = _pt_call("POST", f"/payments/{_urlquote(pid, safe='')}/schedule", {
         "payment": {
             "storeId": PORTONE_STORE_ID,
             "billingKey": sub.billing_key,
-            "orderName": _sub_order_name(sub.plan, sub.cycle or "month"),
+            "orderName": _sub_order_name(sub.plan, n_cycle),
             "customer": _sub_customer(user),
-            "amount": {"total": sub.amount},
+            "amount": {"total": n_amount},
             "currency": "KRW",
         },
         "timeToPay": when.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -6888,6 +6897,7 @@ def _sub_finish(db: Session, sub, owner, reason: str = ""):
 def _sub_try_renew(db: Session, sub, owner, now: datetime) -> bool:
     """이용기간이 끝난 구독의 갱신을 한 번 시도. 기간이 연장되면 True."""
     paid_id, pg_tx = "", ""
+    n_cycle, n_amount = _sub_next(sub)          # 이번 갱신 결제의 주기·금액 (주기 변경 예약 반영)
 
     # 1) 예약해 둔 결제의 결과 확인
     if sub.next_payment_id:
@@ -6895,7 +6905,7 @@ def _sub_try_renew(db: Session, sub, owner, now: datetime) -> bool:
         wait_until = sub.period_end + timedelta(hours=SUB_PENDING_WAIT_HOURS)
         if st == 200:
             status = d.get("status")
-            if status == "PAID" and (d.get("amount") or {}).get("total") == sub.amount:
+            if status == "PAID" and (d.get("amount") or {}).get("total") in (n_amount, sub.amount):
                 paid_id, pg_tx = sub.next_payment_id, d.get("pgTxId", "")
             elif status in ("FAILED", "CANCELLED", "PARTIAL_CANCELLED"):
                 sub.fail_count = (sub.fail_count or 0) + 1
@@ -6923,7 +6933,7 @@ def _sub_try_renew(db: Session, sub, owner, now: datetime) -> bool:
         if sub.last_failed_at and now - sub.last_failed_at < timedelta(hours=SUB_RETRY_GAP_HOURS):
             return False
         pid = _new_sub_payment_id()
-        ok, info = _sub_charge(sub.billing_key, pid, sub.plan, sub.amount, owner, sub.cycle or "month")
+        ok, info = _sub_charge(sub.billing_key, pid, sub.plan, n_amount, owner, n_cycle)
         if not ok:
             sub.fail_count = (sub.fail_count or 0) + 1
             sub.last_failed_at = now
@@ -6935,7 +6945,9 @@ def _sub_try_renew(db: Session, sub, owner, now: datetime) -> bool:
             return False
         paid_id, pg_tx = pid, info.get("pgTxId", "")
 
-    # 3) 결제 확인됨 → 기간 연장 + 다음 달 예약
+    # 3) 결제 확인됨 → (주기 변경 예약이 있으면 적용) 기간 연장 + 다음 결제 예약
+    sub.cycle, sub.amount = n_cycle, n_amount
+    sub.next_cycle = ""
     _sub_record_payment(db, sub.user_id, paid_id, sub.amount, sub.plan, pg_tx)
     old_end = sub.period_end
     sub.period_start = old_end
@@ -7104,6 +7116,8 @@ def _sub_view(sub) -> dict:
         "status": sub.status,
         "amount": sub.amount,
         "cycle": sub.cycle or "month",
+        "next_cycle": _sub_next(sub)[0] if (getattr(sub, "next_cycle", "") or "") else "",
+        "next_amount": _sub_next(sub)[1],
         "period_start": sub.period_start.isoformat() if sub.period_start else None,
         "period_end": sub.period_end.isoformat() if sub.period_end else None,
         "cancel_scheduled": sub.status == "cancel_scheduled",
@@ -7271,6 +7285,7 @@ def subscription_upgrade(body: SubscriptionUpgradeBody, user: models.User = Depe
         try:
             _sub_revoke_schedules(sub)                        # 예약돼 있던 Basic 다음 결제 취소
             sub.plan = UPGRADE_TO
+            sub.next_cycle = ""
             sub.cycle = q["cycle"]
             sub.amount = q["amount"]
             sub.status = "active"
@@ -7298,6 +7313,37 @@ def subscription_upgrade(body: SubscriptionUpgradeBody, user: models.User = Depe
     db.refresh(sub)
     return {"message": "Pro로 전환되었습니다.", "subscription": _sub_view(sub), "quote": q}
 
+
+class SubCycleBody(BaseModel):
+    cycle: str        # month / quarter — 다음 결제일부터 적용
+
+@app.post("/subscription/cycle")
+def subscription_cycle(body: SubCycleBody, user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """결제 주기 변경(월간 ↔ 3개월) — 지금 이용기간은 그대로, 다음 결제일부터 바뀐 주기·금액으로 결제"""
+    sub = db.query(models.Subscription).filter(models.Subscription.user_id == user.id).first()
+    if not sub or sub.status != "active":
+        raise HTTPException(status_code=400, detail="이용 중인 결제 구독이 있을 때만 바꿀 수 있어요. (해지 예약·결제 실패 상태에서는 먼저 정리해 주세요)")
+    plan = SUBSCRIPTION_PLANS.get(sub.plan) or {}
+    cyc = body.cycle if body.cycle in ("month", "quarter") else ""
+    if not cyc or (cyc == "quarter" and not plan.get("quarter_month")):
+        raise HTTPException(status_code=400, detail="바꿀 수 없는 결제 주기예요.")
+    if user.id in _SUB_BUSY:
+        raise HTTPException(status_code=409, detail="처리 중입니다. 잠시 후 다시 확인해주세요.")
+    _SUB_BUSY.add(user.id)
+    try:
+        sub.next_cycle = "" if cyc == (sub.cycle or "month") else cyc       # 원래 주기로 돌아가면 예약 취소
+        _sub_revoke_schedules(sub)                                        # 예약된 다음 결제를 새 금액으로 다시 예약
+        sub.next_payment_id = ""
+        db.commit()
+        sub.next_payment_id = _sub_schedule(sub, user, sub.period_end) if sub.period_end else ""
+        db.commit()
+    finally:
+        _SUB_BUSY.discard(user.id)
+    n_cycle, n_amount = _sub_next(sub)
+    if sub.next_cycle:
+        notify_admin(f"[피나] 결제 주기 변경 예약 — {user.email}", f"{user.email} 님이 {plan.get('label', sub.plan)} 결제 주기를 다음 결제일부터 {'3개월' if n_cycle == 'quarter' else '월간'}({n_amount:,}원)으로 바꿨습니다.")
+    db.refresh(sub)
+    return {"message": "결제 주기를 바꿨어요." if sub.next_cycle else "결제 주기 변경을 취소했어요.", "subscription": _sub_view(sub)}
 
 @app.post("/subscription/cancel")
 def subscription_cancel(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
