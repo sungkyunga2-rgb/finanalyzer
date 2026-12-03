@@ -7277,6 +7277,10 @@ const RV_CSS = `
   .rv-hero-v { font-size:26px; margin:4px 0; }
   .rv-hero-s { font-size:12.5px; }
   .rv-orgs { display:flex; flex-direction:column; }
+  .rv-fadeout { position:relative; user-select:none; pointer-events:none; }
+  .rv-fadeout .rv-org:nth-child(1) { filter:blur(2px); opacity:.85; }
+  .rv-fadeout .rv-org:nth-child(2) { filter:blur(3.5px); opacity:.6; }
+  .rv-fadeout .rv-org:nth-child(n+3) { filter:blur(5px); opacity:.35; }
   .rv-org { padding:11px 0; border-bottom:1px solid #F0F2F5; }
   .rv-org:last-child { border-bottom:0; }
   .rv-org-top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
@@ -7517,7 +7521,8 @@ function htResultCardHTML(r, input, full, opts) {
   let lockedInner;
   const partial = full && !opts.sample && userTier === "basic";     // Basic 3단계 — 결과 화면은 일부만, 전체는 리포트로
   if (partial) {
-    lockedInner = sec("💰", "예상 한도 · 신청 가능 기관", limHTML);
+    // 기관별 줄은 아래로 갈수록 점점 흐리게 (전체 내용은 리포트에서)
+    lockedInner = sec("💰", "예상 한도 · 신청 가능 기관", limHTML.replace('<div class="rv-orgs">', '<div class="rv-orgs rv-fadeout" aria-hidden="true">'));
   } else if (full) {
     lockedInner = sec("💰", "예상 한도 · 신청 가능 기관", limHTML)
       + sec("📊", "재무 분석", `<div class="rv-kpis">${finHTML}</div>`)
