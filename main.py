@@ -6351,7 +6351,8 @@ class ContactUsBody(BaseModel):
     user_agent: Optional[str] = None
     history_id: Optional[int] = None    # 상담 신청 시 함께 보낸 분석 결과
     consult: bool = False
-    report_image: Optional[str] = None  # 상담 신청 — 함께 보낸 리포트 이미지(JPEG, base64). 노션에만 올리고 서버에는 저장 안 함
+    report_image: Optional[str] = None  # (예전) 리포트 이미지 JPEG base64
+    report_pdf: Optional[str] = None    # 상담 신청 — 함께 보낸 리포트 PDF(base64). 노션에만 올리고 서버에는 저장 안 함
 
 SITE_URL = (os.getenv("SITE_URL") or "https://sungkyunga2-rgb.github.io/finanalyzer/").rstrip("/") + "/"
 
@@ -6459,7 +6460,7 @@ def _consult_fields(msg: str, email: str, hist: Optional[dict], user) -> dict:
         "대표자": rep_nm,
     }
 
-def _notion_consult(msg: str, email: str, hist: Optional[dict], hist_url: str, user, image_b64: Optional[str]):
+def _notion_consult(msg: str, email: str, hist: Optional[dict], hist_url: str, user, image_b64: Optional[str], is_pdf: bool = False):
     """상담 신청을 노션 신규고객 데이터베이스에 추가 (실패해도 상담 접수에는 영향 없음)"""
     if not (NOTION_TOKEN and _notion_db_id()):
         return
@@ -6485,15 +6486,16 @@ def _notion_consult(msg: str, email: str, hist: Optional[dict], hist_url: str, u
             return
         raw = _b64.b64decode(image_b64.split(",")[-1])
         if len(raw) > 5 * 1024 * 1024:
-            print(f"[notion] 리포트 이미지가 5MB를 넘어 올리지 않음 ({len(raw)} bytes)")
+            print(f"[notion] 리포트 파일이 5MB를 넘어 올리지 않음 ({len(raw)} bytes)")
             return
-        fname = f"리포트_{_re.sub(r'[^0-9A-Za-z가-힣]+', '', f['사업자명'] or 'report')[:30] or 'report'}.jpg"
-        r = _notion("POST", "/file_uploads", json={"filename": fname, "content_type": "image/jpeg"})
+        ctype = "application/pdf" if is_pdf else "image/jpeg"
+        fname = f"분석리포트_{_re.sub(r'[^0-9A-Za-z가-힣]+', '', f['사업자명'] or 'report')[:30] or 'report'}.{'pdf' if is_pdf else 'jpg'}"
+        r = _notion("POST", "/file_uploads", json={"filename": fname, "content_type": ctype})
         if r.status_code != 200:
             print(f"[notion] 파일 업로드 생성 실패 {r.status_code}: {r.text[:300]}")
             return
         fid = r.json().get("id")
-        r = _notion("POST", f"/file_uploads/{fid}/send", files={"file": (fname, raw, "image/jpeg")})
+        r = _notion("POST", f"/file_uploads/{fid}/send", files={"file": (fname, raw, ctype)})
         if r.status_code != 200:
             print(f"[notion] 파일 전송 실패 {r.status_code}: {r.text[:300]}")
             return
@@ -6502,8 +6504,9 @@ def _notion_consult(msg: str, email: str, hist: Optional[dict], hist_url: str, u
                                                "attachments": [{"file_upload_id": fid, "type": "file_upload"}]})
         if r.status_code != 200:      # 댓글 권한이 없거나 실패 → 페이지 본문에 이미지로
             print(f"[notion] 토론 첨부 실패 {r.status_code}: {r.text[:300]} → 본문에 넣음")
+            bt = "pdf" if is_pdf else "image"
             r = _notion("PATCH", f"/blocks/{page_id}/children", json={"children": [
-                {"object": "block", "type": "image", "image": {"type": "file_upload", "file_upload": {"id": fid}}}]})
+                {"object": "block", "type": bt, bt: {"type": "file_upload", "file_upload": {"id": fid}}}]})
             if r.status_code != 200:
                 print(f"[notion] 본문 이미지 추가 실패 {r.status_code}: {r.text[:300]}")
     except Exception as e:
@@ -6588,8 +6591,9 @@ User-Agent: {body.user_agent or '-'}
             print(f"문의하기 이메일 발송 중 예외 발생: {e}")
 
     if body.consult and NOTION_TOKEN:       # 노션 신규고객 표에 추가 — 응답을 기다리게 하지 않도록 뒤에서
-        img = body.report_image if (hist_url and body.report_image and len(body.report_image) < 8_000_000) else None
-        _threading.Thread(target=_notion_consult, args=(msg, (body.email or "").strip(), hist_data, hist_url, cur_user, img), daemon=True).start()
+        f64 = body.report_pdf or body.report_image
+        f64 = f64 if (hist_url and f64 and len(f64) < 8_000_000) else None
+        _threading.Thread(target=_notion_consult, args=(msg, (body.email or "").strip(), hist_data, hist_url, cur_user, f64, bool(body.report_pdf)), daemon=True).start()
 
     return {"message": "문의가 접수되었습니다."}
 

@@ -8643,7 +8643,15 @@ function closeContactUs() {
   document.getElementById("contactus-modal").classList.add("hidden");
 }
 
-// 상담 신청에 함께 보낼 리포트 이미지 (JPEG base64, 5MB 미만) — 화면에 띄우지 않고 숨긴 틀에서 그림
+// 상담 신청에 함께 보낼 리포트 PDF (A4, 섹션 경계에서 페이지 나눔, base64, 5MB 미만) — 화면에 띄우지 않고 숨긴 틀에서 그림
+function faLoadScript(src, ok) {
+  if (ok()) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const sc = document.createElement("script");
+    sc.src = src; sc.onload = resolve; sc.onerror = () => reject(new Error("load"));
+    document.head.appendChild(sc);
+  });
+}
 async function faReportImageB64() {
   let html = null;
   window.__reportCapture = h => { html = h; };
@@ -8652,14 +8660,8 @@ async function faReportImageB64() {
     else downloadResult();
   } catch (e) {} finally { window.__reportCapture = null; }
   if (!html) return null;
-  if (!window.html2canvas) {
-    await new Promise((resolve, reject) => {
-      const sc = document.createElement("script");
-      sc.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
-      sc.onload = resolve; sc.onerror = () => reject(new Error("load"));
-      document.head.appendChild(sc);
-    });
-  }
+  await faLoadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js", () => !!window.html2canvas);
+  await faLoadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", () => !!(window.jspdf && window.jspdf.jsPDF));
   const fr = document.createElement("iframe");
   fr.setAttribute("aria-hidden", "true");
   fr.style.cssText = "position:fixed;left:-12000px;top:0;width:820px;height:1400px;border:0;visibility:hidden;";
@@ -8673,11 +8675,34 @@ async function faReportImageB64() {
     const target = doc.getElementById("reportCaptureArea") || doc.body;
     fr.style.height = Math.max(1400, target.scrollHeight + 40) + "px";
     await new Promise(r => setTimeout(r, 150));
+    // 페이지를 나눌 수 있는 자리 = 섹션·표 줄의 아래쪽 끝 (CSS 픽셀, 리포트 맨 위 기준)
+    const top0 = target.getBoundingClientRect().top;
+    const cuts = [...target.querySelectorAll(".cover, .rsec, .rv-sec, section, tr, .diag-item, h2, h3")]
+      .map(el => Math.round(el.getBoundingClientRect().bottom - top0)).filter(y => y > 0).sort((a, b) => a - b);
     let scale = 1.5, out = null;
-    for (let i = 0; i < 4 && !out; i++) {
+    for (let i = 0; i < 3 && !out; i++) {
       const cv = await window.html2canvas(target, { scale, useCORS: true, backgroundColor: "#ffffff", windowWidth: 820 });
-      for (const q of [0.82, 0.68]) {
-        const b64 = cv.toDataURL("image/jpeg", q).split(",")[1];
+      const pageH = Math.floor(cv.width * 297 / 210);          // A4 비율로 한 장 높이 (캔버스 픽셀)
+      const pages = [];
+      for (let y = 0; y < cv.height; ) {
+        let end = Math.min(cv.height, y + pageH);
+        if (end < cv.height) {        // 내용 중간에서 자르지 않게 — 페이지 아래쪽 절반 안의 가장 늦은 경계
+          const c = cuts.map(v => v * scale).filter(v => v > y + pageH * 0.5 && v <= y + pageH).pop();
+          if (c) end = Math.round(c);
+        }
+        pages.push([y, end]); y = end;
+      }
+      for (const q of [0.8, 0.65]) {
+        const pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4", compress: true });
+        pages.forEach(([y0, y1], k) => {
+          const pc = document.createElement("canvas");
+          pc.width = cv.width; pc.height = y1 - y0;
+          const g = pc.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, pc.width, pc.height);
+          g.drawImage(cv, 0, y0, cv.width, y1 - y0, 0, 0, cv.width, y1 - y0);
+          if (k) pdf.addPage();
+          pdf.addImage(pc.toDataURL("image/jpeg", q), "JPEG", 0, 0, 210, (y1 - y0) * 210 / cv.width);
+        });
+        const b64 = pdf.output("datauristring").split(",")[1];
         if (b64.length * 0.75 < 4.6 * 1024 * 1024) { out = b64; break; }
       }
       scale *= 0.75;
@@ -8724,7 +8749,7 @@ async function submitContactUs() {
         user_agent: navigator.userAgent,
         history_id: attachId,
         consult: !!window.__consultMode,
-        report_image: reportImg,
+        report_pdf: reportImg,
       }),
     });
     if (!res.ok) throw new Error("failed");
