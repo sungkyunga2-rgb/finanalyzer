@@ -563,6 +563,11 @@
   .ht-auth-providers { gap: 8px !important; }
   .ht-auth-providers button { padding: 12px 4px !important; font-size: 13.5px !important; border-radius: 12px !important; }
   .ht-auth-providers button.on { background: #185FA5 !important; border-color: #185FA5 !important; color: #fff !important; box-shadow: 0 2px 8px rgba(24,95,165,.28); }
+  .ht-auth-providers button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:46px; }
+  .ht-auth-providers .ha-mk { width:20px; height:20px; flex:none; }
+  .ht-auth-providers .ha-nv { height:13px; width:auto; }
+  .ht-auth-providers .ha-nv-w, .ht-auth-providers button.on .ha-nv-g { display:none; }
+  .ht-auth-providers button.on .ha-nv-w { display:inline; }
   .ht-auth-grid { gap: 10px !important; margin: 0 0 4px !important; }
   .ht-auth-grid label span { font-size: 12.5px !important; font-weight: 700; color: #3d4b5c !important; margin-bottom: 5px !important; }
   .ht-auth-input { padding: 11px 12px !important; font-size: 15px !important; border-radius: 10px !important; }
@@ -875,7 +880,7 @@
     <h2 style="font-size:22px;font-weight:700;margin-bottom:1.5rem;letter-spacing:-0.02em;">계정 만들기</h2>
     <div class="card" style="margin-bottom:12px;">
       <div class="g-btn" data-text="signup_with" style="display:flex;justify-content:center;min-height:44px;"></div>
-      <button type="button" class="k-btn hidden" onclick="htKakaoGo()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:400px;margin:8px auto 0;height:44px;border:none;border-radius:6px;background:#FEE500;color:rgba(0,0,0,.85);font-size:14px;font-weight:600;cursor:pointer;"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오로 시작하기</button>
+      <button type="button" class="k-btn hidden" onclick="htKakaoGo()" aria-label="카카오 로그인" style="display:block;width:100%;max-width:400px;margin:8px auto 0;padding:0;border:none;background:none;cursor:pointer;line-height:0;"><img src="brand/kakao_login.svg" alt="카카오 로그인" style="width:100%;height:auto;display:block;" /></button>
       <div style="font-size:11.5px;color:var(--text3);text-align:center;margin-top:8px;" id="social-signup-hint">구글 계정으로 바로 가입할 수 있어요. 또는 아래에서 이메일로 가입하세요.</div>
     </div>
     <div class="card">
@@ -961,7 +966,7 @@
       <button class="btn btn-primary btn-full mt1" onclick="doLogin()">로그인</button>
       <div style="display:flex;align-items:center;gap:10px;margin:14px 0 10px;font-size:12px;color:var(--text3);"><span style="flex:1;height:1px;background:var(--border);"></span>또는<span style="flex:1;height:1px;background:var(--border);"></span></div>
       <div class="g-btn" data-text="signin_with" style="display:flex;justify-content:center;min-height:44px;"></div>
-      <button type="button" class="k-btn hidden" onclick="htKakaoGo()" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:400px;margin:8px auto 0;height:44px;border:none;border-radius:6px;background:#FEE500;color:rgba(0,0,0,.85);font-size:14px;font-weight:600;cursor:pointer;"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.5.1 1 .1 1.5.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>카카오 로그인</button>
+      <button type="button" class="k-btn hidden" onclick="htKakaoGo()" aria-label="카카오 로그인" style="display:block;width:100%;max-width:400px;margin:8px auto 0;padding:0;border:none;background:none;cursor:pointer;line-height:0;"><img src="brand/kakao_login.svg" alt="카카오 로그인" style="width:100%;height:auto;display:block;" /></button>
       <div class="text-center" style="margin-top:12px;font-size:12px;color:var(--text3);">
         <a href="#" onclick="showPage('findId')" style="color:var(--text2);">아이디 찾기</a>
         <span style="margin:0 6px;">|</span>
@@ -5326,7 +5331,10 @@ let htAuthState = { provider: "1", pending: null, timer: null };
 function htAuthOpen() {
   if (!token) { showPage("login"); return; }
   const box = document.getElementById("htAuthProviders");
-  box.innerHTML = HT_AUTH_PROVIDERS.map(([v, n]) => `<button type="button" data-v="${v}" class="${v === htAuthState.provider ? "on" : ""}">${n}</button>`).join("");
+  // 공식 로고(카카오 로그인 심볼·네이버 로고타입 — 각 사 브랜드 리소스)가 있는 곳만 로고, 나머지는 이름
+  const mark = v => v === "1" ? `<img class="ha-mk" src="brand/kakao_symbol.svg" alt="" />카카오톡`
+    : v === "6" ? `<img class="ha-nv ha-nv-g" src="brand/naver_logotype_green.svg" alt="네이버" /><img class="ha-nv ha-nv-w" src="brand/naver_logotype_white.svg" alt="네이버" />` : null;
+  box.innerHTML = HT_AUTH_PROVIDERS.map(([v, n]) => `<button type="button" data-v="${v}" class="${v === htAuthState.provider ? "on" : ""}">${mark(v) || n}</button>`).join("");
   box.querySelectorAll("button").forEach(b => b.onclick = () => {
     htAuthState.provider = b.dataset.v;
     box.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
