@@ -2174,6 +2174,7 @@
       · 포트원(PortOne)·한국결제네트웍스 — 구독 결제 및 카드 등록<br/>
       · Google LLC(미국) — 회원이 올린 서류의 AI 판독(Gemini). 서류 이미지와 그 안의 정보가 분석할 때마다 암호화된 통신으로 전송되며, 판독 후 회사는 원본을 보관하지 않습니다.<br/>
       · Render Services, Inc.(미국 법인, 서버 위치: 싱가포르) — 서비스 서버 및 데이터베이스 운영. 회원 정보와 분석 결과가 보관되며 보유기간은 이 방침에서 정한 기간과 같습니다.<br/>
+      · Notion Labs, Inc.(미국) — 상담 신청 접수·관리. 상담 신청 시 입력한 상호명·대표자명·연락처·이메일·문의 내용과, 함께 보내기를 선택한 경우 분석 결과(업종·지역·창업일·매출·신용점수 등)와 리포트 이미지가 전송되며, 상담 처리 목적이 끝나면 지체 없이 삭제합니다.<br/>
       국외 이전을 원하지 않는 회원은 서류 올리기 대신 직접 입력으로 분석을 이용할 수 있으며, 회원 탈퇴로 서버에 보관된 정보의 삭제를 요청할 수 있습니다.</p>
       <br/>
       <p><strong>9. 고객 의견수렴 및 불만처리</strong></p>
@@ -7415,7 +7416,7 @@ async function htExportIncall(btn) {
 function showHometaxReport() {
   const last = window.__htLast;
   if (!last) return;
-  if (!faFullAccess(last.input)) { alertError("전체 결과와 리포트는 구독 후 확인할 수 있어요."); showPage("charge"); return; }
+  if (!window.__reportCapture && !faFullAccess(last.input)) { alertError("전체 결과와 리포트는 구독 후 확인할 수 있어요."); showPage("charge"); return; }
   const keep = { c: window.lastCompanyName, r: window.lastRepName, b: window.lastBizNumber };
   window.lastCompanyName = last.input.company_name || "";
   window.lastRepName = last.input.rep_name || "";
@@ -7445,7 +7446,9 @@ function renderHometaxResults(r, input) {
 // 결과 화면·리포트 섹션별 포인트 색 (아이콘 기준)
 const RV_AC = { "🏢": "#64748B", "🧭": "#0F8A6A", "💰": "#0F766E", "🎁": "#DB2777", "📊": "#4F46E5", "🩺": "#0891B2", "🧾": "#64748B",
   "📈": "#7C3AED", "🏦": "#EA580C", "⭐": "#CA8A04", "✅": "#16A34A", "🛡️": "#0E7490" };
-const rvAc = ic => RV_AC[ic] ? ` style="--ac:${RV_AC[ic]};"` : "";
+// 연한 배경색은 미리 계산 (color-mix는 이미지 저장 도구가 못 읽음)
+const rvTint = (hex, a) => { const n = parseInt(hex.slice(1), 16), m = c => Math.round(c * a + 255 * (1 - a)); return `rgb(${m(n >> 16)},${m((n >> 8) & 255)},${m(n & 255)})`; };
+const rvAc = ic => RV_AC[ic] ? ` style="--ac:${RV_AC[ic]};--ac-bg:${rvTint(RV_AC[ic], .14)};"` : "";
 const RV_CSS = `
   /* ── 원클릭 분석 결과 화면 (rv) ── */
   .rv { container-type:inline-size; }
@@ -7526,7 +7529,7 @@ const RV_CSS = `
   /* ── 포인트 색: 섹션마다 다른 색 ── */
   .rv-sec[style*="--ac"] { border-top:3px solid var(--ac); }
   .rv-sh[style*="--ac"] .rv-sh-ic, .rv-sec[style*="--ac"] .rv-sh-ic { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:8px; font-size:15px;
-    background:color-mix(in srgb, var(--ac) 14%, #fff); }
+    background:var(--ac-bg, #f1f5f9); }
   .rv-sh[style*="--ac"] .rv-sh-t { border-left:3px solid var(--ac); padding-left:8px; line-height:1.2; }
   .rv-sec[style*="--ac"] .rv-sh-t { color:#1a1a18; }
   /* 예상 한도 — 남색 바탕 대신 밝은 바탕 + 진한 글자 (섹션 포인트 색과 맞춤) */
@@ -8640,6 +8643,50 @@ function closeContactUs() {
   document.getElementById("contactus-modal").classList.add("hidden");
 }
 
+// 상담 신청에 함께 보낼 리포트 이미지 (JPEG base64, 5MB 미만) — 화면에 띄우지 않고 숨긴 틀에서 그림
+async function faReportImageB64() {
+  let html = null;
+  window.__reportCapture = h => { html = h; };
+  try {
+    if (window.__htLast && document.querySelector("#ht-results:not(.hidden)")) showHometaxReport();
+    else downloadResult();
+  } catch (e) {} finally { window.__reportCapture = null; }
+  if (!html) return null;
+  if (!window.html2canvas) {
+    await new Promise((resolve, reject) => {
+      const sc = document.createElement("script");
+      sc.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+      sc.onload = resolve; sc.onerror = () => reject(new Error("load"));
+      document.head.appendChild(sc);
+    });
+  }
+  const fr = document.createElement("iframe");
+  fr.setAttribute("aria-hidden", "true");
+  fr.style.cssText = "position:fixed;left:-12000px;top:0;width:820px;height:1400px;border:0;visibility:hidden;";
+  document.body.appendChild(fr);
+  try {
+    await new Promise(res => { fr.onload = res; fr.srcdoc = html.replace(/<script[\s\S]*?<\/script>/gi, ""); setTimeout(res, 6000); });
+    const doc = fr.contentDocument;
+    try { await doc.fonts.ready; } catch (e) {}
+    await new Promise(r => setTimeout(r, 400));
+    doc.querySelectorAll(".save-pdf-bar,.fa-back-btn,.no-print,#imgSaveModal").forEach(el => el.remove());
+    const target = doc.getElementById("reportCaptureArea") || doc.body;
+    fr.style.height = Math.max(1400, target.scrollHeight + 40) + "px";
+    await new Promise(r => setTimeout(r, 150));
+    let scale = 1.5, out = null;
+    for (let i = 0; i < 4 && !out; i++) {
+      const cv = await window.html2canvas(target, { scale, useCORS: true, backgroundColor: "#ffffff", windowWidth: 820 });
+      for (const q of [0.82, 0.68]) {
+        const b64 = cv.toDataURL("image/jpeg", q).split(",")[1];
+        if (b64.length * 0.75 < 4.6 * 1024 * 1024) { out = b64; break; }
+      }
+      scale *= 0.75;
+    }
+    return out;
+  } catch (e) { return null; }
+  finally { fr.remove(); }
+}
+
 async function submitContactUs() {
   const email = document.getElementById("contactus-email").value.trim();
   const message = document.getElementById("contactus-message").value.trim();
@@ -8659,17 +8706,25 @@ async function submitContactUs() {
   const activePage = document.querySelector(".page.active")?.id?.replace("page-", "") || "unknown";
   const btn = document.getElementById("contactus-submit-btn");
   btn.disabled = true; btn.textContent = "접수 중...";
+  const attachId = (window.__consultMode && window.currentHistoryId && (document.getElementById("contactus-attach") || {}).checked) ? window.currentHistoryId : null;
   try {
+    let reportImg = null;
+    if (attachId) {
+      btn.textContent = "리포트를 첨부하는 중...";
+      try { reportImg = await faReportImageB64(); } catch (e) { reportImg = null; }     // 실패해도 상담 신청은 접수
+      btn.textContent = "접수 중...";
+    }
     const res = await fetch(API_BASE + "/support/contact-us", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: Object.assign({ "Content-Type": "application/json" }, token ? { Authorization: "Bearer " + token } : {}),
       body: JSON.stringify({
         message,
         email: email || null,
         page: activePage,
         user_agent: navigator.userAgent,
-        history_id: (window.__consultMode && window.currentHistoryId && (document.getElementById("contactus-attach") || {}).checked) ? window.currentHistoryId : null,
+        history_id: attachId,
         consult: !!window.__consultMode,
+        report_image: reportImg,
       }),
     });
     if (!res.ok) throw new Error("failed");
@@ -8688,7 +8743,7 @@ async function submitContactUs() {
 function downloadResult() {
   const isSample = !!window.__sampleReport;   // 샘플 보기 모드 (저장·인쇄 불가)
   const HT = window.__htReport || null;      // 원클릭 분석 리포트
-  if (!isSample && !HT && !faFullAccess(window.currentAnalysisData)) {
+  if (!isSample && !HT && !window.__reportCapture && !faFullAccess(window.currentAnalysisData)) {
     alertError("전체 결과와 리포트는 구독 후 확인할 수 있어요.");
     showPage("charge");
     return;
@@ -9468,6 +9523,8 @@ async function saveAsImage() {
 
 </body>
 </html>`;
+
+  if (window.__reportCapture) { window.__reportCapture(htmlContent); return; }     // 상담 신청 첨부용 — 화면 전환 없이 HTML만
 
   // 버튼을 누른 그 순간 미리 열어둔 창이 있으면 그 창에 직접 써넣는다.
   // (모바일 사파리·카톡 인앱 브라우저는 blob 주소로 새 창 열기를 막는다)

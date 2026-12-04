@@ -6351,21 +6351,194 @@ class ContactUsBody(BaseModel):
     user_agent: Optional[str] = None
     history_id: Optional[int] = None    # 상담 신청 시 함께 보낸 분석 결과
     consult: bool = False
+    report_image: Optional[str] = None  # 상담 신청 — 함께 보낸 리포트 이미지(JPEG, base64). 노션에만 올리고 서버에는 저장 안 함
 
 SITE_URL = (os.getenv("SITE_URL") or "https://sungkyunga2-rgb.github.io/finanalyzer/").rstrip("/") + "/"
 
+# ── 노션 연동: 상담 신청 → 신규고객 데이터베이스에 한 줄 + 토론에 리포트 이미지 ─────────────
+NOTION_TOKEN = os.getenv("NOTION_TOKEN", "").strip()
+NOTION_CONSULT_DB = os.getenv("NOTION_CONSULT_DB", "").strip()     # 데이터베이스 ID 또는 주소
+NOTION_VERSION = "2022-06-28"
+_notion_schema_cache = {"t": 0.0, "props": None}
+
+def _notion_db_id() -> str:
+    m = _re.search(r"([0-9a-fA-F]{32})", NOTION_CONSULT_DB.replace("-", ""))
+    return m.group(1) if m else ""
+
+def _notion(method: str, path: str, **kw):
+    h = {"Authorization": f"Bearer {NOTION_TOKEN}", "Notion-Version": NOTION_VERSION}
+    if "json" in kw:
+        h["Content-Type"] = "application/json"
+    return httpx.request(method, "https://api.notion.com/v1" + path, headers=h, timeout=40, **kw)
+
+def _notion_props() -> dict:
+    """데이터베이스 칸 이름 → 형식 (10분 보관)"""
+    import time as _t
+    if _notion_schema_cache["props"] is not None and _t.time() - _notion_schema_cache["t"] < 600:
+        return _notion_schema_cache["props"]
+    r = _notion("GET", f"/databases/{_notion_db_id()}")
+    if r.status_code != 200:
+        raise RuntimeError(f"데이터베이스 조회 실패 {r.status_code}: {r.text[:300]}")
+    props = {k: v.get("type") for k, v in (r.json().get("properties") or {}).items()}
+    _notion_schema_cache.update(t=_t.time(), props=props)
+    return props
+
+def _notion_val(ptype: str, val: str):
+    val = str(val or "").strip()[:1900]
+    if not val:
+        return None
+    if ptype == "title":
+        return {"title": [{"text": {"content": val}}]}
+    if ptype == "rich_text":
+        return {"rich_text": [{"text": {"content": val}}]}
+    if ptype == "phone_number":
+        return {"phone_number": val}
+    if ptype == "url":
+        return {"url": val} if val.startswith("http") else None
+    if ptype == "email":
+        return {"email": val}
+    if ptype == "select":
+        return {"select": {"name": val[:100]}}
+    if ptype == "number":
+        n = _re.sub(r"[^0-9.-]", "", val)
+        return {"number": float(n)} if n else None
+    return None
+
+def _man(won) -> str:
+    try:
+        w = int(float(won))
+    except Exception:
+        return ""
+    if abs(w) >= 100000000:
+        eok, man = divmod(w // 10000, 10000)
+        return f"{eok}억" + (f" {man:,}만원" if man else "원")
+    return f"{w // 10000:,}만원"
+
+def _consult_fields(msg: str, email: str, hist: Optional[dict], user) -> dict:
+    """노션 칸 이름 → 값"""
+    def line(label):
+        m = _re.search(rf"^\s*{label}\s*[:：]\s*(.*)$", msg, _re.M)
+        return (m.group(1).strip() if m else "")
+    company, rep_nm, phone_in = line("상호명"), line("대표자명"), line("연락처")
+    rest = "\n".join(l for l in msg.splitlines() if not _re.match(r"^\s*(상호명|대표자명|연락처)\s*[:：]", l)).strip()
+    hi = (hist or {}).get("hometax") or {}
+    company = company or hi.get("company_name") or (hist or {}).get("company_name") or ""
+    rep_nm = rep_nm or hi.get("rep_name") or (hist or {}).get("rep_name") or ""
+    biz = hi.get("business_number") or (hist or {}).get("business_number") or ""
+    btype = {"corp": "법인", "personal": "개인"}.get(hi.get("biz_type") or "", "")
+    if not btype:
+        d = _re.sub(r"\D", "", biz)
+        if len(d) == 10:
+            btype = "법인" if 81 <= int(d[3:5]) <= 88 else "개인"
+    ind = " · ".join(x for x in [hi.get("industry") or "", hi.get("item") or ""] if x)
+    sales = ""
+    ys = [y for y in (hi.get("years") or []) if isinstance(y, dict) and y.get("vat")]
+    if ys:
+        y = max(ys, key=lambda v: v.get("year") or 0)
+        sales = f"{_man(y['vat'])} ({y.get('year')}년)"
+    elif (hist or {}).get("revenue"):
+        sales = _man(hist["revenue"])
+    cr = hi.get("credit") or {}
+    credit = " / ".join(x for x in [f"KCB {cr['kcb']}" if cr.get("kcb") else "", f"NICE {cr['nice']}" if cr.get("nice") else ""] if x)
+    extra = rest + (f"\n\n회신 이메일: {email}" if email else "")
+    if biz:
+        extra += f"\n사업자번호: {biz}"
+    return {
+        "__title": " / ".join(x for x in [company, rep_nm] if x) or (email or "상담 신청"),
+        "사업자명": company,
+        "사업자 유형": btype,
+        "업종": ind,
+        "연락처(입력)": phone_in,
+        "연락처(자동)": (getattr(user, "phone", "") or "") if user else "",
+        "지역": hi.get("location") or "",
+        "창업년월일": hi.get("founded") or "",
+        "매출": sales,
+        "추가문의": extra.strip(),
+        "신용점수": credit,
+        "이메일": email or "",
+        "대표자": rep_nm,
+    }
+
+def _notion_consult(msg: str, email: str, hist: Optional[dict], hist_url: str, user, image_b64: Optional[str]):
+    """상담 신청을 노션 신규고객 데이터베이스에 추가 (실패해도 상담 접수에는 영향 없음)"""
+    if not (NOTION_TOKEN and _notion_db_id()):
+        return
+    try:
+        props = _notion_props()
+        f = _consult_fields(msg, email, hist, user)
+        f["URL"] = hist_url
+        out = {}
+        for name, ptype in props.items():
+            if ptype == "title":
+                v = _notion_val("title", f["__title"])
+            else:
+                key = next((k for k in f if k != "__title" and (name == k or name.replace(" ", "").startswith(k.replace(" ", "")))), None)
+                v = _notion_val(ptype, f[key]) if key else None
+            if v:
+                out[name] = v
+        r = _notion("POST", "/pages", json={"parent": {"database_id": _notion_db_id()}, "properties": out})
+        if r.status_code != 200:
+            print(f"[notion] 페이지 생성 실패 {r.status_code}: {r.text[:400]}")
+            return
+        page_id = r.json().get("id")
+        if not image_b64:
+            return
+        raw = _b64.b64decode(image_b64.split(",")[-1])
+        if len(raw) > 5 * 1024 * 1024:
+            print(f"[notion] 리포트 이미지가 5MB를 넘어 올리지 않음 ({len(raw)} bytes)")
+            return
+        fname = f"리포트_{_re.sub(r'[^0-9A-Za-z가-힣]+', '', f['사업자명'] or 'report')[:30] or 'report'}.jpg"
+        r = _notion("POST", "/file_uploads", json={"filename": fname, "content_type": "image/jpeg"})
+        if r.status_code != 200:
+            print(f"[notion] 파일 업로드 생성 실패 {r.status_code}: {r.text[:300]}")
+            return
+        fid = r.json().get("id")
+        r = _notion("POST", f"/file_uploads/{fid}/send", files={"file": (fname, raw, "image/jpeg")})
+        if r.status_code != 200:
+            print(f"[notion] 파일 전송 실패 {r.status_code}: {r.text[:300]}")
+            return
+        r = _notion("POST", "/comments", json={"parent": {"page_id": page_id},
+                                               "rich_text": [{"text": {"content": "분석 리포트 (상담 신청 시 고객이 함께 보냄)"}}],
+                                               "attachments": [{"file_upload_id": fid, "type": "file_upload"}]})
+        if r.status_code != 200:      # 댓글 권한이 없거나 실패 → 페이지 본문에 이미지로
+            print(f"[notion] 토론 첨부 실패 {r.status_code}: {r.text[:300]} → 본문에 넣음")
+            r = _notion("PATCH", f"/blocks/{page_id}/children", json={"children": [
+                {"object": "block", "type": "image", "image": {"type": "file_upload", "file_upload": {"id": fid}}}]})
+            if r.status_code != 200:
+                print(f"[notion] 본문 이미지 추가 실패 {r.status_code}: {r.text[:300]}")
+    except Exception as e:
+        print(f"[notion] 상담 연동 오류: {e!r}")
+
 @app.post("/support/contact-us")
-def contact_us(body: ContactUsBody):
+def contact_us(body: ContactUsBody, authorization: str = Header(None)):
     msg = body.message.strip()
     if not msg:
         raise HTTPException(status_code=400, detail="문의 내용을 입력해주세요.")
     stat_inc("consult")
     report_txt = ""
+    hist_data, hist_url, cur_user = None, "", None
+    if authorization and authorization.startswith("Bearer "):
+        try:
+            _db = SessionLocal()
+            try:
+                cur_user = _db.query(models.User).filter(models.User.token == authorization.split(" ")[1]).first()
+                if cur_user:
+                    _db.expunge(cur_user)
+            finally:
+                _db.close()
+        except Exception:
+            cur_user = None
     if body.history_id:                 # 관리자만 열 수 있는 링크 (관리자 비밀번호 필요)
         try:
             db = SessionLocal()
             try:
                 h = db.query(models.AnalysisHistory).filter(models.AnalysisHistory.id == int(body.history_id)).first()
+                if h and cur_user and h.user_id == cur_user.id:
+                    try:
+                        hist_data = _json.loads(h.data_json or "{}")
+                    except Exception:
+                        hist_data = None
+                    hist_url = f"{SITE_URL}?adminHistory={h.id}"
             finally:
                 db.close()
             if h:
@@ -6413,6 +6586,10 @@ User-Agent: {body.user_agent or '-'}
                 print("문의하기 이메일 발송 성공")
         except Exception as e:
             print(f"문의하기 이메일 발송 중 예외 발생: {e}")
+
+    if body.consult and NOTION_TOKEN:       # 노션 신규고객 표에 추가 — 응답을 기다리게 하지 않도록 뒤에서
+        img = body.report_image if (hist_url and body.report_image and len(body.report_image) < 8_000_000) else None
+        _threading.Thread(target=_notion_consult, args=(msg, (body.email or "").strip(), hist_data, hist_url, cur_user, img), daemon=True).start()
 
     return {"message": "문의가 접수되었습니다."}
 
