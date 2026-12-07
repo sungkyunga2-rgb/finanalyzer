@@ -587,6 +587,11 @@
   .ht-auth-providers { gap: 8px !important; }
   .ht-auth-providers button { padding: 12px 4px !important; font-size: 13.5px !important; border-radius: 12px !important; }
   .ht-auth-providers button.on { background: #185FA5 !important; border-color: #185FA5 !important; color: #fff !important; box-shadow: 0 2px 8px rgba(24,95,165,.28); }
+  .ha-cert-who { display:block; line-height:1.75; }
+  .ha-cert-who em { font-style:normal; font-weight:700; }
+  .ha-cert-who .cw-ind { color:#0F6E56; }
+  .ha-cert-who .cw-corp { color:#185FA5; }
+  .ha-cert-who .cw-loan { color:#C2410C; font-weight:600; }
   .ht-auth-providers button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:46px; }
   .ht-auth-providers .ha-mk { width:20px; height:20px; flex:none; }
   .ht-auth-providers .ha-nv { height:13px; width:auto; }
@@ -10783,7 +10788,7 @@ window.addEventListener("DOMContentLoaded", () => {
           <p class="ht-cert-hint" style="margin:6px 0 0;">기업뱅킹에 등록된 <b>기업용 인증서</b>로만 조회돼요. (은행 대출만 표시)</p>
         </div>
         </div>
-        <div class="ha-step"><i>1</i><b>인증서 선택</b><span>법인 명의 공동인증서로 로그인해주세요 · 대출현황 조회는 법인만 가능합니다</span></div>
+        <div class="ha-step"><i>1</i><b>인증서 선택</b><span class="ha-cert-who"><em class="cw-ind">개인사업자</em> → <em class="cw-ind">대표자 개인 인증서</em><br><em class="cw-corp">법인사업자</em> → <em class="cw-corp">법인 인증서</em><br><em class="cw-loan">대출현황은 법인만 조회 가능합니다</em></span></div>
         <div id="htCertSaved" style="display:none;margin-bottom:6px;">
           <div class="ht-npki-head">
             <div class="ht-auth-label" style="margin:0;">🔒 이 기기에 보관된 인증서</div>
