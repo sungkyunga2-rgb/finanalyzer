@@ -336,6 +336,8 @@
   .mi-chev { color:#9aa4b2; flex:none; }
   .mi-foot { text-align:center; margin:28px 0 8px; }
   .mi-foot button { border:none; background:none; color:var(--text3); font-size:14px; font-family:inherit; cursor:pointer; padding:8px 14px; }
+  .pg-back { margin: -4px 0 10px; }
+  .pg-back button { border: none; background: none; color: #185FA5; font-size: 14.5px; font-weight: 700; font-family: inherit; cursor: pointer; padding: 6px 0; }
   .mi-subhead { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
   .mi-subhead button { border:none; background:none; color:#185FA5; font-size:14.5px; font-weight:700; font-family:inherit; cursor:pointer; padding:6px 0; }
   .mi-subhead span { font-size:17px; font-weight:700; color:var(--text); }
@@ -2731,12 +2733,34 @@ const NAV_CURRENT = {
 };
 
 // 하위 화면에서만 필요한 뒤로가기 버튼
-const NAV_BACK = {
-  communityWrite:  { label: "← 목록으로", action: "goCommunity()" },
-  communityDetail: { label: "← 목록으로", action: "goCommunity()" },
-  withdraw:        { label: "← 돌아가기", action: "showPage('myinfo')" },
-  team:            { label: "← 내 정보", action: "showPage('myinfo')" },
-};
+const NAV_BACK = {};      // 뒤로가기는 화면 본문 위 '‹ 뒤로'로 통일 (FA_BACK_DEF)
+
+// 하위 화면 뒤로가기 — 직전 화면으로, 직전 기록이 없으면 기본 상위 화면으로. 휴대폰·브라우저 뒤로가기도 같은 기록을 씀
+const FA_BACK_DEF = { history: "myinfo", charge: "myinfo", team: "myinfo", withdraw: "myinfo", terms: "landing", privacy: "landing",
+  register: "landing", login: "landing", communityWrite: "community", communityDetail: "community" };
+let faPgCur = null, faPgStack = [], faPopping = false;
+function faGo(name) {
+  if (name === "community") return goCommunity();
+  if (name === "grants" && typeof goGrants === "function") return goGrants();
+  showPage(name);
+}
+function faBack() {
+  if (faPgStack.length) { history.back(); return; }
+  faGo(FA_BACK_DEF[faPgCur] || "landing");
+}
+function faBackBar(name) {
+  const pg = document.getElementById("page-" + name);
+  if (!pg || !FA_BACK_DEF[name] || pg.querySelector(".pg-back")) return;
+  const main = pg.querySelector(".main");
+  if (main) main.insertAdjacentHTML("afterbegin", `<div class="pg-back"><button type="button" onclick="faBack()">‹ 뒤로</button></div>`);
+}
+window.addEventListener("popstate", e => {
+  const st = e.state;
+  if (!st || !st.fa) return;
+  faPopping = true;
+  faPgStack.pop();
+  try { if (st.fa === "login" && token) showPage("landing"); else faGo(st.fa); } finally { faPopping = false; }
+});
 
 function renderHeaderNav(pageName) {
   const el = document.querySelector('#page-' + pageName + ' .header-right[data-nav]');
@@ -2786,6 +2810,14 @@ function faTabbarRender(page) {
   document.body.classList.add("has-tabbar");
 }
 function showPage(name) {
+  if (!faPopping) {
+    try {
+      if (faPgCur === null) history.replaceState({ fa: name }, "");
+      else if (faPgCur !== name) { faPgStack.push(faPgCur); history.pushState({ fa: name }, ""); }
+    } catch (e) {}
+  }
+  faPgCur = name;
+  faBackBar(name);
   document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
   document.getElementById("page-" + name).classList.add("active");
   renderHeaderNav(name);
@@ -3193,13 +3225,13 @@ async function htKakaoReturn() {
   if (!code && !err) return;
   if (state && state.startsWith("nv")) {
     let nsaved = ""; try { nsaved = sessionStorage.getItem("fa_naver_state") || ""; sessionStorage.removeItem("fa_naver_state"); } catch (e) {}
-    history.replaceState(null, "", location.pathname + location.hash);
+    history.replaceState(history.state, "", location.pathname + location.hash);
     if (err) { if (err !== "access_denied") alertError("네이버 로그인을 마치지 못했어요. 다시 시도해 주세요."); return; }
     if (!nsaved || nsaved !== state) return alertError("네이버 로그인 확인에 실패했어요. 다시 시도해 주세요.");
     return htNaverFinish(code, state);
   }
   let saved = ""; try { saved = sessionStorage.getItem("fa_kakao_state") || ""; sessionStorage.removeItem("fa_kakao_state"); } catch (e) {}
-  history.replaceState(null, "", location.pathname + location.hash);      // 주소창에서 code 지우기
+  history.replaceState(history.state, "", location.pathname + location.hash);      // 주소창에서 code 지우기
   if (err) { if (err !== "access_denied") alertError("카카오 로그인을 마치지 못했어요. 다시 시도해 주세요."); return; }
   if (!saved || saved !== state) return alertError("카카오 로그인 확인에 실패했어요. 다시 시도해 주세요.");
   try {
@@ -10438,7 +10470,7 @@ async function handleBillingCallback() {
   const billingKey = params.get("billingKey") || params.get("billing_key") || "";
   const message = params.get("message") || "";
   const pending = readPendingSub();
-  history.replaceState({}, "", window.location.pathname);
+  history.replaceState(history.state, "", window.location.pathname);
   showPage("charge");
   if (code) {
     try { localStorage.removeItem("fa_pending_sub"); } catch (e) {}
@@ -10759,7 +10791,7 @@ async function handlePaymentCallback() {
   if (params.get("payment") !== "success") return false;
 
   const pending = readPendingPay();
-  const clearUrl = () => history.replaceState({}, "", window.location.pathname);
+  const clearUrl = () => history.replaceState(history.state, "", window.location.pathname);
 
   // 포트원이 실패/취소 코드를 함께 돌려준 경우
   const code = params.get("code");
