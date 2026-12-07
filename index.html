@@ -595,6 +595,8 @@
   .ht-auth-providers button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:46px; }
   .ht-auth-providers .ha-mk { width:20px; height:20px; flex:none; }
   .ht-auth-providers .ha-nv { height:13px; width:auto; }
+  .ht-auth-providers .ha-mkb { width:22px; height:22px; flex:none; border-radius:50%; background:#fff; display:inline-flex; align-items:center; justify-content:center; }
+  .ht-auth-providers .ha-mkb img { max-width:18px; max-height:18px; }
   .ht-auth-providers .ha-nv-w, .ht-auth-providers button.on .ha-nv-g { display:none; }
   .ht-auth-providers button.on .ha-nv-w { display:inline; }
   .ht-auth-grid { gap: 10px !important; margin: 0 0 4px !important; }
@@ -5404,6 +5406,8 @@ function htAuthOpen() {
   const box = document.getElementById("htAuthProviders");
   // 공식 로고(카카오 로그인 심볼·네이버 로고타입 — 각 사 브랜드 리소스)가 있는 곳만 로고, 나머지는 이름
   const mark = v => v === "1" ? `<img class="ha-mk" src="brand/kakao_symbol.svg" alt="" />카카오톡`
+    : v === "4" ? `<span class="ha-mkb"><img src="brand/kb_symbol.png" alt="" /></span>KB모바일`
+    : v === "7" ? `<span class="ha-mkb"><img src="brand/shinhan_symbol.png" alt="" /></span>신한인증서`
     : v === "6" ? `<img class="ha-nv ha-nv-g" src="brand/naver_logotype_green.svg" alt="네이버" /><img class="ha-nv ha-nv-w" src="brand/naver_logotype_white.svg" alt="네이버" />` : null;
   box.innerHTML = HT_AUTH_PROVIDERS.map(([v, n]) => `<button type="button" data-v="${v}" class="${v === htAuthState.provider ? "on" : ""}">${mark(v) || n}</button>`).join("");
   box.querySelectorAll("button").forEach(b => b.onclick = () => {
