@@ -354,6 +354,83 @@
   .fab-toggle { width: 52px; height: 52px; border-radius: 50%; border: none; background: var(--accent); color: #fff; font-size: 22px; cursor: pointer;
     box-shadow: 0 0 0 2px #fff, 0 6px 18px rgba(24,95,165,.35); display: flex; align-items: center; justify-content: center; font-family: inherit; transition: transform .18s, background .18s; }
   .fab-wrap.open .fab-toggle { background: #1a1a18; transform: rotate(90deg); }
+  /* 문의하기 패널 */
+  .hp { position: absolute; right: 0; bottom: 64px; width: 380px; height: min(640px, calc(100vh - 110px)); background: #fff; border-radius: 18px;
+    box-shadow: 0 18px 50px rgba(15,30,60,.22), 0 0 0 1px rgba(15,30,60,.06); display: flex; flex-direction: column; overflow: hidden;
+    opacity: 0; transform: translateY(10px) scale(.98); transform-origin: bottom right; pointer-events: none; visibility: hidden; transition: opacity .18s, transform .18s; }
+  .fab-wrap.open .hp { opacity: 1; transform: none; pointer-events: auto; visibility: visible; }
+  .hp-top { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 8px; }
+  .hp-tt { font-size: 16px; font-weight: 800; }
+  .hp-x { border: none; background: none; font-size: 18px; color: var(--text3); cursor: pointer; padding: 4px 6px; }
+  .hp-tabs { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--border); }
+  .hp-tabs button { flex: 1; border: none; background: none; padding: 10px 4px; font-size: 13.5px; font-weight: 600; color: var(--text3); cursor: pointer; border-bottom: 2px solid transparent; font-family: inherit; }
+  .hp-tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
+  .hp-body { flex: 1; min-height: 0; position: relative; }
+  .hp-pane { display: none; position: absolute; inset: 0; overflow-y: auto; padding: 14px 16px 16px; }
+  .hp-pane.on { display: block; }
+  #hp-chat.on { display: flex; flex-direction: column; padding: 0; }
+  .hp-hello { font-size: 15px; line-height: 1.55; margin: 4px 2px 12px; color: var(--text2); }
+  .hp-hello b { font-size: 19px; color: var(--text); }
+  .hp-search { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; font-family: inherit; margin-bottom: 12px; box-sizing: border-box; }
+  .hp-acts { display: flex; flex-direction: column; gap: 6px; }
+  .hp-act { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 1px solid var(--border); background: #fff; border-radius: 12px; padding: 11px 12px; cursor: pointer; font-family: inherit; }
+  .hp-act:hover { border-color: #B9CFE8; background: #F7FAFE; }
+  .hp-act b { display: block; font-size: 14px; color: var(--text); }
+  .hp-act small { display: block; font-size: 12px; color: var(--text3); margin-top: 1px; }
+  .hp-ai { width: 34px; height: 34px; border-radius: 10px; background: #EEF4FB; display: flex; align-items: center; justify-content: center; font-size: 17px; flex: none; }
+  .hp-sub { font-size: 12.5px; font-weight: 700; color: var(--text3); margin: 18px 2px 6px; }
+  .hp-q { border-bottom: 1px solid var(--border); }
+  .hp-q summary { list-style: none; cursor: pointer; padding: 11px 22px 11px 2px; font-size: 13.5px; font-weight: 600; position: relative; line-height: 1.45; }
+  .hp-q summary::-webkit-details-marker { display: none; }
+  .hp-q summary::after { content: "+"; position: absolute; right: 4px; top: 9px; color: var(--text3); font-size: 17px; font-weight: 400; }
+  .hp-q[open] summary::after { content: "−"; }
+  .hp-q > div { font-size: 13px; color: var(--text2); line-height: 1.7; padding: 0 2px 12px; }
+  .hp-cats { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+  .hp-cats button { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; font-family: inherit; color: var(--text2); }
+  .hp-cats button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .hp-empty { font-size: 13px; color: var(--text3); padding: 14px 2px; }
+  .hp-empty a, .hp-more a { color: var(--accent); }
+  .hp-more { font-size: 12.5px; color: var(--text3); margin-top: 14px; text-align: center; }
+  .hp-msgs { flex: 1; overflow-y: auto; padding: 14px 14px 6px; display: flex; flex-direction: column; gap: 8px; }
+  .hp-m { display: flex; }
+  .hp-m > div { max-width: 86%; padding: 9px 12px; border-radius: 14px; font-size: 13.5px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+  .hp-m.bot > div { background: #F2F5F9; color: var(--text); border-bottom-left-radius: 4px; }
+  .hp-m.me { justify-content: flex-end; }
+  .hp-m.me > div { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+  .hp-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .hp-btns button, .hp-pay-f button { border: 1.5px solid var(--accent); background: #fff; color: var(--accent); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .hp-chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 14px 8px; }
+  .hp-chips:empty { display: none; }
+  .hp-chips button { border: 1px solid #C9DAEE; background: #F7FAFE; color: #185FA5; border-radius: 999px; padding: 6px 11px; font-size: 12.5px; cursor: pointer; font-family: inherit; }
+  .hp-in { display: flex; gap: 8px; align-items: flex-end; padding: 8px 12px; border-top: 1px solid var(--border); }
+  .hp-in textarea { flex: 1; resize: none; border: 1.5px solid var(--border); border-radius: 12px; padding: 9px 12px; font-size: 14px; font-family: inherit; max-height: 96px; line-height: 1.45; }
+  .hp-in button { width: 38px; height: 38px; border-radius: 50%; border: none; background: var(--accent); color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; flex: none; }
+  .hp-in button:disabled { opacity: .45; }
+  .hp-note { font-size: 11px; color: var(--text3); text-align: center; padding: 0 12px 10px; }
+  .hp-dots { display: flex; gap: 4px; padding: 3px 2px; }
+  .hp-dots i { width: 6px; height: 6px; border-radius: 50%; background: #9AA8B8; animation: hpDot 1s infinite; }
+  .hp-dots i:nth-child(2) { animation-delay: .15s; } .hp-dots i:nth-child(3) { animation-delay: .3s; }
+  @keyframes hpDot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+  .hp-pays { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .hp-pay { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; }
+  .hp-pay.ok { border-color: #9CC5A8; }
+  .hp-pay-h { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; flex-wrap: wrap; }
+  .hp-pay-h span { color: var(--text3); font-size: 12px; }
+  .hp-pay-w { font-size: 12px; color: var(--text2); margin-top: 3px; line-height: 1.5; }
+  .hp-pay-w em { font-style: normal; font-weight: 700; color: #B42318; margin-right: 2px; }
+  .hp-pay.ok .hp-pay-w em { color: #18794E; }
+  .hp-pay-f { margin-top: 7px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .hp-pay-f textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-size: 13px; font-family: inherit; resize: vertical; }
+  .hp-done { font-size: 12.5px; font-weight: 700; color: #18794E; }
+  .hp-tip { font-size: 12px; color: #8A5A00; background: #FFF8E6; border-radius: 8px; padding: 7px 9px; margin-top: 8px; line-height: 1.5; }
+  body.hp-open #pwaBanner { display: none !important; }
+  .sub-refund-link { font-size: 12px; color: var(--text3); margin-top: .6rem; }
+  .sub-refund-link a { color: var(--text3); text-decoration: underline; }
+  @media (max-width: 640px) {
+    .hp { position: fixed; inset: 0; width: auto; height: auto; border-radius: 0; bottom: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+    .fab-wrap.open .fab-toggle { display: none; }
+    body.hp-lock { overflow: hidden; }
+  }
   @media (max-width: 640px) {
     .fab-wrap { right: 14px; bottom: calc(28px + env(safe-area-inset-bottom)); }   /* 아이폰 아래 막대·브라우저 바에 가리지 않게 */
     .fab-item { padding: 10px 14px; font-size: 12.5px; }
@@ -1849,7 +1926,7 @@
       <button type="button" class="mi-row" onclick="miView('brand')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M6 16l4-10 4 10"/><path d="M7.5 12.5h5"/><path d="M17 8v8"/></svg></span><span class="mi-tx"><span class="mi-t">리포트 브랜딩 <span class="plan-hot">Pro</span></span><span class="mi-sub">리포트에 사무실 로고와 이름을 넣어요</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <div class="mi-sec">계정</div>
       <button type="button" class="mi-row" onclick="miView('account')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span class="mi-tx"><span class="mi-t">가입 정보</span><span class="mi-sub">회사 · 연락처 · 사업자번호 · 비밀번호</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-      <button type="button" class="mi-row" onclick="miView('refund')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v4h4"/><path d="M12 7.5v9"/><path d="M14.5 10c0-1-1.1-1.6-2.5-1.6S9.5 9 9.5 10s1 1.4 2.5 1.6 2.5.7 2.5 1.7-1.1 1.7-2.5 1.7-2.5-.6-2.5-1.6"/></svg></span><span class="mi-tx"><span class="mi-t">환불 신청</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      
       <button type="button" class="mi-row" onclick="openContactUs()"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></span><span class="mi-tx"><span class="mi-t">문의하기</span><span class="mi-sub">피나팀에 의견을 남겨요</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button type="button" class="mi-row" onclick="showPage('terms')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg></span><span class="mi-tx"><span class="mi-t">이용약관</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button type="button" class="mi-row" onclick="showPage('privacy')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="mi-tx"><span class="mi-t">개인정보처리방침</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -2063,6 +2140,7 @@
         <button class="btn hidden" id="sub-cancel-btn" onclick="cancelSubscription()">구독 해지</button>
         <button class="btn btn-primary hidden" id="sub-resume-btn" onclick="resumeSubscription()">해지 취소</button>
       </div>
+      <div class="sub-refund-link">결제 7일 이내·분석 미이용 시 <a href="#" onclick="hpOpen('refund');return false;">환불 문의</a></div>
       <p style="font-size:12px;color:var(--text3);margin-top:.9rem;line-height:1.6;">
         요금제 변경·카드 변경·세금계산서 요청은 우측 하단 <strong>문의하기</strong>로 알려주세요.
       </p>
@@ -2153,7 +2231,7 @@
       ② (청약철회) 이용자는 결제일로부터 <strong>7일 이내</strong>에 청약철회(환불)를 요청할 수 있습니다. 다만 서비스는 결제 즉시 이용할 수 있는 디지털 서비스이므로, 분석 보고서(진단 결과)가 1건이라도 생성된 경우에는 서비스 이용이 개시된 것으로 보아 해당 결제분의 환불이 제한됩니다.<br/><br/>
       ③ (이용 후 환불 불가) 결제 후 분석을 <strong>1회 이상</strong> 진행하거나 구독 전에 분석한 결과의 전체 내용을 열람한 경우, 해당 결제분에 대한 <strong>환불 및 부분환불(남은 기간의 일할 환불 포함)은 불가</strong>합니다. 청약철회 기간이 지난 후 해지하는 경우에도 이미 결제된 이용기간에 대한 요금은 환불하지 않습니다. 다만 서비스 장애 등 회사의 귀책사유로 정상적인 이용이 불가능했던 경우에는 이용하지 못한 기간에 해당하는 금액을 환불하거나 이용기간을 연장합니다.<br/><br/>
       ④ (결제 오류) 이용자가 동의한 금액과 다르게 결제되었거나 해지 후에도 결제된 경우, 회사는 확인 후 해당 금액을 전액 환불합니다.<br/><br/>
-      ⑤ (신청 방법 및 처리) 환불은 서비스 내 [내 정보] &gt; [환불 신청] 메뉴 또는 이메일(cngpartners123@gmail.com)로 결제자명·결제일·환불 사유를 기재하여 요청할 수 있습니다. 환불 금액은 이용자가 실제로 결제한 금액을 기준으로 합니다. 회사는 접수일로부터 영업일 기준 3~7일 이내에 처리 결과를 안내하며, 환불이 승인된 경우 결제수단에 따라 실제 환급까지 추가로 3~5영업일이 소요될 수 있습니다.<br/><br/>
+      ⑤ (신청 방법 및 처리) 환불은 서비스 내 [문의하기] &gt; [결제·환불 문의] 또는 이메일(cngpartners123@gmail.com)로 결제자명·결제일·환불 사유를 기재하여 요청할 수 있습니다. 환불 금액은 이용자가 실제로 결제한 금액을 기준으로 합니다. 회사는 접수일로부터 영업일 기준 3~7일 이내에 처리 결과를 안내하며, 환불이 승인된 경우 결제수단에 따라 실제 환급까지 추가로 3~5영업일이 소요될 수 있습니다.<br/><br/>
       ⑥ (기타) 위에서 정하지 않은 사항은 관련 법령(전자상거래 등에서의 소비자보호에 관한 법률 등)에 따라 처리됩니다.</p>
       <br/>
       <p><strong>제5조 (팀 이용)</strong><br/>
@@ -2292,31 +2370,207 @@
 <!-- 휴대폰 아래 탭 메뉴 -->
 <nav class="fa-tabbar hidden" id="faTabbar" aria-label="메뉴"></nav>
 
-<!-- 도움 메뉴 (모든 페이지 공통) — 버튼 하나로 접었다 폈다 -->
+<!-- 문의하기 (모든 페이지 공통) — 홈 · AI 문의 · 자주 묻는 질문 · 환불 · 상담/문의/오류 -->
 <div class="fab-wrap" id="fabWrap">
-  <div class="fab-menu" id="fabMenu">
-    <button class="fab-item fab-consult" onclick="htFabGo('consult')">📞 상담 신청</button>
-    <button class="fab-item fab-contact" onclick="htFabGo('contact')">💬 문의하기</button>
-    <button class="fab-item fab-bug" onclick="htFabGo('bug')">🐞 오류신고</button>
+  <div class="hp" id="helpPanel" role="dialog" aria-label="문의하기">
+    <div class="hp-top">
+      <div class="hp-tt">문의하기</div>
+      <button type="button" class="hp-x" onclick="htFabToggle(false)" aria-label="닫기">✕</button>
+    </div>
+    <div class="hp-tabs" id="hpTabs">
+      <button type="button" data-t="home" onclick="hpTab('home')">홈</button>
+      <button type="button" data-t="chat" onclick="hpTab('chat')">AI 문의</button>
+      <button type="button" data-t="faq" onclick="hpTab('faq')">자주 묻는 질문</button>
+    </div>
+    <div class="hp-body">
+      <div class="hp-pane" id="hp-home">
+        <div class="hp-hello">안녕하세요 👋<br><b>무엇을 도와드릴까요?</b></div>
+        <input type="search" class="hp-search" placeholder="궁금한 내용을 검색해 보세요" oninput="hpTab('faq');hpFaqQuery(this.value)" />
+        <div class="hp-acts">
+          <button type="button" class="hp-act" onclick="hpTab('chat')"><span class="hp-ai">✨</span><span><b>AI에게 물어보기</b><small>요금·인증·리포트 무엇이든 바로 답해요</small></span></button>
+          <button type="button" class="hp-act" onclick="hpRefund()"><span class="hp-ai">💳</span><span><b>결제·환불 문의</b><small>내 결제의 환불 가능 여부를 바로 확인해요</small></span></button>
+          <button type="button" class="hp-act" onclick="hpGo('consult')"><span class="hp-ai">📞</span><span><b>전문가 상담 신청</b><small>담당 컨설턴트가 연락드려요</small></span></button>
+          <button type="button" class="hp-act" onclick="hpGo('contact')"><span class="hp-ai">✉️</span><span><b>문의 남기기</b><small>카드 변경·세금계산서·요금제 변경 등</small></span></button>
+          <button type="button" class="hp-act" onclick="hpGo('bug')"><span class="hp-ai">🐞</span><span><b>오류 신고</b><small>화면이 이상하거나 동작하지 않을 때</small></span></button>
+        </div>
+        <div class="hp-sub">자주 묻는 질문</div>
+        <div id="hpTopFaq"></div>
+      </div>
+      <div class="hp-pane" id="hp-chat">
+        <div class="hp-msgs" id="hpMsgs"></div>
+        <div class="hp-chips" id="hpChips"></div>
+        <form class="hp-in" onsubmit="hpSend(event)">
+          <textarea id="hpInput" rows="1" maxlength="600" placeholder="궁금한 점을 입력하세요" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();hpSend(event);}"></textarea>
+          <button type="submit" id="hpSendBtn" aria-label="보내기">↑</button>
+        </form>
+        <div class="hp-note">AI 답변은 참고용이에요. 환불·결제는 시스템이 확인한 결과로 안내해요.</div>
+      </div>
+      <div class="hp-pane" id="hp-faq">
+        <input type="search" class="hp-search" id="hpFaqSearch" placeholder="검색" oninput="hpFaqQuery(this.value)" />
+        <div class="hp-cats" id="hpCats"></div>
+        <div id="hpFaqList"></div>
+        <div class="hp-more">찾는 답이 없나요? <a href="#" onclick="hpTab('chat');return false;">AI에게 물어보기</a> · <a href="#" onclick="hpGo('contact');return false;">문의 남기기</a></div>
+      </div>
+    </div>
   </div>
-  <button class="fab-toggle" id="fabToggle" onclick="htFabToggle()" aria-label="도움 메뉴 열기" aria-expanded="false">💬</button>
+  <button class="fab-toggle" id="fabToggle" onclick="htFabToggle()" aria-label="문의하기 열기" aria-expanded="false">💬</button>
 </div>
 <script>
 function htFabToggle(open) {
   const w = document.getElementById("fabWrap"), t = document.getElementById("fabToggle");
   const on = typeof open === "boolean" ? open : !w.classList.contains("open");
   w.classList.toggle("open", on);
+  document.body.classList.toggle("hp-lock", on && window.innerWidth <= 640);
+  document.body.classList.toggle("hp-open", on);
   t.textContent = on ? "✕" : "💬";
   t.setAttribute("aria-expanded", on ? "true" : "false");
-  t.setAttribute("aria-label", on ? "도움 메뉴 닫기" : "도움 메뉴 열기");
+  t.setAttribute("aria-label", on ? "문의하기 닫기" : "문의하기 열기");
+  if (on) { hpFaqLoad(); if (!document.querySelector("#hpTabs .on")) hpTab("home"); }
 }
-function htFabGo(k) {
+function htFabGo(k) { hpGo(k); }
+function hpGo(k) {
   htFabToggle(false);
   if (k === "consult") htConsultOpen(true);
   else if (k === "contact") openContactUs();
-  else openBugReport();
+  else if (k === "bug") openBugReport();
+  else if (k === "plan") showPage("charge");
+  else if (k === "login") showPage("login");
 }
-document.addEventListener("click", e => { const w = document.getElementById("fabWrap"); if (w && w.classList.contains("open") && !w.contains(e.target)) htFabToggle(false); });
+function hpOpen(t) { htFabToggle(true); if (t === "refund") hpRefund(); else hpTab(t || "home"); }
+function hpEsc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function hpTab(t) {
+  document.querySelectorAll("#hpTabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  document.querySelectorAll("#helpPanel .hp-pane").forEach(p => p.classList.toggle("on", p.id === "hp-" + t));
+  if (t === "chat") { hpChatInit(); setTimeout(() => { const i = document.getElementById("hpInput"); if (i && window.innerWidth > 640) i.focus(); }, 50); }
+  if (t === "faq") hpFaqRender();
+}
+
+// ── 자주 묻는 질문 (서버 /support/faq — AI 답변도 같은 내용 기준) ──
+let hpFaq = null, hpCat = "", hpQ = "";
+async function hpFaqLoad() {
+  if (hpFaq) return;
+  try { hpFaq = JSON.parse(localStorage.getItem("fa_faq") || "null"); } catch (e) {}
+  hpTopRender();
+  try {
+    const r = await api("GET", "/support/faq");
+    if (r && Array.isArray(r.faq)) { hpFaq = r.faq; try { localStorage.setItem("fa_faq", JSON.stringify(r.faq)); } catch (e) {} }
+  } catch (e) {}
+  hpTopRender(); hpFaqRender();
+}
+function hpFaqItem(f, i, open) {
+  return `<details class="hp-q"${open ? " open" : ""}><summary>${hpEsc(f.q)}</summary><div>${hpEsc(f.a)}</div></details>`;
+}
+function hpTopRender() {
+  const el = document.getElementById("hpTopFaq"); if (!el) return;
+  if (!hpFaq) { el.innerHTML = `<div class="hp-empty">불러오는 중…</div>`; return; }
+  const pick = ["요금제는 어떻게 되나요?", "환불받을 수 있나요?", "어떤 인증서를 써야 하나요?", "구독을 해지하려면?"];
+  el.innerHTML = hpFaq.filter(f => pick.includes(f.q)).map((f, i) => hpFaqItem(f, i)).join("");
+}
+function hpFaqQuery(v) {
+  hpQ = String(v || "").trim();
+  const a = document.getElementById("hpFaqSearch"); if (a && a.value !== v) a.value = v;
+  hpFaqRender();
+}
+function hpFaqRender() {
+  const list = document.getElementById("hpFaqList"), cats = document.getElementById("hpCats");
+  if (!list) return;
+  if (!hpFaq) { list.innerHTML = `<div class="hp-empty">자주 묻는 질문을 불러오는 중이에요…</div>`; return; }
+  const cs = [...new Set(hpFaq.map(f => f.cat))];
+  cats.innerHTML = ["", ...cs].map(c => `<button type="button" class="${c === hpCat ? "on" : ""}" onclick="hpCat=${hpEsc(JSON.stringify(c))};hpFaqRender()">${c ? hpEsc(c) : "전체"}</button>`).join("");
+  const q = hpQ.replace(/\s/g, "");
+  const rows = hpFaq.filter(f => (!hpCat || f.cat === hpCat) && (!q || (f.q + f.a).replace(/\s/g, "").includes(q)));
+  list.innerHTML = rows.length ? rows.map((f, i) => hpFaqItem(f, i, !!q && rows.length <= 2)).join("")
+    : `<div class="hp-empty">검색 결과가 없어요. <a href="#" onclick="hpAskFromSearch();return false;">AI에게 물어보기</a></div>`;
+}
+function hpAskFromSearch() { const q = hpQ; hpTab("chat"); if (q) { document.getElementById("hpInput").value = q; hpSend(); } }
+
+// ── AI 문의 채팅 (/support/chat) — 대화는 이 화면에만, 서버에 저장하지 않음 ──
+let hpHist = [], hpBusy = false;
+function hpChatInit() {
+  const box = document.getElementById("hpMsgs");
+  if (box.dataset.init) return;
+  box.dataset.init = "1";
+  hpBot("피나 도우미예요. 요금, 본인 인증, 리포트, 환불 등 궁금한 점을 물어보세요.");
+  hpChipsSet(["요금제 차이가 궁금해요", "환불받을 수 있나요?", "인증서 오류가 나요", "구독 해지 방법"]);
+}
+function hpChipsSet(arr) {
+  const el = document.getElementById("hpChips");
+  el.innerHTML = (arr || []).map(t => `<button type="button" onclick="hpChip(this)">${hpEsc(t)}</button>`).join("");
+}
+function hpChip(b) { const t = b.textContent; if (/환불/.test(t)) return hpRefund(t); document.getElementById("hpInput").value = t; hpSend(); }
+function hpScroll() { const b = document.getElementById("hpMsgs"); b.scrollTop = b.scrollHeight; }
+function hpUser(t) { document.getElementById("hpMsgs").insertAdjacentHTML("beforeend", `<div class="hp-m me"><div>${hpEsc(t)}</div></div>`); hpScroll(); }
+function hpBot(t, extra) {
+  document.getElementById("hpMsgs").insertAdjacentHTML("beforeend", `<div class="hp-m bot"><div>${hpEsc(t).replace(/\n/g, "<br>")}${extra || ""}</div></div>`);
+  hpScroll();
+}
+const HP_ACT = {
+  cancel:  ["구독 화면으로 가기", "hpGo('plan')"],
+  consult: ["전문가 상담 신청", "hpGo('consult')"],
+  bug:     ["오류 신고하기", "hpGo('bug')"],
+  contact: ["문의 남기기", "hpGo('contact')"],
+};
+async function hpSend(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const inp = document.getElementById("hpInput");
+  const t = inp.value.trim();
+  if (!t || hpBusy) return;
+  inp.value = ""; hpChipsSet([]);
+  hpUser(t); hpHist.push({ role: "user", text: t });
+  hpBusy = true; document.getElementById("hpSendBtn").disabled = true;
+  document.getElementById("hpMsgs").insertAdjacentHTML("beforeend", `<div class="hp-m bot" id="hpTyping"><div class="hp-dots"><i></i><i></i><i></i></div></div>`); hpScroll();
+  let r;
+  try { r = await api("POST", "/support/chat", { messages: hpHist.slice(-10) }); }
+  catch (err) { r = { reply: "지금 답변을 불러오지 못했어요. 잠시 후 다시 시도하시거나 자주 묻는 질문을 확인해 주세요.", action: "none" }; }
+  const ty = document.getElementById("hpTyping"); if (ty) ty.remove();
+  hpBusy = false; document.getElementById("hpSendBtn").disabled = false;
+  const a = HP_ACT[r.action];
+  hpBot(r.reply, a ? `<div class="hp-btns"><button type="button" onclick="${a[1]}">${a[0]}</button></div>` : "");
+  hpHist.push({ role: "assistant", text: r.reply });
+  if (r.action === "refund") hpRefundShow(r.refund);
+}
+
+// ── 결제·환불 — 가능 여부는 서버 판정(/support/refund-check)으로만, 신청 버튼도 '가능'일 때만 ──
+async function hpRefund(label) {
+  htFabToggle(true); hpTab("chat"); hpChipsSet([]);
+  hpUser(label || "결제·환불 문의");
+  if (!token) return hpRefundShow({ login: true });
+  let r;
+  try { r = await api("GET", "/support/refund-check"); }
+  catch (e) { return hpBot("결제 내역을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."); }
+  hpRefundShow(r, true);
+}
+function hpRefundShow(r, intro) {
+  if (!r) return;
+  if (r.login) return hpBot("로그인하면 내 결제의 환불 가능 여부를 바로 확인할 수 있어요.", `<div class="hp-btns"><button type="button" onclick="hpGo('login')">로그인하기</button></div>`);
+  const its = r.items || [];
+  if (r.pending) return hpBot("이미 접수된 환불 신청이 있어요. 확인 후 영업일 기준 3~7일 안에 이메일로 결과를 안내해 드릴게요.");
+  if (!its.length) return hpBot("최근 결제 내역이 없어요. 다른 결제 문제라면 문의를 남겨 주세요.", `<div class="hp-btns"><button type="button" onclick="hpGo('contact')">문의 남기기</button></div>`);
+  const rows = its.map((it, i) => `<div class="hp-pay${it.eligible ? " ok" : ""}">
+      <div class="hp-pay-h"><b>${hpEsc(it.label)}</b><span>${hpEsc(it.date)} · ${Number(it.amount || 0).toLocaleString()}원</span></div>
+      <div class="hp-pay-w"><em>${it.eligible ? "환불 가능" : "환불 불가"}</em> ${hpEsc(it.why)}</div>
+      ${it.eligible ? `<div class="hp-pay-f" id="hpPayF${i}"><button type="button" onclick="hpRefundForm(${i}, ${hpEsc(JSON.stringify(it.order_id))})">환불 신청</button></div>` : ""}
+    </div>`).join("");
+  const anyOk = its.some(x => x.eligible);
+  const subOn = ["active", "past_due"].includes(r.sub_status);
+  const btns = [subOn ? `<button type="button" onclick="hpGo('plan')">구독 해지하기</button>` : "", `<button type="button" onclick="hpGo('contact')">다른 문의 남기기</button>`].join("");
+  hpBot(intro ? (anyOk ? "최근 결제를 확인했어요. 환불 가능한 결제가 있어요." : "최근 결제를 확인했어요. 아래 사유로 환불이 어려워요.") : "결제 내역을 확인했어요.",
+    `<div class="hp-pays">${rows}</div>${anyOk && subOn ? `<div class="hp-tip">환불을 신청해도 구독은 자동으로 해지되지 않아요. 다음 결제를 막으려면 구독도 해지해 주세요.</div>` : ""}<div class="hp-btns">${btns}</div>`);
+}
+function hpRefundForm(i, oid) {
+  const f = document.getElementById("hpPayF" + i); if (!f) return;
+  f.innerHTML = `<textarea rows="2" maxlength="500" placeholder="환불 사유 (선택)"></textarea><button type="button">신청하기</button>`;
+  f.querySelector("button").onclick = async () => {
+    const b = f.querySelector("button"); b.disabled = true; b.textContent = "접수 중…";
+    try {
+      const r = await api("POST", "/support/refund-apply", { order_id: oid, reason: f.querySelector("textarea").value });
+      f.innerHTML = `<div class="hp-done">✓ 접수됐어요</div>`;
+      hpBot((r && r.message) || "환불 신청이 접수되었습니다.", "");
+      hpBot("확인 후 영업일 기준 3~7일 안에 이메일로 결과를 안내해 드려요. 승인되면 카드사에 따라 환급까지 3~5영업일이 더 걸릴 수 있어요.");
+    } catch (e) { b.disabled = false; b.textContent = "신청하기"; hpBot(e.message); }
+  };
+}
+document.addEventListener("click", e => { const w = document.getElementById("fabWrap"); if (w && w.classList.contains("open") && e.target.isConnected && !w.contains(e.target) && window.innerWidth > 640 && !e.target.closest(".modal-overlay")) htFabToggle(false); });
 </script>
 
 <!-- 오류신고 모달 -->
