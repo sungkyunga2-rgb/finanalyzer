@@ -587,6 +587,13 @@
   .ht-auth-providers { gap: 8px !important; }
   .ht-auth-providers button { padding: 12px 4px !important; font-size: 13.5px !important; border-radius: 12px !important; }
   .ht-auth-providers button.on { background: #185FA5 !important; border-color: #185FA5 !important; color: #fff !important; box-shadow: 0 2px 8px rgba(24,95,165,.28); }
+  .c4u-box { margin-top:12px; padding:12px 14px; border:1px dashed #B9CFE8; border-radius:12px; background:#F7FAFE; }
+  .c4u-t { font-size:13.5px; font-weight:700; color:#185FA5; }
+  .c4u-d { font-size:12px; color:var(--text2); margin-top:3px; }
+  .c4u-steps { margin:8px 0 10px; padding-left:18px; font-size:12px; color:var(--text2); line-height:1.7; }
+  .c4u-btn { width:100%; padding:10px 12px; font-size:13.5px; font-weight:700; color:#185FA5; border:1.5px solid #185FA5; background:#fff; border-radius:10px; }
+  .c4u-btn { display:block; text-align:center; line-height:1.4; }
+  .c4u-btn small { display:block; font-weight:500; color:#6b7a8d; font-size:11.5px; margin-top:1px; }
   .ha-cert-who { display:block; line-height:1.75; }
   .ha-cert-who em { font-style:normal; font-weight:700; }
   .ha-cert-who .cw-ind { color:#0F6E56; }
@@ -1437,6 +1444,18 @@
           <label class="ht-chk"><input type="checkbox" id="ht-loans-none" onchange="htToggleLoans()" /> 기대출 없음</label>
           <div id="ht-loans" style="display:flex;flex-direction:column;gap:6px;"></div>
           <button type="button" class="ht-link" id="ht-loan-add" onclick="htAddLoan()">+ 대출 추가</button>
+          <!-- 크레딧포유 대출정보 → 기대출 채우기 (사이트 직접 연결·자동 수집은 크레딧포유 약관상 하지 않음 — 고객이 받은 결과를 올림) -->
+          <div class="c4u-box">
+            <div class="c4u-t">💳 크레딧포유 대출정보로 한 번에 채우기</div>
+            <div class="c4u-d">은행·카드론·현금서비스·재단·신보·소진공 대출까지 기관별로 채워져요.</div>
+            <ol class="c4u-steps">
+              <li>인터넷 검색창에 <b>크레딧포유</b>를 검색해 들어가세요 (신용정보원 운영 · 무료)</li>
+              <li><b>휴대폰 본인인증</b> 또는 공동인증서로 본인확인</li>
+              <li><b>대출정보</b> 조회 결과를 <b>PDF로 저장</b>하거나 화면을 캡처</li>
+              <li>아래 버튼으로 올리기</li>
+            </ol>
+            <button type="button" class="btn c4u-btn" id="c4uBtn" onclick="document.getElementById('creditDocInput').click()">📎 크레딧포유 결과 올리기 <small>PDF·캡처 여러 장 가능</small></button>
+          </div>
         </div>
       </div>
 
@@ -3734,6 +3753,8 @@ async function htHandleCreditFiles(all) {
   const btn = document.getElementById("creditDocBtn");
   const btnHtml = btn.innerHTML;
   btn.disabled = true; btn.innerHTML = "<b>⏳ 신용정보를 읽는 중...</b><span>잠시만 기다려 주세요</span>";
+  const c4u = document.getElementById("c4uBtn"), c4uHtml = c4u ? c4u.innerHTML : "";
+  if (c4u) { c4u.disabled = true; c4u.innerHTML = "⏳ 대출정보를 읽는 중이에요..."; }
   document.getElementById("incomeDocFileName").textContent = "📎 " + files.map(f => f.name).join(", ");
   try {
     const images = await Promise.all(files.map(read));
@@ -3743,6 +3764,7 @@ async function htHandleCreditFiles(all) {
     alertError(err.message);
   } finally {
     btn.disabled = false; btn.innerHTML = btnHtml;
+    if (c4u) { c4u.disabled = false; c4u.innerHTML = c4uHtml; }
   }
 }
 
