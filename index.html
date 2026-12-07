@@ -374,6 +374,8 @@
   .hp-hello { font-size: 15px; line-height: 1.55; margin: 4px 2px 12px; color: var(--text2); }
   .hp-hello b { font-size: 19px; color: var(--text); }
   .hp-search { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; font-family: inherit; margin-bottom: 12px; box-sizing: border-box; }
+  .hp-search-btn { display: flex; align-items: center; justify-content: space-between; background: #fff; color: var(--text3); cursor: text; text-align: left; }
+  .hp-search-btn svg { color: #185FA5; flex: none; }
   .hp-acts { display: flex; flex-direction: column; gap: 6px; }
   .hp-act { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 1px solid var(--border); background: #fff; border-radius: 12px; padding: 11px 12px; cursor: pointer; font-family: inherit; }
   .hp-act:hover { border-color: #B9CFE8; background: #F7FAFE; }
@@ -2399,12 +2401,12 @@
     <div class="hp-tabs" id="hpTabs">
       <button type="button" data-t="home" onclick="hpTab('home')">홈</button>
       <button type="button" data-t="chat" onclick="hpTab('chat')">AI 문의</button>
-      <button type="button" data-t="faq" onclick="if(this.classList.contains('on')){hpView={mode:'list'};}hpTab('faq')">자주 묻는 질문</button>
+      <button type="button" data-t="faq" onclick="if(this.classList.contains('on')){hpView={mode:'list'};}hpTab('faq')">도움말</button>
     </div>
     <div class="hp-body">
       <div class="hp-pane" id="hp-home">
         <div class="hp-hello">안녕하세요 👋<br><b>무엇을 도와드릴까요?</b></div>
-        <input type="search" class="hp-search" id="hpHomeSearch" placeholder="궁금한 내용을 검색해 보세요" oninput="hpHomeSearch(this.value)" />
+        <button type="button" class="hp-search hp-search-btn" id="hpHomeSearch" onclick="hpSearchGo()"><span>도움말 검색</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
         <div id="hpHomeRes" class="hidden"></div>
         <div id="hpHomeMain">
         <div class="hp-acts">
@@ -2413,7 +2415,7 @@
           <button type="button" class="hp-act" onclick="hpGo('contact')"><span class="hp-ai">✉️</span><span><b>문의 남기기</b><small>카드 변경·세금계산서·요금제 변경 등</small></span></button>
           <button type="button" class="hp-act" onclick="hpGo('bug')"><span class="hp-ai">🐞</span><span><b>오류 신고</b><small>화면이 이상하거나 동작하지 않을 때</small></span></button>
         </div>
-        <div class="hp-sub">자주 묻는 질문</div>
+        <div class="hp-sub">자주 찾는 도움말</div>
         <div id="hpTopFaq"></div>
         </div>
       </div>
@@ -2558,6 +2560,12 @@ function hpHomeSearch(v) {
   res.innerHTML = rows.length ? rows.map(x => hpArtRow(x)).join("")
     : `<div class="hp-empty">검색 결과가 없어요. <a href="#" onclick="hpAskFrom(document.getElementById('hpHomeSearch').value);return false;">AI에게 물어보기</a></div>`;
 }
+function hpSearchGo() {          // 홈 검색 버튼 → 도움말 탭 검색창 (같은 터치 안에서 focus 해야 휴대폰 키보드가 열림)
+  hpView = { mode: "list" };
+  hpTab("faq");
+  const i = document.getElementById("hpFaqSearch");
+  if (i) { i.style.display = ""; i.focus(); }
+}
 function hpAskFrom(q) { hpTab("chat"); if (q) { document.getElementById("hpInput").value = q; hpSend(); } }
 
 // ── AI 문의 채팅 (/support/chat) — 대화는 이 화면에만, 서버에 저장하지 않음 ──
@@ -2597,7 +2605,7 @@ async function hpSend(e) {
   document.getElementById("hpMsgs").insertAdjacentHTML("beforeend", `<div class="hp-m bot" id="hpTyping"><div class="hp-dots"><i></i><i></i><i></i></div></div>`); hpScroll();
   let r;
   try { r = await api("POST", "/support/chat", { messages: hpHist.slice(-10) }); }
-  catch (err) { r = { reply: "지금 답변을 불러오지 못했어요. 잠시 후 다시 시도하시거나 자주 묻는 질문을 확인해 주세요.", action: "none" }; }
+  catch (err) { r = { reply: "지금 답변을 불러오지 못했어요. 잠시 후 다시 시도하시거나 도움말을 확인해 주세요.", action: "none" }; }
   const ty = document.getElementById("hpTyping"); if (ty) ty.remove();
   hpBusy = false; document.getElementById("hpSendBtn").disabled = false;
   const a = HP_ACT[r.action];

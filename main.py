@@ -9251,7 +9251,7 @@ async def support_chat(body: SupportChatBody, authorization: str = Header(None),
     conv = "\n".join(f"{'고객' if m.role == 'user' else '도우미'}: {m.text.strip()[:600]}" for m in msgs)
     data, err = await _gemini_json([], _SUPPORT_PROMPT.format(faq=faq, ctx=_support_ctx(db, user), conv=conv), max_tokens=800)
     if err or not isinstance(data, dict):
-        return {"reply": "지금 답변을 불러오지 못했어요. 잠시 후 다시 시도하시거나 자주 묻는 질문을 확인해 주세요.", "action": "none"}
+        return {"reply": "지금 답변을 불러오지 못했어요. 잠시 후 다시 시도하시거나 도움말을 확인해 주세요.", "action": "none"}
     reply = re.sub(r"[*#`]", "", str(data.get("reply") or "")).strip()[:900] or "다시 한 번 말씀해 주시겠어요?"
     action = str(data.get("action") or "none")
     if action not in ("none", "refund", "cancel", "consult", "bug", "contact"):
