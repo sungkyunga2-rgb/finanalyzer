@@ -6914,7 +6914,8 @@ function htOrgAmt(o, maxWord) {
 // 희망리턴패키지 재기사업화 (지원금 사업 — 융자 한도와 별개). Basic은 가능 여부만, Pro는 안내 한 줄까지
 function htHopeHtml(L, small, noHead) {
   const H = L && L.hope_return, Y = L && L.youth_job;
-  const hasH = H && (H.items || []).length;
+  const hItems = H ? (H.items || []).filter(i => i.s !== "no") : [];      // 불가는 보여주지 않음
+  const hasH = hItems.length;
   if (!hasH && !Y) return "";
   const lab = { ok: ["가능", "#0F6E56", "#E1F5EE"], cond: ["조건부", "#B8860B", "#FFF6DD"], check: ["확인 필요", "#6b7a8d", "#EEF1F5"], no: ["불가", "#9b9a95", "#F3F2EF"] };
   const fs = small ? 11 : 13;
@@ -6923,7 +6924,7 @@ function htHopeHtml(L, small, noHead) {
       <span style="flex:none;font-size:${fs - 1.5}px;font-weight:700;color:${c};background:${bg};border-radius:999px;padding:2px 9px;">${t}</span></div>`; };
   return `<div style="margin-top:12px;">
     ${noHead ? `<div style="font-size:11px;color:var(--text3);margin-bottom:4px;">융자 한도와 별개로 신청할 수 있는 지원금이에요.</div>` : `<div style="font-size:${small ? 11 : 12}px;font-weight:600;color:var(--text2);margin-bottom:6px;">신청 가능 지원금 <span style="font-weight:500;color:var(--text3);">(융자 한도와 별개)</span></div>`}
-    ${hasH ? `<div style="font-size:${fs}px;font-weight:700;color:#1a1a18;padding:4px 0 2px;">${escapeHtml(H.name)}</div>${H.items.map(row).join("")}` : ""}
+    ${hasH ? `<div style="font-size:${fs}px;font-weight:700;color:#1a1a18;padding:4px 0 2px;">${escapeHtml(H.name)}</div>${hItems.map(row).join("")}` : ""}
     ${Y ? `<div style="font-size:${fs}px;font-weight:700;color:#1a1a18;padding:${hasH ? 10 : 4}px 0 2px;">고용지원금</div>${row({ name: Y.name, note: Y.note, s: "ok" })}` : ""}
   </div>`;
 }
