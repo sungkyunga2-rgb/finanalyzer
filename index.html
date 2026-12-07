@@ -374,6 +374,10 @@
   .hp-hello { font-size: 15px; line-height: 1.55; margin: 4px 2px 12px; color: var(--text2); }
   .hp-hello b { font-size: 19px; color: var(--text); }
   .hp-search { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 14px; font-family: inherit; margin-bottom: 12px; box-sizing: border-box; }
+  .hp-sform { position: relative; }
+  .hp-sform .hp-search { padding-right: 44px; }
+  .hp-sform button { position: absolute; right: 6px; top: 5px; width: 34px; height: 34px; border: none; background: none; color: #185FA5; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .hp-sform input[type=search]::-webkit-search-cancel-button { margin-right: 4px; }
   .hp-search-btn { display: flex; align-items: center; justify-content: space-between; background: #fff; color: var(--text3); cursor: text; text-align: left; }
   .hp-search-btn svg { color: #185FA5; flex: none; }
   .hp-acts { display: flex; flex-direction: column; gap: 6px; }
@@ -2429,7 +2433,10 @@
         <div class="hp-note">AI 답변은 참고용이에요.</div>
       </div>
       <div class="hp-pane" id="hp-faq">
-        <input type="search" class="hp-search" id="hpFaqSearch" placeholder="도움말 검색" oninput="hpFaqQuery(this.value)" />
+        <form class="hp-sform" id="hpFaqForm" onsubmit="event.preventDefault();hpFaqQuery(this.q.value);this.q.blur();">
+          <input type="search" class="hp-search" id="hpFaqSearch" name="q" placeholder="도움말 검색" enterkeyhint="search" autocomplete="off" oninput="if(!this.value.trim()&&hpQ)hpFaqQuery('')" />
+          <button type="submit" aria-label="검색"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+        </form>
         <div id="hpFaqList"></div>
       </div>
     </div>
@@ -2519,7 +2526,7 @@ function hpFaqBack() {
   hpFaqRender();
 }
 function hpFaqRender() {
-  const list = document.getElementById("hpFaqList"), sb = document.getElementById("hpFaqSearch");
+  const list = document.getElementById("hpFaqList"), sb = document.getElementById("hpFaqForm");
   if (!list) return;
   if (!hpCols) { list.innerHTML = `<div class="hp-empty">도움말을 불러오는 중이에요…</div>`; return; }
   sb.style.display = hpView.mode === "list" ? "" : "none";
@@ -2563,8 +2570,9 @@ function hpHomeSearch(v) {
 function hpSearchGo() {          // 홈 검색 버튼 → 도움말 탭 검색창 (같은 터치 안에서 focus 해야 휴대폰 키보드가 열림)
   hpView = { mode: "list" };
   hpTab("faq");
-  const i = document.getElementById("hpFaqSearch");
-  if (i) { i.style.display = ""; i.focus(); }
+  const f = document.getElementById("hpFaqForm"), i = document.getElementById("hpFaqSearch");
+  if (f) f.style.display = "";
+  if (i) i.focus();
 }
 function hpAskFrom(q) { hpTab("chat"); if (q) { document.getElementById("hpInput").value = q; hpSend(); } }
 
