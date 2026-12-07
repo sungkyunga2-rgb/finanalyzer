@@ -2465,8 +2465,8 @@ function hpFaqItem(f, i, open) {
 function hpTopRender() {
   const el = document.getElementById("hpTopFaq"); if (!el) return;
   if (!hpFaq) { el.innerHTML = `<div class="hp-empty">불러오는 중…</div>`; return; }
-  const pick = ["요금제는 어떻게 되나요?", "환불받을 수 있나요?", "어떤 인증서를 써야 하나요?", "구독을 해지하려면?"];
-  el.innerHTML = hpFaq.filter(f => pick.includes(f.q)).map((f, i) => hpFaqItem(f, i)).join("");
+  const pick = ["본인 인증은 어떤 방법이 있나요?", "어떤 인증서를 써야 하나요?", "분석 중에 앱을 나가도 되나요?", "리포트를 저장하거나 보낼 수 있나요?"];   // 첫 화면은 사용 방법만
+  el.innerHTML = pick.map(q => hpFaq.find(f => f.q === q)).filter(Boolean).map((f, i) => hpFaqItem(f, i)).join("");
 }
 function hpFaqQuery(v) {
   hpQ = String(v || "").trim();
@@ -2477,10 +2477,12 @@ function hpFaqRender() {
   const list = document.getElementById("hpFaqList"), cats = document.getElementById("hpCats");
   if (!list) return;
   if (!hpFaq) { list.innerHTML = `<div class="hp-empty">자주 묻는 질문을 불러오는 중이에요…</div>`; return; }
-  const cs = [...new Set(hpFaq.map(f => f.cat))];
+  const ord = ["인증·자동입력", "분석·리포트", "요금·구독", "환불"];          // 사용 방법 먼저
+  const rank = c => { const i = ord.indexOf(c); return i < 0 ? 9 : i; };
+  const cs = [...new Set(hpFaq.map(f => f.cat))].sort((a, b) => rank(a) - rank(b));
   cats.innerHTML = ["", ...cs].map(c => `<button type="button" class="${c === hpCat ? "on" : ""}" onclick="hpCat=${hpEsc(JSON.stringify(c))};hpFaqRender()">${c ? hpEsc(c) : "전체"}</button>`).join("");
   const q = hpQ.replace(/\s/g, "");
-  const rows = hpFaq.filter(f => (!hpCat || f.cat === hpCat) && (!q || (f.q + f.a).replace(/\s/g, "").includes(q)));
+  const rows = hpFaq.filter(f => (!hpCat || f.cat === hpCat) && (!q || (f.q + f.a).replace(/\s/g, "").includes(q))).sort((a, b) => rank(a.cat) - rank(b.cat));
   list.innerHTML = rows.length ? rows.map((f, i) => hpFaqItem(f, i, !!q && rows.length <= 2)).join("")
     : `<div class="hp-empty">검색 결과가 없어요. <a href="#" onclick="hpAskFromSearch();return false;">AI에게 물어보기</a></div>`;
 }
@@ -2493,7 +2495,7 @@ function hpChatInit() {
   if (box.dataset.init) return;
   box.dataset.init = "1";
   hpBot("피나 도우미예요. 요금, 본인 인증, 리포트, 환불 등 궁금한 점을 물어보세요.");
-  hpChipsSet(["요금제 차이가 궁금해요", "인증서 오류가 나요", "구독 해지 방법", "리포트 저장 방법"]);
+  hpChipsSet(["본인 인증 방법", "인증서 오류가 나요", "분석 중에 나가도 되나요?", "리포트 저장 방법"]);
 }
 function hpChipsSet(arr) {
   const el = document.getElementById("hpChips");
