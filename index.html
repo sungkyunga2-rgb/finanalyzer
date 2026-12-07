@@ -422,6 +422,9 @@
   .hp-pay-f { margin-top: 7px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
   .hp-pay-f textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-size: 13px; font-family: inherit; resize: vertical; }
   .hp-done { font-size: 12.5px; font-weight: 700; color: #18794E; }
+  .hp-notice { font-size: 12.5px; line-height: 1.6; background: #FFF8E6; border: 1px solid #F2DDA6; border-radius: 10px; padding: 9px 11px; margin-top: 8px; color: #5C4300; }
+  .hp-ck { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; line-height: 1.5; color: var(--text2); cursor: pointer; }
+  .hp-ck input { margin-top: 3px; flex: none; width: auto; }
   .hp-tip { font-size: 12px; color: #8A5A00; background: #FFF8E6; border-radius: 8px; padding: 7px 9px; margin-top: 8px; line-height: 1.5; }
   body.hp-open #pwaBanner { display: none !important; }
   .sub-refund-link { font-size: 12px; color: var(--text3); margin-top: .6rem; }
@@ -1564,7 +1567,7 @@
           </div>
           <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px;">
             <label class="ht-check-line" style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2);cursor:pointer;"><input type="checkbox" id="ht-emp-keep" style="width:auto;margin:0;" />최근 1년 고용 유지 또는 증가</label>
-            <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2);">최근 1년 고용 증감<input type="number" inputmode="numeric" id="ht-emp-inc" placeholder="예: 3" style="width:80px;padding:6px 8px;border:1px solid var(--border-strong);border-radius:8px;font-size:13px;" />명</label>
+            <label style="display:none;">최근 1년 고용 증감<input type="number" inputmode="numeric" id="ht-emp-inc" placeholder="예: 3" style="width:80px;padding:6px 8px;border:1px solid var(--border-strong);border-radius:8px;font-size:13px;" />명</label>
           </div>
         </div>
       </div>
@@ -2140,7 +2143,7 @@
         <button class="btn hidden" id="sub-cancel-btn" onclick="cancelSubscription()">구독 해지</button>
         <button class="btn btn-primary hidden" id="sub-resume-btn" onclick="resumeSubscription()">해지 취소</button>
       </div>
-      <div class="sub-refund-link">결제 7일 이내·분석 미이용 시 <a href="#" onclick="hpOpen('refund');return false;">환불 문의</a></div>
+      <div class="sub-refund-link">환불 절차는 오른쪽 아래 <b>문의하기 › 자주 묻는 질문 › 환불</b>에서 확인할 수 있어요.</div>
       <p style="font-size:12px;color:var(--text3);margin-top:.9rem;line-height:1.6;">
         요금제 변경·카드 변경·세금계산서 요청은 우측 하단 <strong>문의하기</strong>로 알려주세요.
       </p>
@@ -2231,7 +2234,7 @@
       ② (청약철회) 이용자는 결제일로부터 <strong>7일 이내</strong>에 청약철회(환불)를 요청할 수 있습니다. 다만 서비스는 결제 즉시 이용할 수 있는 디지털 서비스이므로, 분석 보고서(진단 결과)가 1건이라도 생성된 경우에는 서비스 이용이 개시된 것으로 보아 해당 결제분의 환불이 제한됩니다.<br/><br/>
       ③ (이용 후 환불 불가) 결제 후 분석을 <strong>1회 이상</strong> 진행하거나 구독 전에 분석한 결과의 전체 내용을 열람한 경우, 해당 결제분에 대한 <strong>환불 및 부분환불(남은 기간의 일할 환불 포함)은 불가</strong>합니다. 청약철회 기간이 지난 후 해지하는 경우에도 이미 결제된 이용기간에 대한 요금은 환불하지 않습니다. 다만 서비스 장애 등 회사의 귀책사유로 정상적인 이용이 불가능했던 경우에는 이용하지 못한 기간에 해당하는 금액을 환불하거나 이용기간을 연장합니다.<br/><br/>
       ④ (결제 오류) 이용자가 동의한 금액과 다르게 결제되었거나 해지 후에도 결제된 경우, 회사는 확인 후 해당 금액을 전액 환불합니다.<br/><br/>
-      ⑤ (신청 방법 및 처리) 환불은 서비스 내 [문의하기] &gt; [결제·환불 문의] 또는 이메일(cngpartners123@gmail.com)로 결제자명·결제일·환불 사유를 기재하여 요청할 수 있습니다. 환불 금액은 이용자가 실제로 결제한 금액을 기준으로 합니다. 회사는 접수일로부터 영업일 기준 3~7일 이내에 처리 결과를 안내하며, 환불이 승인된 경우 결제수단에 따라 실제 환급까지 추가로 3~5영업일이 소요될 수 있습니다.<br/><br/>
+      ⑤ (신청 방법 및 처리) 환불은 서비스 내 [문의하기] &gt; [AI 문의]에서 '환불 요청'을 입력한 뒤 안내된 절차에 따르거나, 이메일(cngpartners123@gmail.com)로 결제자명·결제일·환불 사유를 기재하여 요청할 수 있습니다. 환불 금액은 이용자가 실제로 결제한 금액을 기준으로 합니다. 회사는 접수일로부터 영업일 기준 3~7일 이내에 처리 결과를 안내하며, 환불이 승인된 경우 결제수단에 따라 실제 환급까지 추가로 3~5영업일이 소요될 수 있습니다.<br/><br/>
       ⑥ (기타) 위에서 정하지 않은 사항은 관련 법령(전자상거래 등에서의 소비자보호에 관한 법률 등)에 따라 처리됩니다.</p>
       <br/>
       <p><strong>제5조 (팀 이용)</strong><br/>
@@ -2388,7 +2391,6 @@
         <input type="search" class="hp-search" placeholder="궁금한 내용을 검색해 보세요" oninput="hpTab('faq');hpFaqQuery(this.value)" />
         <div class="hp-acts">
           <button type="button" class="hp-act" onclick="hpTab('chat')"><span class="hp-ai">✨</span><span><b>AI에게 물어보기</b><small>요금·인증·리포트 무엇이든 바로 답해요</small></span></button>
-          <button type="button" class="hp-act" onclick="hpRefund()"><span class="hp-ai">💳</span><span><b>결제·환불 문의</b><small>내 결제의 환불 가능 여부를 바로 확인해요</small></span></button>
           <button type="button" class="hp-act" onclick="hpGo('consult')"><span class="hp-ai">📞</span><span><b>전문가 상담 신청</b><small>담당 컨설턴트가 연락드려요</small></span></button>
           <button type="button" class="hp-act" onclick="hpGo('contact')"><span class="hp-ai">✉️</span><span><b>문의 남기기</b><small>카드 변경·세금계산서·요금제 변경 등</small></span></button>
           <button type="button" class="hp-act" onclick="hpGo('bug')"><span class="hp-ai">🐞</span><span><b>오류 신고</b><small>화면이 이상하거나 동작하지 않을 때</small></span></button>
@@ -2436,7 +2438,7 @@ function hpGo(k) {
   else if (k === "plan") showPage("charge");
   else if (k === "login") showPage("login");
 }
-function hpOpen(t) { htFabToggle(true); if (t === "refund") hpRefund(); else hpTab(t || "home"); }
+function hpOpen(t) { htFabToggle(true); hpTab(t || "home"); }
 function hpEsc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function hpTab(t) {
   document.querySelectorAll("#hpTabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
@@ -2458,7 +2460,7 @@ async function hpFaqLoad() {
   hpTopRender(); hpFaqRender();
 }
 function hpFaqItem(f, i, open) {
-  return `<details class="hp-q"${open ? " open" : ""}><summary>${hpEsc(f.q)}</summary><div>${hpEsc(f.a)}</div></details>`;
+  return `<details class="hp-q"${open ? " open" : ""}><summary>${hpEsc(f.q)}</summary><div>${hpEsc(f.a).replace(/\s(\d\))\s/g, "<br>$1 ").replace(/^(1\))/, "$1")}</div></details>`;
 }
 function hpTopRender() {
   const el = document.getElementById("hpTopFaq"); if (!el) return;
@@ -2491,13 +2493,13 @@ function hpChatInit() {
   if (box.dataset.init) return;
   box.dataset.init = "1";
   hpBot("피나 도우미예요. 요금, 본인 인증, 리포트, 환불 등 궁금한 점을 물어보세요.");
-  hpChipsSet(["요금제 차이가 궁금해요", "환불받을 수 있나요?", "인증서 오류가 나요", "구독 해지 방법"]);
+  hpChipsSet(["요금제 차이가 궁금해요", "인증서 오류가 나요", "구독 해지 방법", "리포트 저장 방법"]);
 }
 function hpChipsSet(arr) {
   const el = document.getElementById("hpChips");
   el.innerHTML = (arr || []).map(t => `<button type="button" onclick="hpChip(this)">${hpEsc(t)}</button>`).join("");
 }
-function hpChip(b) { const t = b.textContent; if (/환불/.test(t)) return hpRefund(t); document.getElementById("hpInput").value = t; hpSend(); }
+function hpChip(b) { document.getElementById("hpInput").value = b.textContent; hpSend(); }
 function hpScroll() { const b = document.getElementById("hpMsgs"); b.scrollTop = b.scrollHeight; }
 function hpUser(t) { document.getElementById("hpMsgs").insertAdjacentHTML("beforeend", `<div class="hp-m me"><div>${hpEsc(t)}</div></div>`); hpScroll(); }
 function hpBot(t, extra) {
@@ -2527,48 +2529,74 @@ async function hpSend(e) {
   const a = HP_ACT[r.action];
   hpBot(r.reply, a ? `<div class="hp-btns"><button type="button" onclick="${a[1]}">${a[0]}</button></div>` : "");
   hpHist.push({ role: "assistant", text: r.reply });
-  if (r.action === "refund") hpRefundShow(r.refund);
+  if (r.action === "refund") hpRefundStart(r.refund);
 }
 
-// ── 결제·환불 — 가능 여부는 서버 판정(/support/refund-check)으로만, 신청 버튼도 '가능'일 때만 ──
-async function hpRefund(label) {
-  htFabToggle(true); hpTab("chat"); hpChipsSet([]);
-  hpUser(label || "결제·환불 문의");
-  if (!token) return hpRefundShow({ login: true });
+// ── 환불 요청 절차 — AI 문의에서 '환불 요청'을 말했을 때만 시작. 정책 동의 → 사유 선택 → 대상 확인(서버 판정) → 결제 선택·확인 → 신청 ──
+let hpRf = {};
+function hpRefundStart(r) {
+  if (r && r.login) return hpBot("환불 요청은 로그인한 뒤 진행할 수 있어요. 로그인 후 [AI 문의]에서 다시 '환불 요청'이라고 입력해 주세요.");
+  if (!token) return hpBot("환불 요청은 로그인한 뒤 진행할 수 있어요. 로그인 후 [AI 문의]에서 다시 '환불 요청'이라고 입력해 주세요.");
+  hpRf = {};
+  hpBot("환불 요청 전에 아래 내용을 확인해 주세요.",
+    `<div class="hp-notice"><b>중요:</b> 이용약관 제4조에서 명시적으로 정한 경우를 제외하고 모든 결제는 환불되지 않아요. 결제일로부터 7일 이내이면서 결제 후 분석을 한 번도 이용하지 않은 경우, 중복 결제 등 결제 오류만 환불 대상이에요.</div>
+     <div class="hp-btns" id="hpRfS1"><button type="button" onclick="hpRfAgree()">동의하고 계속</button><button type="button" onclick="hpRfStop('hpRfS1')">그만두기</button></div>`);
+}
+function hpRfStop(id) { const el = document.getElementById(id); if (el) el.remove(); hpBot("환불 요청을 그만뒀어요. 다른 궁금한 점이 있으면 물어보세요."); }
+function hpRfAgree() {
+  const el = document.getElementById("hpRfS1"); if (el) el.remove();
+  hpUser("동의하고 계속");
+  const rs = ["실수로 결제했어요", "중복으로 결제됐어요", "해지했는데 결제됐어요", "서비스 오류로 이용하지 못했어요", "기타"];
+  hpBot("환불 사유를 선택해 주세요.", `<div class="hp-btns" id="hpRfS2">${rs.map(t => `<button type="button" onclick="hpRfReason(this)">${t}</button>`).join("")}</div>`);
+}
+async function hpRfReason(b) {
+  hpRf.reason = b.textContent;
+  const el = document.getElementById("hpRfS2"); if (el) el.remove();
+  hpUser(hpRf.reason);
+  hpBot("환불 대상 여부를 확인하고 있어요…");
   let r;
   try { r = await api("GET", "/support/refund-check"); }
   catch (e) { return hpBot("결제 내역을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."); }
-  hpRefundShow(r, true);
-}
-function hpRefundShow(r, intro) {
-  if (!r) return;
-  if (r.login) return hpBot("로그인하면 내 결제의 환불 가능 여부를 바로 확인할 수 있어요.", `<div class="hp-btns"><button type="button" onclick="hpGo('login')">로그인하기</button></div>`);
+  if (r.pending) return hpBot("이미 접수된 환불 요청이 있어요. 확인 후 영업일 기준 3~7일 안에 이메일로 결과를 안내해 드릴게요.");
   const its = r.items || [];
-  if (r.pending) return hpBot("이미 접수된 환불 신청이 있어요. 확인 후 영업일 기준 3~7일 안에 이메일로 결과를 안내해 드릴게요.");
-  if (!its.length) return hpBot("최근 결제 내역이 없어요. 다른 결제 문제라면 문의를 남겨 주세요.", `<div class="hp-btns"><button type="button" onclick="hpGo('contact')">문의 남기기</button></div>`);
-  const rows = its.map((it, i) => `<div class="hp-pay${it.eligible ? " ok" : ""}">
+  if (!its.length) return hpBot("최근 결제 내역이 없어요. 결제 내역이 다르게 보인다면 [문의 남기기]로 알려 주세요.", `<div class="hp-btns"><button type="button" onclick="hpGo('contact')">문의 남기기</button></div>`);
+  hpRf.items = its;
+  const ok = its.filter(x => x.eligible);
+  const rows = its.map(it => `<div class="hp-pay${it.eligible ? " ok" : ""}">
       <div class="hp-pay-h"><b>${hpEsc(it.label)}</b><span>${hpEsc(it.date)} · ${Number(it.amount || 0).toLocaleString()}원</span></div>
-      <div class="hp-pay-w"><em>${it.eligible ? "환불 가능" : "환불 불가"}</em> ${hpEsc(it.why)}</div>
-      ${it.eligible ? `<div class="hp-pay-f" id="hpPayF${i}"><button type="button" onclick="hpRefundForm(${i}, ${hpEsc(JSON.stringify(it.order_id))})">환불 신청</button></div>` : ""}
-    </div>`).join("");
-  const anyOk = its.some(x => x.eligible);
-  const subOn = ["active", "past_due"].includes(r.sub_status);
-  const btns = [subOn ? `<button type="button" onclick="hpGo('plan')">구독 해지하기</button>` : "", `<button type="button" onclick="hpGo('contact')">다른 문의 남기기</button>`].join("");
-  hpBot(intro ? (anyOk ? "최근 결제를 확인했어요. 환불 가능한 결제가 있어요." : "최근 결제를 확인했어요. 아래 사유로 환불이 어려워요.") : "결제 내역을 확인했어요.",
-    `<div class="hp-pays">${rows}</div>${anyOk && subOn ? `<div class="hp-tip">환불을 신청해도 구독은 자동으로 해지되지 않아요. 다음 결제를 막으려면 구독도 해지해 주세요.</div>` : ""}<div class="hp-btns">${btns}</div>`);
+      <div class="hp-pay-w"><em>${it.eligible ? "환불 대상" : "환불 대상 아님"}</em> ${hpEsc(it.why)}</div></div>`).join("");
+  if (!ok.length) {
+    const extra = /오류/.test(hpRf.reason) ? " 서비스 장애로 이용하지 못했다면 [문의 남기기]로 상황을 알려 주세요. 확인 후 안내해 드려요." : " 결과에 이의가 있으면 [문의 남기기]로 알려 주세요.";
+    return hpBot("확인 결과 환불 대상인 결제가 없어요." + extra, `<div class="hp-pays">${rows}</div><div class="hp-btns"><button type="button" onclick="hpGo('contact')">문의 남기기</button></div>`);
+  }
+  hpBot("확인 결과는 아래와 같아요. 환불을 요청할 결제를 선택해 주세요.",
+    `<div class="hp-pays">${rows}</div><div class="hp-btns" id="hpRfS3">${ok.map(it => `<button type="button" onclick="hpRfPick(${hpEsc(JSON.stringify(it.order_id))})">${hpEsc(it.date)} ${Number(it.amount || 0).toLocaleString()}원 선택</button>`).join("")}</div>`);
 }
-function hpRefundForm(i, oid) {
-  const f = document.getElementById("hpPayF" + i); if (!f) return;
-  f.innerHTML = `<textarea rows="2" maxlength="500" placeholder="환불 사유 (선택)"></textarea><button type="button">신청하기</button>`;
-  f.querySelector("button").onclick = async () => {
-    const b = f.querySelector("button"); b.disabled = true; b.textContent = "접수 중…";
-    try {
-      const r = await api("POST", "/support/refund-apply", { order_id: oid, reason: f.querySelector("textarea").value });
-      f.innerHTML = `<div class="hp-done">✓ 접수됐어요</div>`;
-      hpBot((r && r.message) || "환불 신청이 접수되었습니다.", "");
-      hpBot("확인 후 영업일 기준 3~7일 안에 이메일로 결과를 안내해 드려요. 승인되면 카드사에 따라 환급까지 3~5영업일이 더 걸릴 수 있어요.");
-    } catch (e) { b.disabled = false; b.textContent = "신청하기"; hpBot(e.message); }
-  };
+function hpRfPick(oid) {
+  const it = (hpRf.items || []).find(x => x.order_id === oid); if (!it) return;
+  hpRf.order = oid;
+  const el = document.getElementById("hpRfS3"); if (el) el.remove();
+  hpUser(`${it.date} ${Number(it.amount || 0).toLocaleString()}원 결제`);
+  hpBot("마지막으로 아래 내용을 입력하고 확인해 주세요.",
+    `<div class="hp-pay-f" id="hpRfS4">
+       <textarea rows="3" maxlength="500" placeholder="자세한 사유를 10자 이상 적어 주세요"></textarea>
+       <label class="hp-ck"><input type="checkbox" /> 환불을 요청해도 구독은 해지되지 않으며, 다음 결제를 막으려면 [구독] 화면에서 따로 해지해야 함을 확인했어요.</label>
+       <label class="hp-ck"><input type="checkbox" /> 환불이 승인되면 해당 결제로 이용한 기간·혜택이 종료됨을 확인했어요.</label>
+       <button type="button" onclick="hpRfSubmit()">환불 요청하기</button>
+     </div>`);
+}
+async function hpRfSubmit() {
+  const f = document.getElementById("hpRfS4"); if (!f) return;
+  const txt = f.querySelector("textarea").value.trim();
+  const cks = [...f.querySelectorAll("input[type=checkbox]")];
+  if (txt.length < 10) return hpBot("자세한 사유를 10자 이상 적어 주세요.");
+  if (cks.some(c => !c.checked)) return hpBot("확인 항목에 모두 체크해 주세요.");
+  const b = f.querySelector("button"); b.disabled = true; b.textContent = "접수 중…";
+  try {
+    await api("POST", "/support/refund-apply", { order_id: hpRf.order, reason: `[${hpRf.reason}] ${txt}` });
+    f.innerHTML = `<div class="hp-done">✓ 환불 요청이 접수됐어요</div>`;
+    hpBot("확인 후 영업일 기준 3~7일 안에 가입하신 이메일로 결과를 안내해 드려요. 승인되면 카드사에 따라 환급까지 3~5영업일이 더 걸릴 수 있어요.");
+  } catch (e) { b.disabled = false; b.textContent = "환불 요청하기"; hpBot(e.message); }
 }
 document.addEventListener("click", e => { const w = document.getElementById("fabWrap"); if (w && w.classList.contains("open") && e.target.isConnected && !w.contains(e.target) && window.innerWidth > 640 && !e.target.closest(".modal-overlay")) htFabToggle(false); });
 </script>
