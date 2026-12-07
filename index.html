@@ -434,6 +434,7 @@
   @media (max-width: 640px) {
     .hp { position: fixed; inset: 0; width: auto; height: auto; border-radius: 0; bottom: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
     .fab-wrap.open .fab-toggle { display: none; }
+    .hp-search, .hp-in textarea, .hp-pay-f textarea { font-size: 16px; }     /* 아이폰: 16px 미만이면 입력할 때 화면이 확대됨 */
     body.hp-lock { overflow: hidden; }
   }
   @media (max-width: 640px) {
@@ -2389,7 +2390,9 @@
     <div class="hp-body">
       <div class="hp-pane" id="hp-home">
         <div class="hp-hello">안녕하세요 👋<br><b>무엇을 도와드릴까요?</b></div>
-        <input type="search" class="hp-search" placeholder="궁금한 내용을 검색해 보세요" oninput="hpTab('faq');hpFaqQuery(this.value)" />
+        <input type="search" class="hp-search" id="hpHomeSearch" placeholder="궁금한 내용을 검색해 보세요" oninput="hpHomeSearch(this.value)" />
+        <div id="hpHomeRes" class="hidden"></div>
+        <div id="hpHomeMain">
         <div class="hp-acts">
           <button type="button" class="hp-act" onclick="hpTab('chat')"><span class="hp-ai">✨</span><span><b>AI에게 물어보기</b><small>요금·인증·리포트 무엇이든 바로 답해요</small></span></button>
           <button type="button" class="hp-act" onclick="hpGo('consult')"><span class="hp-ai">📞</span><span><b>전문가 상담 신청</b><small>담당 컨설턴트가 연락드려요</small></span></button>
@@ -2398,6 +2401,7 @@
         </div>
         <div class="hp-sub">자주 묻는 질문</div>
         <div id="hpTopFaq"></div>
+        </div>
       </div>
       <div class="hp-pane" id="hp-chat">
         <div class="hp-msgs" id="hpMsgs"></div>
@@ -2492,6 +2496,18 @@ function hpFaqRender() {
   list.innerHTML = rows.length ? rows.map((f, i) => hpFaqItem(f, i, !!q && rows.length <= 2)).join("")
     : `<div class="hp-empty">검색 결과가 없어요. <a href="#" onclick="hpAskFromSearch();return false;">AI에게 물어보기</a></div>`;
 }
+// 홈 검색 — 탭을 옮기지 않고 그 자리에서 결과를 보여줌 (입력 중 화면이 바뀌면 키보드가 닫히고 한글 조합이 깨짐)
+function hpHomeSearch(v) {
+  const q = String(v || "").replace(/\s/g, "");
+  const res = document.getElementById("hpHomeRes"), main = document.getElementById("hpHomeMain");
+  res.classList.toggle("hidden", !q); main.classList.toggle("hidden", !!q);
+  if (!q) return;
+  if (!hpFaq) { res.innerHTML = `<div class="hp-empty">불러오는 중…</div>`; return; }
+  const rows = hpFaq.filter(f => (f.q + f.a).replace(/\s/g, "").includes(q));
+  res.innerHTML = rows.length ? rows.map((f, i) => hpFaqItem(f, i, rows.length <= 2)).join("")
+    : `<div class="hp-empty">검색 결과가 없어요. <a href="#" onclick="hpAskFrom(document.getElementById('hpHomeSearch').value);return false;">AI에게 물어보기</a></div>`;
+}
+function hpAskFrom(q) { hpTab("chat"); if (q) { document.getElementById("hpInput").value = q; hpSend(); } }
 function hpAskFromSearch() { const q = hpQ; hpTab("chat"); if (q) { document.getElementById("hpInput").value = q; hpSend(); } }
 
 // ── AI 문의 채팅 (/support/chat) — 대화는 이 화면에만, 서버에 저장하지 않음 ──
