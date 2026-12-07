@@ -2145,7 +2145,6 @@
         <button class="btn hidden" id="sub-cancel-btn" onclick="cancelSubscription()">구독 해지</button>
         <button class="btn btn-primary hidden" id="sub-resume-btn" onclick="resumeSubscription()">해지 취소</button>
       </div>
-      <div class="sub-refund-link">환불 절차는 오른쪽 아래 <b>문의하기 › 자주 묻는 질문 › 환불</b>에서 확인할 수 있어요.</div>
       <p style="font-size:12px;color:var(--text3);margin-top:.9rem;line-height:1.6;">
         요금제 변경·카드 변경·세금계산서 요청은 우측 하단 <strong>문의하기</strong>로 알려주세요.
       </p>
@@ -2481,10 +2480,12 @@ function hpFaqRender() {
   if (!hpFaq) { list.innerHTML = `<div class="hp-empty">자주 묻는 질문을 불러오는 중이에요…</div>`; return; }
   const ord = ["인증·자동입력", "분석·리포트", "요금·구독", "환불"];          // 사용 방법 먼저
   const rank = c => { const i = ord.indexOf(c); return i < 0 ? 9 : i; };
-  const cs = [...new Set(hpFaq.map(f => f.cat))].sort((a, b) => rank(a) - rank(b));
+  const HIDE = ["환불"];                                                    // 환불은 목록에 안 보이고 검색했을 때만
+  const cs = [...new Set(hpFaq.map(f => f.cat))].filter(c => !HIDE.includes(c)).sort((a, b) => rank(a) - rank(b));
+  if (HIDE.includes(hpCat)) hpCat = "";
   cats.innerHTML = ["", ...cs].map(c => `<button type="button" class="${c === hpCat ? "on" : ""}" onclick="hpCat=${hpEsc(JSON.stringify(c))};hpFaqRender()">${c ? hpEsc(c) : "전체"}</button>`).join("");
   const q = hpQ.replace(/\s/g, "");
-  const rows = hpFaq.filter(f => (!hpCat || f.cat === hpCat) && (!q || (f.q + f.a).replace(/\s/g, "").includes(q))).sort((a, b) => rank(a.cat) - rank(b.cat));
+  const rows = hpFaq.filter(f => (q ? (f.q + f.a).replace(/\s/g, "").includes(q) : !HIDE.includes(f.cat)) && (!hpCat || f.cat === hpCat)).sort((a, b) => rank(a.cat) - rank(b.cat));
   list.innerHTML = rows.length ? rows.map((f, i) => hpFaqItem(f, i, !!q && rows.length <= 2)).join("")
     : `<div class="hp-empty">검색 결과가 없어요. <a href="#" onclick="hpAskFromSearch();return false;">AI에게 물어보기</a></div>`;
 }
