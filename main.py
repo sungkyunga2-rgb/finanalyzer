@@ -3241,6 +3241,9 @@ async def _hy_cert_start(body, user):
             raise HTTPException(status_code=400, detail="인증서 비밀번호가 맞지 않습니다. 다시 확인해주세요.")
         if len(biz) != 10 and (_re2.search(r"\[B\d{4}\]", msg or "") or "bizNo" in (msg or "")):
             raise HTTPException(status_code=400, detail="사업자번호를 먼저 입력한 뒤 인증해 주세요.")
+        m = _re2.sub(r"\s", "", msg or "")
+        if any(k in m for k in ("미등록", "등록되지않은", "등록되어있지", "등록돼있지", "등록되지않았", "인증서등록")):
+            raise HTTPException(status_code=400, detail="홈택스에 등록되지 않은 인증서입니다")
         raise HTTPException(status_code=400, detail=f"공동인증서 인증에 실패했습니다: {(msg or '')[:120]}")
     d = _hy_data(j)
     fill = _safe(_hy_parse_245, d, biz, default={}) or {}
