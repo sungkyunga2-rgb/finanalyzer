@@ -6373,7 +6373,11 @@ function htAuthApply(res) {
   const aBirth = ((document.getElementById("htAuthBirth") || {}).value || "").replace(/\D/g, "");
   const repNm = String(f.rep_name || (document.getElementById("ht-rep") || {}).value || "").replace(/\s/g, "");
   const ageBirth = document.getElementById("ht-age-birth");
-  if (ageBirth && aBirth.length === 8 && aName.replace(/\s/g, "") && repNm && repNm === aName.replace(/\s/g, "")) {
+  const repBirth = String(f.rep_birth || "").replace(/\D/g, "");      // 사업자등록증명의 대표자 생년월일 (공동인증서·간편인증 공통)
+  if (ageBirth && repBirth.length === 8) {
+    ageBirth.value = repBirth;
+    if (typeof htAgeCalc === "function") htAgeCalc(ageBirth);
+  } else if (ageBirth && aBirth.length === 8 && aName.replace(/\s/g, "") && repNm && repNm === aName.replace(/\s/g, "")) {
     ageBirth.value = aBirth;
     if (typeof htAgeCalc === "function") htAgeCalc(ageBirth);
   }

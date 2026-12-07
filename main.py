@@ -2829,6 +2829,21 @@ def _rrn_woman(rrn):
     return d[6] in "2468"
 
 
+def _rrn_birth(rrn):
+    """주민번호 앞 6자리 + 뒷자리 첫 숫자로 생년월일 YYYYMMDD (나이 계산용). 모르면 "" — 번호 자체는 저장·로그 안 함"""
+    d = _re2.sub(r"\D", "", str(rrn or ""))
+    if len(d) < 7:
+        return ""
+    cent = {"1": 1900, "2": 1900, "5": 1900, "6": 1900, "3": 2000, "4": 2000, "7": 2000, "8": 2000, "9": 1800, "0": 1800}.get(d[6])
+    if not cent:
+        return ""
+    try:
+        b = datetime(cent + int(d[:2]), int(d[2:4]), int(d[4:6]))
+    except ValueError:
+        return ""
+    return b.strftime("%Y%m%d")
+
+
 def _hy_find_rrn(v, depth=0):
     """응답에서 대표자 주민번호(13자리) 찾기 — 키 이름에 resno가 들어간 값만. 요청에만 쓰고 저장·로그 안 함"""
     if depth > 6:
@@ -2936,6 +2951,13 @@ async def _hy_collect_run(job_id, st, cookie, fill):
                 adr = next((str(x.get(k)) for x in [_hy_data(j)] for k in ("adr", "roadAdr", "ldAdr", "bsplAdr") if isinstance(x, dict) and x.get(k)), "")
                 if adr and _sido(adr):
                     fill["location"] = _sido(adr)
+    # 대표자 생년월일(나이 계산) · 여성 대표 — 대표자 주민번호(245 rprsResno 또는 326)에서. 번호는 돌려주지 않음
+    if st.get("_rrn") and not fill.get("rep_birth"):
+        rb = _rrn_birth(st["_rrn"])
+        if rb:
+            fill["rep_birth"] = rb
+        if "rep_woman" not in fill and _rrn_woman(st["_rrn"]) is not None:
+            fill["rep_woman"] = _rrn_woman(st["_rrn"])
     # ① 부가가치세과세표준증명 (최근 3년 + 올해) → PDF → AI 인식
     prog("부가세과세표준증명")
     j = await call("/in0076000332", {"txnrmStrtYm": f"{now.year - 3}01", "txnrmEndYm": now.strftime("%Y%m"), "pdfYn": "Y"})
