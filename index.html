@@ -2495,7 +2495,13 @@ function hpArtBody(t) { return hpEsc(t).replace(/(^|\s)(\d\))\s/g, (m, a, n) => 
 function hpArtRow(x, showCol) {
   return `<button type="button" class="hp-art-row" onclick="hpOpenArt(${hpEsc(JSON.stringify(x.col.id))}, ${x.k})"><span><b>${hpEsc(x.q)}</b>${showCol ? `<small>${hpEsc(x.col.title)}</small>` : ""}</span>${HP_CHEV}</button>`;
 }
-function hpFind(q) { const t = String(q || "").replace(/\s/g, ""); return t ? hpAll.filter(x => (x.q + x.a + x.col.title).replace(/\s/g, "").includes(t)) : []; }
+// 검색: 모음 이름은 보지 않음. 제목에 검색어가 있는 글이 있으면 그 글만, 없으면 본문에서 찾음
+function hpFind(q) {
+  const t = String(q || "").replace(/\s/g, ""); if (!t) return [];
+  const has = v => String(v || "").replace(/\s/g, "").includes(t);
+  const inTitle = hpAll.filter(x => has(x.q));
+  return inTitle.length ? inTitle : hpAll.filter(x => has(x.a));
+}
 function hpTopRender() {
   const el = document.getElementById("hpTopFaq"); if (!el) return;
   if (!hpCols) { el.innerHTML = `<div class="hp-empty">불러오는 중…</div>`; return; }
@@ -2533,7 +2539,7 @@ function hpFaqRender() {
   }
   if (hpQ) {
     const rows = hpFind(hpQ);
-    list.innerHTML = rows.length ? `<div class="hp-sub" style="margin-top:4px;">검색 결과 ${rows.length}개</div>` + rows.map(x => hpArtRow(x, true)).join("") + more
+    list.innerHTML = rows.length ? `<div class="hp-sub" style="margin-top:4px;">검색 결과 ${rows.length}개</div>` + rows.map(x => hpArtRow(x)).join("") + more
       : `<div class="hp-empty">검색 결과가 없어요. <a href="#" onclick="hpAskFrom(hpQ);return false;">AI에게 물어보기</a></div>`;
     return;
   }
@@ -2549,7 +2555,7 @@ function hpHomeSearch(v) {
   if (!q) return;
   if (!hpCols) { res.innerHTML = `<div class="hp-empty">불러오는 중…</div>`; return; }
   const rows = hpFind(q);
-  res.innerHTML = rows.length ? rows.map(x => hpArtRow(x, true)).join("")
+  res.innerHTML = rows.length ? rows.map(x => hpArtRow(x)).join("")
     : `<div class="hp-empty">검색 결과가 없어요. <a href="#" onclick="hpAskFrom(document.getElementById('hpHomeSearch').value);return false;">AI에게 물어보기</a></div>`;
 }
 function hpAskFrom(q) { hpTab("chat"); if (q) { document.getElementById("hpInput").value = q; hpSend(); } }
