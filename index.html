@@ -10156,6 +10156,8 @@ async function loadSubscription() {
 }
 
 function renderSubscription(d) {
+  subIsAdmin = false;
+  document.getElementById("sub-cur-amount-label").textContent = "월 결제금액";
   ["sub-loading", "sub-current-card", "sub-member-card", "sub-admin-card", "sub-buy-wrap"].forEach(id => document.getElementById(id).classList.add("hidden"));
   const sub = d.subscription;
 
@@ -10167,9 +10169,8 @@ function renderSubscription(d) {
     renderCurrentSubscription(sub);
     document.getElementById("sub-current-card").classList.remove("hidden");
   } else if (d.admin_plan_label) {
-    document.getElementById("sub-admin-text").textContent =
-      `${d.admin_plan_label} 이용 중입니다${d.admin_plan_expires_on ? " (" + d.admin_plan_expires_on + "까지)" : ""}. 결제·요금제 변경은 문의하기로 알려주세요.`;
-    document.getElementById("sub-admin-card").classList.remove("hidden");
+    renderAdminPlan(d.admin_plan || { label: d.admin_plan_label, expires_on: d.admin_plan_expires_on, seats: 1 });
+    document.getElementById("sub-current-card").classList.remove("hidden");
     if (d.tier === "basic") {           // 관리자가 지정한 Basic → Pro 결제로 전환
       const pro = (d.plans || []).filter(p => p.tier === "pro");
       selectedPlan = pro.length ? pro[0].id : null;
@@ -10183,6 +10184,31 @@ function renderSubscription(d) {
     document.getElementById("sub-buy-wrap").classList.remove("hidden");
   }
 
+}
+
+// 관리자가 지정한 요금제 — 결제 구독과 같은 카드 모양, 해지·해지 취소도 같은 자리
+let subIsAdmin = false;
+function renderAdminPlan(ap) {
+  subIsAdmin = true;
+  document.getElementById("sub-cur-name").textContent = ap.label || "";
+  document.getElementById("sub-cur-amount-label").textContent = "결제 방식";
+  document.getElementById("sub-cur-amount").textContent = "관리자 지정 (결제 없음)";
+  document.getElementById("sub-cur-seats").textContent = (ap.seats || 1) + "명";
+  const badge = document.getElementById("sub-cur-badge"), msg = document.getElementById("sub-cur-msg");
+  const cancelBtn = document.getElementById("sub-cancel-btn"), resumeBtn = document.getElementById("sub-resume-btn");
+  document.getElementById("sub-cur-date-label").textContent = "이용 종료일";
+  document.getElementById("sub-cur-date").textContent = ap.expires_on || "기간 제한 없음";
+  ["sub-cycle-box", "sub-upgrade-box"].forEach(id => document.getElementById(id).classList.add("hidden"));
+  msg.style.display = "none";
+  if (ap.cancel_scheduled) {
+    badge.textContent = "해지 예정"; badge.className = "badge warn";
+    msg.textContent = `해지가 예약되어 있습니다. ${ap.expires_on}까지 이용할 수 있습니다.`;
+    msg.style.display = "block"; msg.style.color = "var(--warn)";
+    cancelBtn.classList.add("hidden"); resumeBtn.classList.remove("hidden");
+  } else {
+    badge.textContent = "이용 중"; badge.className = "badge safe";
+    cancelBtn.classList.remove("hidden"); resumeBtn.classList.add("hidden");
+  }
 }
 
 // ── Basic → Pro 전환 ──
@@ -10486,9 +10512,12 @@ async function handleBillingCallback() {
 }
 
 async function cancelSubscription() {
-  if (!confirm("구독을 해지할까요?\n\n이미 결제한 이용기간이 끝나는 날까지는 계속 이용할 수 있고, 그 이후에는 결제되지 않습니다.")) return;
+  const msg = subIsAdmin
+    ? "요금제를 해지할까요?\n\n이용 종료일까지는 계속 이용할 수 있습니다. (종료일이 없으면 오늘부터 30일 뒤 종료)"
+    : "구독을 해지할까요?\n\n이미 결제한 이용기간이 끝나는 날까지는 계속 이용할 수 있고, 그 이후에는 결제되지 않습니다.";
+  if (!confirm(msg)) return;
   try {
-    const d = await api("POST", "/subscription/cancel");
+    const d = await api("POST", subIsAdmin ? "/subscription/admin-cancel" : "/subscription/cancel");
     toast(d.message || "해지가 예약되었습니다.");
     loadSubscription();
   } catch (e) { alertError(e.message); }
@@ -10496,7 +10525,7 @@ async function cancelSubscription() {
 
 async function resumeSubscription() {
   try {
-    const d = await api("POST", "/subscription/resume");
+    const d = await api("POST", subIsAdmin ? "/subscription/admin-resume" : "/subscription/resume");
     toast(d.message || "해지 예약을 취소했습니다.");
     loadSubscription();
   } catch (e) { alertError(e.message); }

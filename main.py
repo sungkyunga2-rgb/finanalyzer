@@ -57,7 +57,8 @@ def run_auto_migration():
                 conn.commit()
         except Exception as e:
             print(f"이전 요금제 정리 오류: {e}")
-    add_missing_columns("teams", {"plan_expires_at": "TIMESTAMP", "basic_biz": "VARCHAR DEFAULT ''", "basic_biz_set_at": "TIMESTAMP"})
+    add_missing_columns("teams", {"plan_expires_at": "TIMESTAMP", "basic_biz": "VARCHAR DEFAULT ''", "basic_biz_set_at": "TIMESTAMP",
+                                  "plan_cancel_at": "TIMESTAMP", "plan_cancel_auto": "BOOLEAN DEFAULT FALSE"})
     # 커뮤니티 글/댓글 수정 기능을 위한 updated_at 컬럼 추가
     add_missing_columns("community_posts", {"updated_at": "TIMESTAMP"})
     add_missing_columns("community_comments", {"updated_at": "TIMESTAMP"})
@@ -5296,6 +5297,8 @@ def set_team_plan(db: Session, owner, plan: str, expires_at=None):
     team.plan = plan or ""
     team.plan_updated_at = datetime.utcnow()
     team.plan_expires_at = expires_at if plan else None
+    team.plan_cancel_at = None                 # 관리자가 다시 지정하면 회원의 해지 예약은 없어짐
+    team.plan_cancel_auto = False
     db.commit()
     return team
 
@@ -7310,6 +7313,8 @@ def _expire_admin_plan(db: Session, team):
     if team and team.plan and team.plan_expires_at and datetime.utcnow() >= team.plan_expires_at:
         team.plan = ""
         team.plan_expires_at = None
+        team.plan_cancel_at = None
+        team.plan_cancel_auto = False
         team.plan_updated_at = datetime.utcnow()
         db.commit()
 
@@ -7364,6 +7369,11 @@ def subscription_me(user: models.User = Depends(get_current_user), db: Session =
         # 결제 없이 관리자가 요금제를 부여한 경우
         "admin_plan_label": _plan_label(team.plan) if (team and team.owner_id == user.id and team.plan and not live) else None,
         "admin_plan_expires_on": _kst_date(team.plan_expires_at) if (team and team.owner_id == user.id and team.plan and not live) else None,
+        "admin_plan": ({"plan": team.plan, "label": _plan_label(team.plan), "seats": SUBSCRIPTION_PLANS.get(team.plan, {}).get("seats", 1),
+                        "since": _kst_date(team.plan_updated_at) if team.plan_updated_at else None,
+                        "expires_on": _kst_date(team.plan_expires_at) if team.plan_expires_at else None,
+                        "cancel_scheduled": bool(getattr(team, "plan_cancel_at", None))}
+                       if (team and team.owner_id == user.id and team.plan and not live) else None),
     }
 
 class SubscriptionStartBody(BaseModel):
@@ -7577,6 +7587,44 @@ def subscription_cancel(user: models.User = Depends(get_current_user), db: Sessi
     sub.next_payment_id = ""
     db.commit()
     return {"message": "해지가 예약되었습니다. 이용기간 종료일까지 계속 사용할 수 있고, 이후 결제되지 않습니다.", "subscription": _sub_view(sub)}
+
+def _admin_plan_team(db, user):
+    team, _m = get_membership(db, user)
+    sub = db.query(models.Subscription).filter(models.Subscription.user_id == user.id).first()
+    if not team or team.owner_id != user.id or not team.plan or (sub and sub.status in SUB_LIVE_STATUSES):
+        raise HTTPException(status_code=400, detail="해지할 요금제가 없습니다.")
+    _expire_admin_plan(db, team)
+    if not team.plan:
+        raise HTTPException(status_code=400, detail="이미 이용기간이 끝났습니다.")
+    return team
+
+
+@app.post("/subscription/admin-cancel")
+def subscription_admin_cancel(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """관리자가 지정한 요금제 해지 — 결제 구독처럼 이용기간 끝까지 쓰고 종료. 기간이 없으면 오늘부터 30일 뒤 종료"""
+    team = _admin_plan_team(db, user)
+    if team.plan_cancel_at:
+        raise HTTPException(status_code=400, detail="이미 해지 예약되어 있습니다.")
+    team.plan_cancel_at = datetime.utcnow()
+    team.plan_cancel_auto = not team.plan_expires_at
+    if not team.plan_expires_at:
+        team.plan_expires_at = datetime.utcnow() + timedelta(days=30)
+    db.commit()
+    return {"message": f"해지가 예약되었습니다. {_kst_date(team.plan_expires_at)}까지 계속 이용할 수 있습니다."}
+
+
+@app.post("/subscription/admin-resume")
+def subscription_admin_resume(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    team = _admin_plan_team(db, user)
+    if not team.plan_cancel_at:
+        raise HTTPException(status_code=400, detail="해지 예약된 요금제가 없습니다.")
+    if team.plan_cancel_auto:
+        team.plan_expires_at = None
+    team.plan_cancel_at = None
+    team.plan_cancel_auto = False
+    db.commit()
+    return {"message": "해지 예약을 취소했습니다. 요금제가 계속됩니다."}
+
 
 @app.post("/subscription/resume")
 def subscription_resume(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):

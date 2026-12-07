@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, BigInteger, String, DateTime, Date, ForeignKey, Text
+from sqlalchemy import Boolean, Column, Integer, BigInteger, String, DateTime, Date, ForeignKey, Text
 from sqlalchemy.ext.declarative import declarative_base
 from datetime import datetime
 
@@ -152,6 +152,8 @@ class Team(Base):
     plan_expires_at = Column(DateTime, nullable=True)   # 관리자가 지정한 요금제의 만료 시각(UTC). None = 만료 없음 (결제 구독은 항상 None)
     basic_biz_set_at = Column(DateTime, nullable=True)  # Basic 사업자를 정하거나 바꾼 시각 — 회원이 직접 바꾸는 건 30일에 한 번
     basic_biz       = Column(String, default="")        # Basic 요금제 — 분석할 수 있는 사업자번호(숫자 10자리). 처음 분석한 번호로 고정
+    plan_cancel_at   = Column(DateTime, nullable=True)  # 관리자 지정 요금제를 회원이 해지 예약한 시각 (None = 해지 예약 없음)
+    plan_cancel_auto = Column(Boolean, default=False)   # 해지 때 기간이 없어 종료일을 새로 정했으면 True (해지 취소 시 기간 없음으로 되돌림)
     created_at      = Column(DateTime, default=datetime.utcnow)
 
 
