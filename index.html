@@ -387,6 +387,20 @@
   .hp-q summary::after { content: "+"; position: absolute; right: 4px; top: 9px; color: var(--text3); font-size: 17px; font-weight: 400; }
   .hp-q[open] summary::after { content: "−"; }
   .hp-q > div { font-size: 13px; color: var(--text2); line-height: 1.7; padding: 0 2px 12px; }
+  .hp-col, .hp-art-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; border: none; border-bottom: 1px solid var(--border);
+    background: none; padding: 13px 2px; cursor: pointer; font-family: inherit; color: var(--text); }
+  .hp-col:hover, .hp-art-row:hover { background: #F7FAFE; }
+  .hp-col > svg, .hp-art-row > svg { flex: none; color: #8AA6C4; }
+  .hp-col b { display: block; font-size: 14.5px; }
+  .hp-col span span { display: block; font-size: 12.5px; color: var(--text2); margin-top: 3px; line-height: 1.5; }
+  .hp-col small, .hp-art-row small, .hp-col-h small { display: block; font-size: 11.5px; color: var(--text3); margin-top: 4px; }
+  .hp-art-row b { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.45; }
+  .hp-back { border: none; background: none; color: #185FA5; font-size: 13.5px; font-weight: 700; cursor: pointer; padding: 2px 0 8px; font-family: inherit; }
+  .hp-col-h h3, .hp-art h3 { font-size: 17px; font-weight: 800; margin: 2px 0 4px; line-height: 1.4; }
+  .hp-col-h p { font-size: 13px; color: var(--text2); line-height: 1.55; margin: 0; }
+  .hp-col-h { padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .hp-art-col { font-size: 12px; color: var(--text3); }
+  .hp-art-b { font-size: 14px; line-height: 1.85; color: var(--text2); margin-top: 8px; }
   .hp-cats { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
   .hp-cats button { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; font-family: inherit; color: var(--text2); }
   .hp-cats button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -2385,7 +2399,7 @@
     <div class="hp-tabs" id="hpTabs">
       <button type="button" data-t="home" onclick="hpTab('home')">홈</button>
       <button type="button" data-t="chat" onclick="hpTab('chat')">AI 문의</button>
-      <button type="button" data-t="faq" onclick="hpTab('faq')">자주 묻는 질문</button>
+      <button type="button" data-t="faq" onclick="if(this.classList.contains('on')){hpView={mode:'list'};}hpTab('faq')">자주 묻는 질문</button>
     </div>
     <div class="hp-body">
       <div class="hp-pane" id="hp-home">
@@ -2413,10 +2427,8 @@
         <div class="hp-note">AI 답변은 참고용이에요.</div>
       </div>
       <div class="hp-pane" id="hp-faq">
-        <input type="search" class="hp-search" id="hpFaqSearch" placeholder="검색" oninput="hpFaqQuery(this.value)" />
-        <div class="hp-cats" id="hpCats"></div>
+        <input type="search" class="hp-search" id="hpFaqSearch" placeholder="도움말 검색" oninput="hpFaqQuery(this.value)" />
         <div id="hpFaqList"></div>
-        <div class="hp-more">찾는 답이 없나요? <a href="#" onclick="hpTab('chat');return false;">AI에게 물어보기</a> · <a href="#" onclick="hpGo('contact');return false;">문의 남기기</a></div>
       </div>
     </div>
   </div>
@@ -2452,63 +2464,95 @@ function hpTab(t) {
   if (t === "faq") hpFaqRender();
 }
 
-// ── 자주 묻는 질문 (서버 /support/faq — AI 답변도 같은 내용 기준) ──
-let hpFaq = null, hpCat = "", hpQ = "";
-function hpFaqClean(a) {         // 환불·해지 항목은 자주 묻는 질문에 보이지 않게 (AI 문의는 서버 내용으로 안내)
-  return Array.isArray(a) ? a.filter(f => !f.hidden && f.cat !== "환불" && !/해지|환불/.test(f.q + f.a)) : null;
+// ── 도움말 (자주 묻는 질문) — 모음 → 글 목록 → 글. 서버 /support/faq 가 원본 (AI 문의도 같은 내용 기준)
+//    hidden 모음(해지·환불)은 목록에 안 보이고 검색하면 나옴
+let hpCols = null, hpAll = [], hpQ = "", hpView = { mode: "list" };
+function hpSetData(r) {
+  if (!r) return;
+  let cols = Array.isArray(r.collections) ? r.collections : null;
+  if (!cols && Array.isArray(r.faq)) {              // 예전 서버 응답(분류만 있음) → 분류별 모음으로
+    const m = {};
+    r.faq.forEach(f => { (m[f.cat] = m[f.cat] || { id: f.cat, title: f.cat, desc: "", hidden: f.cat === "환불", articles: [] }).articles.push(f); });
+    cols = Object.values(m);
+  }
+  if (!cols) return;
+  hpCols = cols;
+  hpAll = [];
+  cols.forEach(c => (c.articles || []).forEach((a, k) => hpAll.push({ q: a.q, a: a.a, col: c, k })));
 }
 async function hpFaqLoad() {
-  if (hpFaq) return;
-  try { hpFaq = hpFaqClean(JSON.parse(localStorage.getItem("fa_faq") || "null")); } catch (e) {}
-  hpTopRender();
+  if (hpCols) return;
+  try { hpSetData(JSON.parse(localStorage.getItem("fa_help") || "null")); } catch (e) {}
+  hpTopRender(); hpFaqRender();
   try {
     const r = await api("GET", "/support/faq");
-    if (r && Array.isArray(r.faq)) { hpFaq = hpFaqClean(r.faq); try { localStorage.setItem("fa_faq", JSON.stringify(r.faq)); } catch (e) {} }
+    if (r) { hpSetData(r); try { localStorage.setItem("fa_help", JSON.stringify(r)); } catch (e) {} }
   } catch (e) {}
   hpTopRender(); hpFaqRender();
 }
-function hpFaqItem(f, i, open) {
-  return `<details class="hp-q"${open ? " open" : ""}><summary>${hpEsc(f.q)}</summary><div>${hpEsc(f.a).replace(/\s(\d\))\s/g, "<br>$1 ").replace(/^(1\))/, "$1")}</div></details>`;
+const HP_CHEV = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+function hpArtBody(t) { return hpEsc(t).replace(/(^|\s)(\d\))\s/g, (m, a, n) => (a ? "<br>" : "") + n + " "); }
+function hpArtRow(x, showCol) {
+  return `<button type="button" class="hp-art-row" onclick="hpOpenArt(${hpEsc(JSON.stringify(x.col.id))}, ${x.k})"><span><b>${hpEsc(x.q)}</b>${showCol ? `<small>${hpEsc(x.col.title)}</small>` : ""}</span>${HP_CHEV}</button>`;
 }
+function hpFind(q) { const t = String(q || "").replace(/\s/g, ""); return t ? hpAll.filter(x => (x.q + x.a + x.col.title).replace(/\s/g, "").includes(t)) : []; }
 function hpTopRender() {
   const el = document.getElementById("hpTopFaq"); if (!el) return;
-  if (!hpFaq) { el.innerHTML = `<div class="hp-empty">불러오는 중…</div>`; return; }
+  if (!hpCols) { el.innerHTML = `<div class="hp-empty">불러오는 중…</div>`; return; }
   const pick = ["본인 인증은 어떤 방법이 있나요?", "어떤 인증서를 써야 하나요?", "분석 중에 앱을 나가도 되나요?", "리포트를 저장하거나 보낼 수 있나요?"];   // 첫 화면은 사용 방법만
-  el.innerHTML = pick.map(q => hpFaq.find(f => f.q === q)).filter(Boolean).map((f, i) => hpFaqItem(f, i)).join("");
+  el.innerHTML = pick.map(q => hpAll.find(x => x.q === q)).filter(Boolean).map(x => hpArtRow(x)).join("");
 }
-function hpFaqQuery(v) {
-  hpQ = String(v || "").trim();
-  const a = document.getElementById("hpFaqSearch"); if (a && a.value !== v) a.value = v;
+function hpFaqQuery(v) { hpQ = String(v || "").trim(); hpView = { mode: "list" }; hpFaqRender(); }
+function hpOpenCol(id) { hpView = { mode: "col", id }; hpTab("faq"); document.getElementById("hp-faq").scrollTop = 0; }
+function hpOpenArt(id, k) { hpView = { mode: "art", id, k, from: hpView.mode === "col" || hpQ ? hpView.mode : "list" }; hpTab("faq"); document.getElementById("hp-faq").scrollTop = 0; }
+function hpFaqBack() {
+  if (hpView.mode === "art" && hpView.from === "col") hpView = { mode: "col", id: hpView.id };
+  else hpView = { mode: "list" };
   hpFaqRender();
 }
 function hpFaqRender() {
-  const list = document.getElementById("hpFaqList"), cats = document.getElementById("hpCats");
+  const list = document.getElementById("hpFaqList"), sb = document.getElementById("hpFaqSearch");
   if (!list) return;
-  if (!hpFaq) { list.innerHTML = `<div class="hp-empty">자주 묻는 질문을 불러오는 중이에요…</div>`; return; }
-  const ord = ["인증·자동입력", "분석·리포트", "요금·구독", "환불"];          // 사용 방법 먼저
-  const rank = c => { const i = ord.indexOf(c); return i < 0 ? 9 : i; };
-  const HIDE = ["환불"];
-  const cs = [...new Set(hpFaq.map(f => f.cat))].filter(c => !HIDE.includes(c)).sort((a, b) => rank(a) - rank(b));
-  if (HIDE.includes(hpCat)) hpCat = "";
-  cats.innerHTML = ["", ...cs].map(c => `<button type="button" class="${c === hpCat ? "on" : ""}" onclick="hpCat=${hpEsc(JSON.stringify(c))};hpFaqRender()">${c ? hpEsc(c) : "전체"}</button>`).join("");
-  const q = hpQ.replace(/\s/g, "");
-  const rows = hpFaq.filter(f => (!q || (f.q + f.a).replace(/\s/g, "").includes(q)) && (!hpCat || f.cat === hpCat)).sort((a, b) => rank(a.cat) - rank(b.cat));
-  list.innerHTML = rows.length ? rows.map((f, i) => hpFaqItem(f, i, !!q && rows.length <= 2)).join("")
-    : `<div class="hp-empty">검색 결과가 없어요. <a href="#" onclick="hpAskFromSearch();return false;">AI에게 물어보기</a></div>`;
+  if (!hpCols) { list.innerHTML = `<div class="hp-empty">도움말을 불러오는 중이에요…</div>`; return; }
+  sb.style.display = hpView.mode === "list" ? "" : "none";
+  const more = `<div class="hp-more">찾는 답이 없나요? <a href="#" onclick="hpTab('chat');return false;">AI에게 물어보기</a> · <a href="#" onclick="hpGo('contact');return false;">문의 남기기</a></div>`;
+  if (hpView.mode === "art") {
+    const c = hpCols.find(x => x.id === hpView.id), a = c && c.articles[hpView.k];
+    if (!a) { hpView = { mode: "list" }; return hpFaqRender(); }
+    list.innerHTML = `<button type="button" class="hp-back" onclick="hpFaqBack()">‹ ${hpView.from === "col" ? hpEsc(c.title) : "도움말"}</button>
+      <div class="hp-art"><div class="hp-art-col">${hpEsc(c.title)}</div><h3>${hpEsc(a.q)}</h3><div class="hp-art-b">${hpArtBody(a.a)}</div></div>` + more;
+    return;
+  }
+  if (hpView.mode === "col") {
+    const c = hpCols.find(x => x.id === hpView.id);
+    if (!c) { hpView = { mode: "list" }; return hpFaqRender(); }
+    list.innerHTML = `<button type="button" class="hp-back" onclick="hpFaqBack()">‹ 전체 모음</button>
+      <div class="hp-col-h"><h3>${hpEsc(c.title)}</h3><p>${hpEsc(c.desc || "")}</p><small>${c.articles.length}개 자료</small></div>
+      ${c.articles.map((a, k) => hpArtRow({ q: a.q, col: c, k })).join("")}` + more;
+    return;
+  }
+  if (hpQ) {
+    const rows = hpFind(hpQ);
+    list.innerHTML = rows.length ? `<div class="hp-sub" style="margin-top:4px;">검색 결과 ${rows.length}개</div>` + rows.map(x => hpArtRow(x, true)).join("") + more
+      : `<div class="hp-empty">검색 결과가 없어요. <a href="#" onclick="hpAskFrom(hpQ);return false;">AI에게 물어보기</a></div>`;
+    return;
+  }
+  const vis = hpCols.filter(c => !c.hidden);
+  list.innerHTML = `<div class="hp-sub" style="margin-top:4px;">${vis.length}개 모음</div>` + vis.map(c => `<button type="button" class="hp-col" onclick="hpOpenCol(${hpEsc(JSON.stringify(c.id))})">
+      <span><b>${hpEsc(c.title)}</b><span>${hpEsc(c.desc || "")}</span><small>${c.articles.length}개 자료</small></span>${HP_CHEV}</button>`).join("") + more;
 }
 // 홈 검색 — 탭을 옮기지 않고 그 자리에서 결과를 보여줌 (입력 중 화면이 바뀌면 키보드가 닫히고 한글 조합이 깨짐)
 function hpHomeSearch(v) {
-  const q = String(v || "").replace(/\s/g, "");
+  const q = String(v || "").trim();
   const res = document.getElementById("hpHomeRes"), main = document.getElementById("hpHomeMain");
   res.classList.toggle("hidden", !q); main.classList.toggle("hidden", !!q);
   if (!q) return;
-  if (!hpFaq) { res.innerHTML = `<div class="hp-empty">불러오는 중…</div>`; return; }
-  const rows = hpFaq.filter(f => (f.q + f.a).replace(/\s/g, "").includes(q));
-  res.innerHTML = rows.length ? rows.map((f, i) => hpFaqItem(f, i, rows.length <= 2)).join("")
+  if (!hpCols) { res.innerHTML = `<div class="hp-empty">불러오는 중…</div>`; return; }
+  const rows = hpFind(q);
+  res.innerHTML = rows.length ? rows.map(x => hpArtRow(x, true)).join("")
     : `<div class="hp-empty">검색 결과가 없어요. <a href="#" onclick="hpAskFrom(document.getElementById('hpHomeSearch').value);return false;">AI에게 물어보기</a></div>`;
 }
 function hpAskFrom(q) { hpTab("chat"); if (q) { document.getElementById("hpInput").value = q; hpSend(); } }
-function hpAskFromSearch() { const q = hpQ; hpTab("chat"); if (q) { document.getElementById("hpInput").value = q; hpSend(); } }
 
 // ── AI 문의 채팅 (/support/chat) — 대화는 이 화면에만, 서버에 저장하지 않음 ──
 let hpHist = [], hpBusy = false;
