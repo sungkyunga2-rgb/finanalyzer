@@ -1146,9 +1146,9 @@
       </p>
       <div class="ht-auto-btns" style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" class="btn btn-primary" onclick="htStartAuto('direct')">🔐 본인 인증하기</button>
-        <button type="button" class="btn ht-loan-btn" onclick="htLoanOpen()">🏦 대출현황 불러오기<small>(공동인증서만 가능)</small></button>
+        <button type="button" class="btn ht-loan-btn" onclick="htLoanOpen()">🏦 대출현황 불러오기<small>(법인 · 공동인증서만 가능)</small></button>
       </div>
-      <p style="font-size:11px;color:var(--text3);margin-top:8px;">카카오톡·네이버·토스·PASS 등 간편인증 또는 공동인증서로 홈택스 자료를 불러옵니다. 대출현황은 공동인증서로 거래 은행에서 불러와요.</p>
+      <p style="font-size:11px;color:var(--text3);margin-top:8px;">카카오톡·네이버·토스·PASS 등 간편인증 또는 공동인증서로 홈택스 자료를 불러옵니다. 대출현황은 법인만 공동인증서로 거래 은행에서 불러와요.</p>
       <div style="border-top:1px solid var(--border);margin-top:14px;padding-top:12px;">
         <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px;">📄 서류로 채우기</div>
         <p style="font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:8px;">서류를 올리면 AI가 읽어서 아래 칸을 채워드려요. 이미 입력한 칸은 서류 내용으로 바뀝니다.</p>
@@ -10755,7 +10755,7 @@ window.addEventListener("DOMContentLoaded", () => {
       <div class="ht-auth-title">🔐 본인 인증으로 자동 채우기</div>
       <div class="ht-auth-tabs">
         <button type="button" id="htAuthTabSimple" class="on" onclick="htAuthTab('simple')"><b>📱 간편인증</b><small>카카오·네이버·PASS 등</small></button>
-        <button type="button" id="htAuthTabCert" onclick="htAuthTab('cert')"><b>🔑 공동인증서</b><small>대출현황까지 조회</small></button>
+        <button type="button" id="htAuthTabCert" onclick="htAuthTab('cert')"><b>🔑 공동인증서</b><small>법인은 대출현황까지 조회</small></button>
       </div>
       <div id="htAuthSimpleBox">
       <div class="ha-step"><i>1</i><b>인증 앱 선택</b><span>대표자 본인 명의</span></div>
@@ -10775,9 +10775,9 @@ window.addEventListener("DOMContentLoaded", () => {
       <div id="htAuthCertBox" style="display:none;">
         <div id="htBankTop"></div>
         <div id="htBankWrap">
-        <div class="ht-loan-note" id="htLoanNote" style="display:none;" hidden>🏦 <b>대출현황은 공동인증서로만 불러올 수 있어요.</b> 거래 은행을 고르고 인증서로 인증해 주세요. 홈택스 서류도 함께 채워져요.</div>
+        <div class="ht-loan-note" id="htLoanNote" style="display:none;" hidden>🏦 <b>대출현황은 법인만, 공동인증서로 불러올 수 있어요.</b> 개인사업자는 홈택스 서류만 채워져요. 거래 은행을 고르고 인증서로 인증해 주세요. 홈택스 서류도 함께 채워져요.</div>
         <div class="ht-bank-box" id="htBankBox">
-          <div class="ht-bank-title">🏦 대출현황 불러오기 <span>선택 · 최대 6곳</span></div>
+          <div class="ht-bank-title">🏦 대출현황 불러오기 <span>법인만 · 선택 · 최대 6곳</span></div>
           <div class="ht-bank-sub">이용 중인 은행을 선택해 주세요</div>
           <div class="ht-bank-chips" id="htBankChips"></div>
           <p class="ht-cert-hint" style="margin:6px 0 0;">기업뱅킹에 등록된 <b>기업용 인증서</b>로만 조회돼요. (은행 대출만 표시)</p>
