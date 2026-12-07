@@ -7045,7 +7045,7 @@ function htLimitCard(L) {
     </div>
     <div style="margin-top:12px;">
       <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px;">신청 가능 기관</div>
-      <div style="display:flex;flex-direction:column;">${(L.orgs || []).map(o => `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;padding:7px 0;border-bottom:1px solid #f0efeb;">
+      <div style="display:flex;flex-direction:column;">${(L.orgs || []).filter(o => o.status === "ok").map(o => `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;padding:7px 0;border-bottom:1px solid #f0efeb;">
         <span style="font-weight:600;color:${o.status === "ok" ? "#1a1a18" : "#9b9a95"};">${escapeHtml(o.name)}${o.status === "ok" && htOrgFunds(o) ? `<span style="display:block;font-size:11.5px;font-weight:500;color:#6b7a8d;margin-top:2px;line-height:1.5;">${htOrgFundsHtml(o)}</span>` : ""}${o.status === "ok" && o.priority ? `<button type="button" class="rt-chip none pro" style="margin:4px 0 0;" onclick="htJjPriOpen()">정책우선도 ${o.priority.count}/${o.priority.total} ›</button>` : ""}${o.status === "ok" && o.bojeung ? `<button type="button" class="rt-chip none pro" style="margin:4px 0 0;" onclick="htBjOpen()">현재 보증상품 ${o.bojeung.items.length}개 ›</button>` : ""}</span>
         <span style="font-weight:600;color:${o.status === "ok" ? "#185FA5" : "#9b9a95"};white-space:nowrap;">${htOrgAmt(o, true)}</span></div>`).join("")}</div>
       ${htBasicNote(L)}
@@ -7194,9 +7194,10 @@ function htReportBody(r, input) {
     limHTML = `<div class="rv-hero"><div class="rv-hero-k">총 예상 한도</div><div class="rv-hero-v">${amt(L.low, L.high)}</div>
         <div class="rv-hero-s">신청 가능 기관 ${(L.orgs || []).filter(x => x.status === "ok").length}곳</div></div>`;
   }
-  if (L.available && (L.orgs || []).length) {
-    const maxH = Math.max(...L.orgs.map(g => g.status === "ok" ? (g.high || 0) : 0), 1);
-    limHTML += `<div class="rv-orgs">${L.orgs.map(g => {
+  const okOrgs = (L.orgs || []).filter(g => g.status === "ok");      // 한도 없음·불가 기관은 보여주지 않음
+  if (L.available && okOrgs.length) {
+    const maxH = Math.max(...okOrgs.map(g => g.high || 0), 1);
+    limHTML += `<div class="rv-orgs">${okOrgs.map(g => {
       const ok = g.status === "ok", w = ok && g.high ? Math.max(6, Math.round(g.high / maxH * 100)) : 0;
       const subs = [ok && htOrgFunds(g) ? htOrgFundsHtml(g) : "",
         ok && g.bojeung ? `현재 보증상품(${e(g.bojeung.at)} 기준): ${e(g.bojeung.items.slice(0, 6).map(x => x.name + (x.limit ? " " + htKwon(x.limit) : "")).join(", "))}${g.bojeung.items.length > 6 ? ` 외 ${g.bojeung.items.length - 6}개` : ""}` : "",
@@ -7750,7 +7751,7 @@ function htResultCardHTML(r, input, full, opts) {
       const maxHigh = Math.max(...(L.orgs || []).map(g => g.status === "ok" ? (g.high || 0) : 0), 1);
       limHTML = `<div class="rv-hero"><div class="rv-hero-k">예상 한도</div><div class="rv-hero-v">약 ${htKwon(L.low)} ~ ${htKwon(L.high)}</div>
           <div class="rv-hero-s">신청 가능 기관 ${okList.length}곳</div></div>
-        <div class="rv-orgs">${(L.orgs || []).map(g => {
+        <div class="rv-orgs">${(L.orgs || []).filter(g => g.status === "ok").map(g => {
           const ok = g.status === "ok";
           const w = ok && g.high ? Math.max(6, Math.round(g.high / maxHigh * 100)) : 0;
           return `<div class="rv-org${ok ? "" : " off"}">
