@@ -2437,6 +2437,14 @@ function htFabToggle(open) {
   t.setAttribute("aria-expanded", on ? "true" : "false");
   t.setAttribute("aria-label", on ? "문의하기 닫기" : "문의하기 열기");
   if (on) { hpFaqLoad(); if (!document.querySelector("#hpTabs .on")) hpTab("home"); }
+  else hpReset();
+}
+function hpReset() {             // 닫으면 검색·도움말 위치를 처음 상태로 (다음에 열면 홈부터)
+  hpQ = ""; hpView = { mode: "list" };
+  const i = document.getElementById("hpFaqSearch"); if (i) { i.value = ""; i.blur(); }
+  hpFaqRender();
+  hpTab("home");
+  const h = document.getElementById("hp-home"); if (h) h.scrollTop = 0;
 }
 function htFabGo(k) { hpGo(k); }
 function hpGo(k) {
@@ -2660,7 +2668,7 @@ async function hpRfSubmit() {
     hpBot("확인 후 영업일 기준 3~7일 안에 가입하신 이메일로 결과를 안내해 드려요. 승인되면 카드사에 따라 환급까지 3~5영업일이 더 걸릴 수 있어요.");
   } catch (e) { b.disabled = false; b.textContent = "환불 요청하기"; hpBot(e.message); }
 }
-document.addEventListener("click", e => { const w = document.getElementById("fabWrap"); if (w && w.classList.contains("open") && e.target.isConnected && !w.contains(e.target) && window.innerWidth > 640 && !e.target.closest(".modal-overlay")) htFabToggle(false); });
+// 바깥(빈 곳)을 눌러도 닫지 않음 — X(또는 💬 버튼)로만 닫힘
 </script>
 
 <!-- 오류신고 모달 -->
