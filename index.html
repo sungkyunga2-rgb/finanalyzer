@@ -315,6 +315,30 @@
     header .header-right .btn:not(.btn-primary):not(.nav-back) { display: none !important; }
   }
   .fa-mlinks { display: none; }
+  /* 내 정보 메뉴 */
+  .mi-prof { text-align:center; padding:8px 0 18px; }
+  .mi-av { width:64px; height:64px; margin:0 auto 10px; border-radius:18px; background:#EBF2FA; color:#185FA5; display:flex; align-items:center; justify-content:center; }
+  .mi-av svg { width:32px; height:32px; }
+  .mi-pname { font-size:20px; font-weight:700; letter-spacing:-.02em; color:var(--text); }
+  .mi-pmeta { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; margin-top:8px; font-size:13px; color:var(--text2); }
+  .mi-pprov { display:inline-flex; align-items:center; gap:6px; }
+  .mi-pprov:empty { display:none; }
+  .mi-pprov img { width:18px; height:18px; }
+  .mi-ptier { padding:3px 10px; border-radius:999px; background:#F1F3F5; color:#5b6574; font-size:12px; font-weight:700; }
+  .mi-ptier.on-pro { background:#E7F5EE; color:#0f6e4c; } .mi-ptier.on-basic { background:#EBF2FA; color:#185FA5; }
+  .mi-sec { font-size:13px; font-weight:700; color:var(--text3); margin:22px 4px 6px; }
+  .mi-row { display:flex; align-items:center; gap:14px; width:100%; padding:12px 4px; border:none; background:none; text-align:left; cursor:pointer; font-family:inherit; color:var(--text); border-radius:12px; }
+  .mi-row:active, .mi-row:hover { background:#F3F6FA; }
+  .mi-ic { width:42px; height:42px; flex:none; border-radius:12px; background:#EBF2FA; color:#185FA5; display:flex; align-items:center; justify-content:center; }
+  .mi-tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .mi-t { font-size:15.5px; font-weight:700; letter-spacing:-.01em; }
+  .mi-sub { font-size:12.5px; color:var(--text2); }
+  .mi-chev { color:#9aa4b2; flex:none; }
+  .mi-foot { text-align:center; margin:28px 0 8px; }
+  .mi-foot button { border:none; background:none; color:var(--text3); font-size:14px; font-family:inherit; cursor:pointer; padding:8px 14px; }
+  .mi-subhead { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+  .mi-subhead button { border:none; background:none; color:#185FA5; font-size:14.5px; font-weight:700; font-family:inherit; cursor:pointer; padding:6px 0; }
+  .mi-subhead span { font-size:17px; font-weight:700; color:var(--text); }
   @media (max-width: 640px) { .fa-mlinks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .fa-mlinks .btn { width: 100%; padding: 12px 6px; font-size: 14px; } }
 
   /* ── 오른쪽 아래 도움 메뉴 (상담 신청·문의하기·오류신고) — 접었다 폈다 ── */
@@ -1783,14 +1807,29 @@
     <div class="header-right" data-nav="myinfo"></div>
   </header>
   <div class="main" style="max-width:480px;">
-    <h2 style="font-size:20px;font-weight:600;margin-bottom:1.5rem;letter-spacing:-0.02em;">내 정보</h2>
-
-    <!-- 휴대폰: 아래 탭에 없는 메뉴 -->
-    <div class="fa-mlinks" style="margin-bottom:1rem;">
-      <button class="btn" onclick="goHistory()">🗂️ 분석이력</button>
-      <button class="btn" onclick="showPage('charge')">💳 구독</button>
-      <button class="btn" onclick="doLogout()">로그아웃</button>
+    <!-- 내 정보 메뉴 (항목을 누르면 그 화면만 열림) -->
+    <div id="mi-menu">
+      <div class="mi-prof">
+        <div class="mi-av"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div>
+        <div class="mi-pname" id="mi-pname">내 정보</div>
+        <div class="mi-pmeta"><span id="mi-pprov" class="mi-pprov"></span><span id="mi-ptier" class="mi-ptier"></span></div>
+      </div>
+      <div class="mi-sec">이용 정보</div>
+      <button type="button" class="mi-row" onclick="goHistory()"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></span><span class="mi-tx"><span class="mi-t">분석 이력</span><span class="mi-sub">지난 분석 결과와 리포트를 다시 확인해요</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button type="button" class="mi-row" onclick="showPage('charge')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg></span><span class="mi-tx"><span class="mi-t">구독 관리</span><span class="mi-sub">요금제 확인 · 결제 주기 변경 · 해지</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button type="button" class="mi-row" onclick="miView('pay')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><span class="mi-tx"><span class="mi-t">결제 내역</span><span class="mi-sub">구독 결제 기록을 확인해요</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="mi-sec">환경 설정</div>
+      <button type="button" class="mi-row" onclick="miView('push')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><span class="mi-tx"><span class="mi-t">알림 설정</span><span class="mi-sub">정책자금 일정 · 재신청 알림을 받아요</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button type="button" class="mi-row" onclick="miView('brand')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M6 16l4-10 4 10"/><path d="M7.5 12.5h5"/><path d="M17 8v8"/></svg></span><span class="mi-tx"><span class="mi-t">리포트 브랜딩 <span class="plan-hot">Pro</span></span><span class="mi-sub">리포트에 사무실 로고와 이름을 넣어요</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="mi-sec">계정</div>
+      <button type="button" class="mi-row" onclick="miView('account')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span class="mi-tx"><span class="mi-t">가입 정보</span><span class="mi-sub">회사 · 연락처 · 사업자번호 · 비밀번호</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button type="button" class="mi-row" onclick="miView('refund')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v4h4"/><path d="M12 7.5v9"/><path d="M14.5 10c0-1-1.1-1.6-2.5-1.6S9.5 9 9.5 10s1 1.4 2.5 1.6 2.5.7 2.5 1.7-1.1 1.7-2.5 1.7-2.5-.6-2.5-1.6"/></svg></span><span class="mi-tx"><span class="mi-t">환불 신청</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button type="button" class="mi-row" onclick="openContactUs()"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></span><span class="mi-tx"><span class="mi-t">문의하기</span><span class="mi-sub">피나팀에 의견을 남겨요</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button type="button" class="mi-row" onclick="showPage('terms')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg></span><span class="mi-tx"><span class="mi-t">이용약관</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button type="button" class="mi-row" onclick="showPage('privacy')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="mi-tx"><span class="mi-t">개인정보처리방침</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="mi-foot"><button type="button" onclick="doLogout()">로그아웃</button></div>
     </div>
+    <div id="mi-subhead" class="mi-subhead hidden"><button type="button" onclick="miView(null)">‹ 내 정보</button><span id="mi-subtitle"></span></div>
     <!-- 팀 관리 — 요금제가 모두 1명이라 숨김 (기능은 남겨둠) -->
     <div class="card hidden" id="myinfo-team-link" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
       <div>
@@ -1799,8 +1838,8 @@
       </div>
       <button class="btn btn-primary" onclick="goTeam()">열기</button>
     </div>
-
     <!-- 알림 (비밀번호 확인 없이 항상 표시) -->
+    <div class="mi-view hidden" data-view="push">
     <div class="card" id="myinfo-push-card">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
         <div>
@@ -1816,8 +1855,9 @@
         <input type="checkbox" id="mkt-toggle" style="margin-top:3px;" onchange="htMarketingSet(this)" />
         <span>정책자금·지원금 일정 안내를 문자·카카오톡·앱 알림으로 받습니다. (선택) <span id="mkt-at" style="color:var(--text3);font-size:12px;"></span></span></label>
     </div>
-
+    </div>
     <!-- 리포트 브랜딩 (Pro) -->
+    <div class="mi-view hidden" data-view="brand">
     <div class="card" id="brand-card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
         <div class="card-title" style="margin:0;">리포트 브랜딩 <span class="plan-hot">Pro</span></div>
@@ -1835,8 +1875,9 @@
         <button type="button" class="btn btn-primary" onclick="htBrandSave()">저장</button>
       </div>
     </div>
-
-    <!-- 비밀번호 확인 -->
+    </div>
+    <!-- 가입 정보: 비밀번호 확인 → 가입 정보 · 비밀번호 변경 · 회원 탈퇴 -->
+    <div class="mi-view hidden" data-view="account">
     <div class="card" id="myinfo-verify-card">
       <div class="card-title" style="margin-bottom:.75rem;">본인 확인</div>
       <p style="font-size:13px;color:var(--text2);margin-bottom:1rem;">가입 정보를 확인하려면 비밀번호를 입력해주세요.</p>
@@ -1847,7 +1888,6 @@
       <div id="myinfo-error" class="error-msg"></div>
       <button class="btn btn-primary btn-full mt1" onclick="verifyMyInfo()">확인하기</button>
     </div>
-
     <!-- 가입 정보 (확인 후 표시) -->
     <div class="card hidden" id="myinfo-detail-card">
       <div class="card-title" style="margin-bottom:.75rem;">가입 정보</div>
@@ -1883,7 +1923,6 @@
         <div class="diag-item"><div><div class="di-label">보유 크레딧</div></div><span id="mi-credits" style="font-size:14px;font-weight:500;"></span></div>
       </div>
     </div>
-
     <!-- 비밀번호 변경 -->
     <div class="card hidden" id="myinfo-pw-card">
       <div class="card-title" style="margin-bottom:.75rem;" id="pwchange-title">비밀번호 변경</div>
@@ -1903,15 +1942,21 @@
       <div id="pwchange-error" class="error-msg"></div>
       <button class="btn btn-primary btn-full" onclick="doChangePassword()" id="pwchange-btn">비밀번호 변경</button>
     </div>
-
-    <!-- 결제 내역 (분석 기록은 '분석이력'에서) -->
-    <div class="card hidden" id="myinfo-history-card">
+    <!-- 회원탈퇴 링크 (원래대로 — 본인 확인 후 표시) -->
+    <p class="text-center hidden" id="myinfo-withdraw-card" style="margin-top:1rem;">
+      <a href="#" onclick="showPage('withdraw')" style="font-size:12px;color:var(--danger);">회원 탈퇴</a>
+    </p>
+    </div>
+    <!-- 결제 내역 -->
+    <div class="mi-view hidden" data-view="pay">
+    <div class="card" id="myinfo-history-card">
       <div class="card-title" style="margin-bottom:.75rem;">결제 내역</div>
       <div id="mi-payments-table"></div>
     </div>
-
+    </div>
     <!-- 환불 신청 -->
-    <div class="card hidden" id="myinfo-refund-card">
+    <div class="mi-view hidden" data-view="refund">
+    <div class="card" id="myinfo-refund-card">
       <div class="card-title" style="margin-bottom:.5rem;">환불 신청</div>
       <p style="font-size:12px;color:var(--text3);margin-bottom:1rem;">결제일로부터 7일 이내이면서 분석을 한 번도 이용하지 않은 경우에만 환불 신청이 가능합니다. 분석을 1회 이상 이용한 경우 환불 및 부분환불은 불가합니다. 구독 해지는 [구독] 화면에서 직접 하실 수 있습니다. (<a href="#" onclick="showPage('terms')" style="color:var(--accent);">이용약관 제4조 참고</a>)</p>
       <div class="field">
@@ -1922,14 +1967,9 @@
       <button class="btn btn-primary btn-full" onclick="doRequestRefund()">환불 신청하기</button>
       <div id="refund-history" style="margin-top:1rem;"></div>
     </div>
-
-    <!-- 회원탈퇴 링크 -->
-    <p class="text-center hidden" id="myinfo-withdraw-card" style="margin-top:1rem;">
-      <a href="#" onclick="showPage('withdraw')" style="font-size:12px;color:var(--danger);">회원 탈퇴</a>
-    </p>
+    </div>
   </div>
 </div>
-
 <!-- ───────────────────────── 회원 탈퇴 ───────────────────────── -->
 <div id="page-withdraw" class="page">
   <header>
@@ -2464,11 +2504,10 @@ function showPage(name) {
     document.getElementById("myinfo-verify-card").classList.remove("hidden");
     document.getElementById("myinfo-detail-card").classList.add("hidden");
     document.getElementById("myinfo-pw-card").classList.add("hidden");
-    document.getElementById("myinfo-history-card").classList.add("hidden");
     document.getElementById("myinfo-withdraw-card").classList.add("hidden");
-    document.getElementById("myinfo-refund-card").classList.add("hidden");
     htPwUi();
-    if (userHasPw === false) verifyMyInfo();      // 구글 가입(비밀번호 없음) — 로그인 상태로 바로 확인
+    miView(null);
+    miProfile();
   }
   if (name === "withdraw") {
     document.getElementById("withdraw-pw").value = "";
@@ -2954,6 +2993,37 @@ function htPwUi() {
   if (t("withdraw-pw-hint")) t("withdraw-pw-hint").textContent = noPw ? "계속하시려면 아래 버튼을 눌러주세요." : "계속하시려면 비밀번호를 입력해주세요.";
 }
 
+// ── 내 정보 메뉴 — 항목을 누르면 그 화면만 열기 ─────────────────────
+const MI_TITLES = { pay: "결제 내역", push: "알림 설정", brand: "리포트 브랜딩", account: "가입 정보", refund: "환불 신청" };
+function miView(v) {
+  document.getElementById("mi-menu").classList.toggle("hidden", !!v);
+  document.getElementById("mi-subhead").classList.toggle("hidden", !v);
+  document.getElementById("mi-subtitle").textContent = v ? MI_TITLES[v] || "" : "";
+  document.querySelectorAll("#page-myinfo .mi-view").forEach(el => el.classList.toggle("hidden", el.dataset.view !== v));
+  if (v === "pay") loadMyHistory();
+  if (v === "refund") loadMyRefundRequests();
+  if (v === "account" && userHasPw === false && !document.getElementById("myinfo-verify-card").classList.contains("hidden")) verifyMyInfo();      // 소셜 가입(비밀번호 없음) — 바로 확인
+  window.scrollTo(0, 0);
+}
+async function miProfile() {
+  const name = document.getElementById("mi-pname"), prov = document.getElementById("mi-pprov"), tier = document.getElementById("mi-ptier");
+  const put = (d) => {
+    name.textContent = d.nickname || d.rep_name || d.company_name || (d.email || "").split("@")[0] || "내 정보";
+    const pv = d.login_provider || "";
+    prov.innerHTML = pv === "kakao" ? `<img src="brand/kakao_symbol.svg" alt="" />카카오 계정` : pv === "google" ? "구글 계정" : pv === "naver" ? "네이버 계정" : (d.email ? escapeHtml(d.email) : "");
+    const t = d.tier || "";
+    tier.textContent = t === "pro" ? "Pro 이용 중" : t === "basic" ? "Basic 이용 중" : "무료 이용";
+    tier.className = "mi-ptier" + (t ? " on-" + t : "");
+  };
+  let cache = {};
+  try { cache = { email: localStorage.getItem("fa_email") || "", company_name: localStorage.getItem("fa_company") || "", rep_name: localStorage.getItem("fa_rep") || "", login_provider: localStorage.getItem("fa_prov") || "", nickname: localStorage.getItem("fa_nick") || "", tier: userTier }; } catch (e) {}
+  put(cache);
+  try {
+    const d = await api("GET", "/me"); put(d);
+    try { localStorage.setItem("fa_prov", d.login_provider || ""); localStorage.setItem("fa_nick", d.nickname || ""); } catch (e) {}
+  } catch (e) {}
+}
+
 // ── 내 정보 확인 ──────────────────────────────────────────────
 async function verifyMyInfo() {
   const pw = document.getElementById("myinfo-pw").value;
@@ -2975,11 +3045,7 @@ async function verifyMyInfo() {
     document.getElementById("myinfo-verify-card").classList.add("hidden");
     document.getElementById("myinfo-detail-card").classList.remove("hidden");
     document.getElementById("myinfo-pw-card").classList.remove("hidden");
-    document.getElementById("myinfo-history-card").classList.remove("hidden");
     document.getElementById("myinfo-withdraw-card").classList.remove("hidden");
-    document.getElementById("myinfo-refund-card").classList.remove("hidden");
-    loadMyHistory();
-    loadMyRefundRequests();
   } catch (e) { errEl.textContent = e.message; errEl.style.display = "block"; }
 }
 
