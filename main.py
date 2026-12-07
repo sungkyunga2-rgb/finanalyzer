@@ -4073,7 +4073,7 @@ def hometax_limit(body: HometaxLimitBody, user: models.User = Depends(get_curren
     ok_orgs = sum(1 for o in (L.get("orgs") or []) if o.get("status") == "ok")
     if full and tier == "pro":                # 보증드림 현재 보증상품 (Pro) — 재단 줄에 붙임
         jd = next((o for o in (L.get("orgs") or []) if o.get("key") == "jaedan"), None)
-        if jd:
+        if jd and jd.get("status") == "ok":           # 재단 한도가 있을 때만 (한도 없음·불가면 보증상품 안내 안 함)
             try:
                 bj = _bojeung_for(body.input or {})
                 if bj and bj["items"]:
