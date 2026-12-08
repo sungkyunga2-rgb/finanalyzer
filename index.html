@@ -2466,14 +2466,14 @@ function hpTab(t) {
 }
 
 // ── 도움말 (자주 묻는 질문) — 모음 → 글 목록 → 글. 서버 /support/faq 가 원본 (AI 문의도 같은 내용 기준)
-//    hidden 모음(해지·환불)은 목록에 안 보이고 검색하면 나옴
+//    해지·환불(구독·결제 관리) 모음은 목록 맨 아래. 홈 첫 화면·AI 인사말에는 노출 안 함
 let hpCols = null, hpAll = [], hpQ = "", hpView = { mode: "list" };
 function hpSetData(r) {
   if (!r) return;
   let cols = Array.isArray(r.collections) ? r.collections : null;
   if (!cols && Array.isArray(r.faq)) {              // 예전 서버 응답(분류만 있음) → 분류별 모음으로
     const m = {};
-    r.faq.forEach(f => { (m[f.cat] = m[f.cat] || { id: f.cat, title: f.cat, desc: "", hidden: f.cat === "환불", articles: [] }).articles.push(f); });
+    r.faq.forEach(f => { (m[f.cat] = m[f.cat] || { id: f.cat, title: f.cat, desc: "", articles: [] }).articles.push(f); });
     cols = Object.values(m);
   }
   if (!cols) return;
@@ -2544,7 +2544,9 @@ function hpFaqRender() {
       : `<div class="hp-empty">검색 결과가 없어요. <a href="#" onclick="hpAskFrom(hpQ);return false;">AI에게 물어보기</a></div>`;
     return;
   }
-  const vis = hpCols.filter(c => !c.hidden);
+  // 해지·환불 모음은 숨기지 않고 목록 맨 아래에 (전자상거래법 다크패턴 '해지 방해' 방지)
+  const isBill = c => c.id === "billing" || /해지|환불|구독·결제/.test(c.title || "");
+  const vis = [...hpCols.filter(c => !isBill(c)), ...hpCols.filter(isBill).map(c => c.title === "구독 해지·환불" ? Object.assign({}, c, { title: "구독·결제 관리" }) : c)];
   list.innerHTML = `<div class="hp-sub" style="margin-top:4px;">${vis.length}개 모음</div>` + vis.map(c => `<button type="button" class="hp-col" onclick="hpOpenCol(${hpEsc(JSON.stringify(c.id))})">
       <span><b>${hpEsc(c.title)}</b><span>${hpEsc(c.desc || "")}</span><small>${c.articles.length}개 자료</small></span>${HP_CHEV}</button>`).join("") + more;
 }
@@ -2648,20 +2650,16 @@ function hpRfPick(oid) {
   hpRf.order = oid;
   const el = document.getElementById("hpRfS3"); if (el) el.remove();
   hpUser(`${it.date} ${Number(it.amount || 0).toLocaleString()}원 결제`);
-  hpBot("마지막으로 아래 내용을 입력하고 확인해 주세요.",
+  hpBot("아래 내용을 확인하고 요청해 주세요.",
     `<div class="hp-pay-f" id="hpRfS4">
-       <textarea rows="3" maxlength="500" placeholder="자세한 사유를 10자 이상 적어 주세요"></textarea>
-       <label class="hp-ck"><input type="checkbox" /> 환불을 요청해도 구독은 해지되지 않으며, 다음 결제를 막으려면 [구독] 화면에서 따로 해지해야 함을 확인했어요.</label>
-       <label class="hp-ck"><input type="checkbox" /> 환불이 승인되면 해당 결제로 이용한 기간·혜택이 종료됨을 확인했어요.</label>
+       <textarea rows="3" maxlength="500" placeholder="환불 사유 (선택)"></textarea>
+       <div class="hp-tip">환불이 승인되면 해당 결제의 이용기간이 종료돼요. 환불을 요청해도 구독은 자동으로 해지되지 않으니, 다음 결제를 막으려면 [구독 관리]에서 해지해 주세요.</div>
        <button type="button" onclick="hpRfSubmit()">환불 요청하기</button>
      </div>`);
 }
 async function hpRfSubmit() {
   const f = document.getElementById("hpRfS4"); if (!f) return;
   const txt = f.querySelector("textarea").value.trim();
-  const cks = [...f.querySelectorAll("input[type=checkbox]")];
-  if (txt.length < 10) return hpBot("자세한 사유를 10자 이상 적어 주세요.");
-  if (cks.some(c => !c.checked)) return hpBot("확인 항목에 모두 체크해 주세요.");
   const b = f.querySelector("button"); b.disabled = true; b.textContent = "접수 중…";
   try {
     await api("POST", "/support/refund-apply", { order_id: hpRf.order, reason: `[${hpRf.reason}] ${txt}` });
