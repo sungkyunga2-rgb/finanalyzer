@@ -9564,8 +9564,13 @@ function downloadResult() {
   .rvr .rv-chip { font-size:12px; }
   .rvr .rv-org, .rvr .rv-kpi, .rvr .rv-chip, .rvr .rv-li, .rvr .rv-flag, .rvr .rv-tile { break-inside:avoid; page-break-inside:avoid; }
   @media print { .body.rvr { padding:12px 0 0; background:#fff; } .rvr .rsec { border-color:#dfe4ea; } }
-  /* 인쇄 — 큰 섹션은 페이지 사이에서 나뉘어도 되게(빈 여백 방지), 작은 덩어리만 안 잘리게 */
-  .rvr .rsec { break-inside:auto !important; page-break-inside:auto !important; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  /* 인쇄 — 섹션 하나는 한 페이지 안에 (남은 자리가 모자라면 통째로 다음 페이지로).
+     한 페이지보다 긴 섹션(rsec-tall, 아래 스크립트가 표시)만 안쪽 덩어리 사이에서 나뉨 */
+  .rvr .rsec { break-inside:avoid !important; page-break-inside:avoid !important; }
+  .rvr .rsec.rsec-tall { break-inside:auto !important; page-break-inside:auto !important; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+  .rvr .rsec table { break-inside:avoid; page-break-inside:avoid; }
+  .rvr .rsec-tall table { break-inside:auto; page-break-inside:auto; }
+  .rvr .rsec tr { break-inside:avoid; page-break-inside:avoid; }
   .rvr .rv-sh { break-after:avoid; page-break-after:avoid; }
   .rvr .rv-sum, .rvr .rv-eval, .rvr .rv-hero, .rvr .rv-kpis, .rvr .rv-tri, .rvr .rv-4sc, .rvr .rv-4mini, .rvr .rv-2col > *, .rvr .rv-sale,
   .rvr .rv-dl-row, .rvr .checklist > *, .rvr .rv-chips > * { break-inside:avoid; page-break-inside:avoid; }
@@ -9942,6 +9947,22 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 window.addEventListener('beforeprint', function () { document.body.style.display = 'none'; });
 window.addEventListener('afterprint', function () { document.body.style.display = ''; });
 ` : ``}
+// 인쇄·PDF 저장 — 한 페이지(A4 본문 190×273mm)보다 긴 섹션만 rsec-tall 로 표시해 안쪽에서 나뉘게 하고,
+// 나머지 섹션은 통째로 한 페이지에 들어가게 (CSS break-inside:avoid)
+function faMarkTall() {
+  var secs = document.querySelectorAll('.rvr .rsec');
+  for (var i = 0; i < secs.length; i++) {
+    var el = secs[i], w = el.getBoundingClientRect().width;
+    if (!w) continue;
+    el.classList.toggle('rsec-tall', el.scrollHeight / w > 1.32);
+  }
+}
+window.addEventListener('load', faMarkTall);
+window.addEventListener('resize', faMarkTall);
+window.addEventListener('beforeprint', faMarkTall);
+try { window.matchMedia('print').addListener(function (m) { if (m.matches) faMarkTall(); }); } catch (e) {}
+setTimeout(faMarkTall, 300);
+
 // 이 리포트가 어떤 분석 이력에서 열린 것인지 (출력완료 기록용)
 var FA_HISTORY_ID = ${window.currentHistoryId ? window.currentHistoryId : "null"};
 var faPrintRequested = false;
