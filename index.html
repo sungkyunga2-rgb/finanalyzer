@@ -7500,7 +7500,7 @@ function htReportBody(r, input) {
   let n = 0;
   // 섹션마다 <!--SEC--> 표시를 남겨 두고 마지막에 묶어서, 인쇄할 때 한 섹션이 페이지 중간에서 잘리지 않게 한다
   const RV_IC = { "기업 개요": "🏢", "종합 평가": "🧭", "예상 한도": "💰", "신청 가능 지원금": "🎁", "재무 분석": "📊", "재무건전성 진단": "🩺", "재무 수치": "🧾",
-    "매출 현황": "📈", "기대출 현황": "🏦", "우대": "⭐", "재무건전성 체크리스트": "✅", "재무안정성": "🛡️" };
+    "매출 현황": "📈", "기대출 현황": "🏦", "우대": "⭐", "재무건전성 체크리스트": "✅", "재무안정성": "🛡️", "맞춤 관리 포인트": "🎯" };
   const sh = (t, newPage) => {
     const m = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(t) || [null, t, ""];
     const ic = Object.keys(RV_IC).find(k => m[1].startsWith(k));
@@ -7826,6 +7826,38 @@ function htReportBody(r, input) {
         <tr><td style="font-weight:700;color:#B8860B;">보통</td><td class="cat">이자비용 부담 능력이 크지 않으며, 차입상환에 상당한 기간이 걸릴 수 있습니다.</td></tr>
         <tr><td style="font-weight:700;color:#A32D2D;">열위</td><td class="cat">이자비용 부담 능력이 부족하며, 차입상환에 장기간이 걸릴 것으로 예상됩니다.</td></tr>
       </tbody></table>`;
+  }
+
+  // 맞춤 관리 포인트 — 이 회사 결과에 맞춘 보완·준비 사항 (판단 기준·수치는 쓰지 않음).
+  // 2개씩 작은 카드로 나눠 두면, 인쇄할 때 빈 자리가 생긴 페이지로 옮겨 채운다(리포트 스크립트 faLayout)
+  {
+    const tips = [];
+    const F2 = f || null, Q2 = q || null;
+    const drBad = F2 ? (!F2.capitalEroded && (F2.personal ? (F2.lr !== null && F2.lr >= 100) : (F2.dr !== null && F2.dr > 400))) : (Q2 && has(Q2.dr) ? Q2.dr > 400 : false);
+    if (ar.status === "has") tips.push(["국세 체납 먼저 정리", "체납이 있으면 납세증명서를 발급받을 수 없어 대부분의 정책자금 신청이 막혀요. 완납하거나 분납 계획을 세워 먼저 정리하세요."]);
+    if (c.repLevel === "danger" || c.repLevel === "warn") tips.push(["대표자 신용 관리", "연체가 있다면 먼저 해소하고, 카드 대금은 결제일에 맞춰 내세요. 신용점수가 오르면 신청할 수 있는 기관과 금액이 넓어질 수 있어요."]);
+    else if (!c.repLevel) tips.push(["신용점수 확인·입력", "대표자 신용점수(NICE·KCB)를 입력하면 결과가 더 정확해져요. 나이스지키미·올크레딧에서 무료로 확인할 수 있어요."]);
+    const lst = (r.loans && r.loans.list) || [];
+    if (lst.some(l => /카드|현금서비스|캐피탈|대부|저축은행/.test(String(l.org || "")))) tips.push(["고금리 대출부터 상환", "카드론·현금서비스·대부업 대출은 심사에 불리하게 작용할 수 있어요. 금리가 높은 대출부터 줄이거나 정책자금으로 대환을 검토하세요."]);
+    if (F2 && F2.capitalEroded) tips.push(["자본 확충 검토", "자본이 잠식된 상태는 여러 기관에서 신청이 제한돼요. 증자나 가수금의 자본 전환 등으로 자본을 보강하는 방안을 세무사와 상의해 보세요."]);
+    else if (drBad) tips.push(["부채 구조 개선", "부채 부담이 큰 편이에요. 단기·고금리 차입을 먼저 갚고, 장기·저금리 자금으로 바꾸면 재무 지표가 좋아져요."]);
+    if (F2 && !F2.noInt && F2.ice !== null && F2.ice < 1) tips.push(["이자 부담 줄이기", "영업이익에 비해 이자 부담이 커요. 금리 인하 요구권 활용, 저금리 정책자금 대환으로 이자 비용을 낮춰 보세요."]);
+    if (F2 && F2.net !== null && F2.net !== undefined && F2.net <= 0) tips.push(["결산 전 손익 점검", "당기 적자는 심사에서 감점 요인이 될 수 있어요. 결산 전에 세무사와 비용 처리·매출 인식 시기를 점검하세요."]);
+    const vr = (r.vat && r.vat.rows) || [];
+    const lastY = vr.length ? vr[vr.length - 1].vatYoy : null;
+    if (lastY !== null && lastY !== undefined && lastY < 0) tips.push(["매출 감소 사유 정리", "최근 매출이 줄었어요. 감소 원인과 회복 계획(신규 거래처, 계약 예정 등)을 자료로 준비하면 심사에서 설명하기 좋아요."]);
+    else if (lastY !== null && lastY !== undefined && lastY > 0) tips.push(["성장세를 사업계획에 강조", "매출이 늘고 있어요. 신청서와 사업계획서에 매출 증가 추이와 그 이유를 구체적으로 적으면 좋은 평가를 받을 수 있어요."]);
+    const tags = (r.prefs || []).map(x => x.tag);
+    if (!tags.includes("기업 인증")) tips.push(["기업 인증 취득 검토", "벤처·이노비즈·메인비즈 같은 기업 인증이 있으면 우대받는 자금이 많아요. 요건에 맞는 인증부터 준비해 보세요."]);
+    if (!tags.some(t => /고용/.test(t))) tips.push(["고용 유지·증가 관리", "최근 1년 고용을 유지하거나 늘리면 우대 대상이 되는 경우가 많아요. 4대보험 가입 인원을 꾸준히 관리하세요."]);
+    if (!F2) tips.push(["재무제표 준비", "최근 3년 재무제표가 있으면 재무 분석과 예상 한도가 훨씬 정확해져요. 세무사에게 표준재무제표를 받아 두세요."]);
+    tips.push(["신청 시기 미리 챙기기", "정책자금은 연초에 예산이 빨리 소진되는 경우가 많아요. 공고 일정을 미리 확인하고 서류를 갖춰 두세요."]);
+    tips.push(["기본 서류 미리 준비", "사업자등록증, 부가세과세표준증명, 납세증명서, 재무제표, 4대보험 가입자 명부를 최신으로 준비해 두면 신청이 빨라요."]);
+    const pick = tips.slice(0, 8);
+    for (let k = 0; k < pick.length; k += 2) {
+      html += sh("맞춤 관리 포인트 (Action Points)") + `<div class="rv-tips">${pick.slice(k, k + 2).map(([t, d], i) =>
+        `<div class="rv-tip"><div class="rv-tip-n">${k + i + 1}</div><div><div class="rv-tip-t">${e(t)}</div><div class="rv-tip-d">${e(d)}</div></div></div>`).join("")}</div>`;
+    }
   }
 
   const parts = html.split(/<!--SEC(:BRK)?-->/);
@@ -9571,10 +9603,16 @@ function downloadResult() {
   .rvr .rsec table { break-inside:avoid; page-break-inside:avoid; }
   .rvr .rsec-tall table { break-inside:auto; page-break-inside:auto; }
   .rvr .rsec tr { break-inside:avoid; page-break-inside:avoid; }
+  @media print { .rvr .rsec.fa-unused { display:none !important; } }
   .rvr .rv-sh { break-after:avoid; page-break-after:avoid; }
   .rvr .rv-sum, .rvr .rv-eval, .rvr .rv-hero, .rvr .rv-kpis, .rvr .rv-tri, .rvr .rv-4sc, .rvr .rv-4mini, .rvr .rv-2col > *, .rvr .rv-sale,
   .rvr .rv-dl-row, .rvr .checklist > *, .rvr .rv-chips > * { break-inside:avoid; page-break-inside:avoid; }
   .rvr .rv-tile-v { line-height:1.4; }
+  .rv-tips { display:flex; flex-direction:column; gap:8px; }
+  .rv-tip { display:flex; gap:10px; align-items:flex-start; background:#F7FAFE; border:1px solid #E1EAF5; border-radius:10px; padding:10px 12px; break-inside:avoid; page-break-inside:avoid; }
+  .rv-tip-n { width:22px; height:22px; border-radius:50%; background:#185FA5; color:#fff; font-size:11.5px; font-weight:800; display:flex; align-items:center; justify-content:center; flex:none; margin-top:1px; }
+  .rv-tip-t { font-size:13px; font-weight:800; color:#0d3b7c; margin-bottom:3px; }
+  .rv-tip-d { font-size:12px; color:#4a5a6e; line-height:1.6; }
   .rvr .rv-tile-main .rv-tile-v { font-size:16px; letter-spacing:-.03em; }
   .rvr .rv-tile-k { margin-bottom:5px; }
   .rvr .rv-tile-s { margin-top:5px; line-height:1.5; }
@@ -9951,13 +9989,14 @@ window.addEventListener('afterprint', function () { document.body.style.display 
 // 단, 남은 자리가 넉넉한데(페이지의 40% 이상) 섹션이 안 들어가면 빈 페이지가 생기지 않게 그 섹션만 안쪽 덩어리 사이에서 나눔(rsec-tall).
 // 한 페이지보다 긴 섹션도 rsec-tall. 높이는 화면 폭 기준으로 A4 본문(190×273mm) 비율로 환산
 var FA_PRINT_ZOOM = 0.9, FA_SPLIT_MIN = 0.6;
-function faMarkTall() {
+// 섹션들을 A4 페이지에 차례로 놓아 보며 계산. onPush(섹션, 남은 높이) — 섹션이 통째로 다음 페이지로 넘어갈 때 호출, true 를 돌려주면 처음부터 다시
+function faPlan(onPush) {
   var secs = document.querySelectorAll('.rvr .rsec');
   if (!secs.length) return;
   var cover = document.querySelector('.cover');
   var w = secs[0].getBoundingClientRect().width;
   if (!w) return;
-  var P = w * 273 / 190 / FA_PRINT_ZOOM;                   // 한 페이지 본문 높이(px, 화면 기준 · 인쇄 축소 반영)
+  var P = w * 273 / 190;                                   // 한 페이지 본문 높이(px) — 재는 동안 본문 폭을 인쇄 폭으로 맞춰 둠(faMarkTall)
   var start = cover ? cover.getBoundingClientRect().bottom : secs[0].getBoundingClientRect().top;
   var y = secs[0].getBoundingClientRect().top - start;      // 첫 섹션 위(리포트 머리) 높이
   for (var i = 0; i < secs.length; i++) {
@@ -9967,15 +10006,70 @@ function faMarkTall() {
     var h = el.getBoundingClientRect().height + 12;          // + 섹션 사이 간격
     var used = y % P, left = P - used;
     if (h > P * 0.98) { el.classList.add('rsec-tall'); y += h; continue; }
-    if (h <= left) { y += h; continue; }                     // 남은 자리에 들어감
+    if (h - 12 <= left + P * 0.01) { y += h; continue; }     // 남은 자리에 들어감 (페이지 끝 간격은 빼고)
+    if (onPush && onPush(el, left, P)) return 'again';
     if (left >= P * FA_SPLIT_MIN) { el.classList.add('rsec-tall'); y += h; continue; }   // 자리가 아주 넉넉할 때만 나눠서 채움
     y = y - used + P + h;                                    // 통째로 다음 페이지
   }
+  var bd = document.querySelector('.body.rvr'), last = secs[secs.length - 1];
+  var tail = bd ? Math.max(0, bd.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom) : 0;   // 맺음말·회사 정보
+  return Math.ceil((y + tail - P * 0.02) / P);               // 예상 페이지 수(표지 제외)
+}
+var faFills = null;
+function faMarkTall() {
+  var all = document.querySelectorAll('.rvr .rsec');
+  if (!all.length) return;
+  var inPrint = false; try { inPrint = window.matchMedia('print').matches; } catch (e) {}
+  if (inPrint) return;                                       // 인쇄 화면으로 바뀐 뒤에는 건드리지 않음(beforeprint 때 정함)
+  // 화면 폭과 인쇄 폭이 달라 줄바꿈·높이가 달라지므로, 화면에서 잴 때만 본문을 인쇄와 같은 폭(190mm ÷ 축소 비율)으로 (인쇄 화면에서는 그대로 잼)
+  var bd = inPrint ? null : document.querySelector('.body.rvr'), prevStyle = bd ? bd.getAttribute('style') : null;
+  if (bd) { bd.style.width = (190 / FA_PRINT_ZOOM) + 'mm'; bd.style.maxWidth = 'none'; bd.style.padding = '12px 0 0'; bd.style.boxSizing = 'border-box'; bd.style.zoom = FA_PRINT_ZOOM; }
+  try { faLayout(all); } finally { if (bd) { if (prevStyle === null) bd.removeAttribute('style'); else bd.setAttribute('style', prevStyle); } }
+}
+function faLayout(all) {
+  if (!faFills) {                                           // 맞춤 관리 포인트 카드들 — 처음 순서와 원래 자리(맨 끝) 기억
+    faFills = [];
+    for (var i = 0; i < all.length; i++) if (all[i].querySelector('.rv-tips')) faFills.push(all[i]);
+  }
+  if (!faFills.length) { faPlan(null); return; }
+  var host = faFills[0].parentNode, anchor = null;
+  for (var k = all.length - 1; k >= 0; k--) if (faFills.indexOf(all[k]) < 0) { anchor = all[k]; break; }
+  function toEnd(fc) { if (anchor && anchor.nextSibling) host.insertBefore(fc, anchor.nextSibling); else host.appendChild(fc); }
+  for (var m = faFills.length - 1; m >= 0; m--) { toEnd(faFills[m]); faFills[m].style.display = 'none'; }   // 일단 모두 빼고
+  var base = faPlan(null);                                   // 카드 없이 몇 쪽인지
+  var placed = [];
+  for (var guard = 0; guard < 12; guard++) {
+    var r = faPlan(function (el, left, P) {
+      if (left < P * 0.12) return false;
+      for (var n = 0; n < faFills.length; n++) {               // 아직 안 쓴 카드 중 그 빈자리에 들어가는 것
+        var fc = faFills[n];
+        if (placed.indexOf(fc) >= 0) continue;
+        fc.style.display = '';
+        var fh = fc.getBoundingClientRect().height + 12;
+        if (fh - 12 <= left) { el.parentNode.insertBefore(fc, el); placed.push(fc); return true; }
+        fc.style.display = 'none';
+      }
+      return false;
+    });
+    if (r === 'again') continue;
+    if (r > base && placed.length) {                          // 카드 때문에 쪽수가 늘면 마지막에 넣은 것부터 뺌
+      var lastFc = placed.pop(); toEnd(lastFc); lastFc.style.display = 'none';
+      faFills.splice(faFills.indexOf(lastFc), 1); faFills.push(lastFc);   // 다시 고르지 않게 뒤로
+      continue;
+    }
+    break;
+  }
+  for (var u = 0; u < faFills.length; u++) {                 // 빈자리에 못 들어간 카드는 인쇄에서 빼고, 화면에서는 끝에 그대로
+    var unused = placed.indexOf(faFills[u]) < 0;
+    faFills[u].style.display = '';
+    faFills[u].classList.toggle('fa-unused', unused);
+  }
+  var ns = document.querySelectorAll('.rv-tip-n');           // 옮긴 뒤 번호를 화면 순서대로 다시
+  for (var t = 0; t < ns.length; t++) ns[t].textContent = t + 1;
 }
 window.addEventListener('load', faMarkTall);
 window.addEventListener('resize', faMarkTall);
 window.addEventListener('beforeprint', faMarkTall);
-try { window.matchMedia('print').addListener(function (m) { if (m.matches) faMarkTall(); }); } catch (e) {}
 setTimeout(faMarkTall, 300);
 
 // 이 리포트가 어떤 분석 이력에서 열린 것인지 (출력완료 기록용)
