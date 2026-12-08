@@ -9563,7 +9563,7 @@ function downloadResult() {
   .rvr .rv-sale-v, .rvr .rv-li-t, .rvr .rv-li-v { font-size:12.5px; }
   .rvr .rv-chip { font-size:12px; }
   .rvr .rv-org, .rvr .rv-kpi, .rvr .rv-chip, .rvr .rv-li, .rvr .rv-flag, .rvr .rv-tile { break-inside:avoid; page-break-inside:avoid; }
-  @media print { .body.rvr { padding:12px 0 0; background:#fff; } .rvr .rsec { border-color:#dfe4ea; } }
+  @media print { .body.rvr { padding:12px 0 0; background:#fff; zoom:.9; } .rvr .rsec { border-color:#dfe4ea; } }
   /* 인쇄 — 섹션 하나는 한 페이지 안에 (남은 자리가 모자라면 통째로 다음 페이지로).
      한 페이지보다 긴 섹션(rsec-tall, 아래 스크립트가 표시)만 안쪽 덩어리 사이에서 나뉨 */
   .rvr .rsec { break-inside:avoid !important; page-break-inside:avoid !important; }
@@ -9947,14 +9947,29 @@ document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 window.addEventListener('beforeprint', function () { document.body.style.display = 'none'; });
 window.addEventListener('afterprint', function () { document.body.style.display = ''; });
 ` : ``}
-// 인쇄·PDF 저장 — 한 페이지(A4 본문 190×273mm)보다 긴 섹션만 rsec-tall 로 표시해 안쪽에서 나뉘게 하고,
-// 나머지 섹션은 통째로 한 페이지에 들어가게 (CSS break-inside:avoid)
+// 인쇄·PDF 저장 페이지 나누기 — 섹션 하나는 되도록 한 페이지에 통째로.
+// 단, 남은 자리가 넉넉한데(페이지의 40% 이상) 섹션이 안 들어가면 빈 페이지가 생기지 않게 그 섹션만 안쪽 덩어리 사이에서 나눔(rsec-tall).
+// 한 페이지보다 긴 섹션도 rsec-tall. 높이는 화면 폭 기준으로 A4 본문(190×273mm) 비율로 환산
+var FA_PRINT_ZOOM = 0.9, FA_SPLIT_MIN = 0.6;
 function faMarkTall() {
   var secs = document.querySelectorAll('.rvr .rsec');
+  if (!secs.length) return;
+  var cover = document.querySelector('.cover');
+  var w = secs[0].getBoundingClientRect().width;
+  if (!w) return;
+  var P = w * 273 / 190 / FA_PRINT_ZOOM;                   // 한 페이지 본문 높이(px, 화면 기준 · 인쇄 축소 반영)
+  var start = cover ? cover.getBoundingClientRect().bottom : secs[0].getBoundingClientRect().top;
+  var y = secs[0].getBoundingClientRect().top - start;      // 첫 섹션 위(리포트 머리) 높이
   for (var i = 0; i < secs.length; i++) {
-    var el = secs[i], w = el.getBoundingClientRect().width;
-    if (!w) continue;
-    el.classList.toggle('rsec-tall', el.scrollHeight / w > 1.32);
+    var el = secs[i];
+    el.classList.remove('rsec-tall');
+    if (el.classList.contains('rsec-brk')) y = 0;
+    var h = el.getBoundingClientRect().height + 12;          // + 섹션 사이 간격
+    var used = y % P, left = P - used;
+    if (h > P * 0.98) { el.classList.add('rsec-tall'); y += h; continue; }
+    if (h <= left) { y += h; continue; }                     // 남은 자리에 들어감
+    if (left >= P * FA_SPLIT_MIN) { el.classList.add('rsec-tall'); y += h; continue; }   // 자리가 아주 넉넉할 때만 나눠서 채움
+    y = y - used + P + h;                                    // 통째로 다음 페이지
   }
 }
 window.addEventListener('load', faMarkTall);
