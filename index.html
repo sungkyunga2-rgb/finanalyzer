@@ -7692,7 +7692,7 @@ function htReportBody(r, input) {
     if (f && (f.items || []).length) {
       const gl = f.pct >= 60 ? "safe" : f.pct >= 40 ? "warn" : "danger";
       const skipped = 100 - f.max;
-      html += `<div style="border:1px solid #e5e4e0;border-top:4px solid ${CC[gl]};border-radius:12px;padding:14px 16px;margin-bottom:10px;">
+      html += `<div class="rv-score" style="break-inside:avoid;page-break-inside:avoid;border:1px solid #e5e4e0;border-top:4px solid ${CC[gl]};border-radius:12px;padding:14px 16px;margin-bottom:10px;">
         <div style="font-size:11px;color:#6b7a8d;font-weight:600;margin-bottom:6px;">🏆 사업 안정성 종합점수</div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
           <div style="font-size:30px;font-weight:800;color:${CC[gl]};">${f.total}<span style="font-size:15px;">/${f.max}</span></div>
@@ -9603,6 +9603,7 @@ function downloadResult() {
   .rvr .rsec-tall table { break-inside:auto; page-break-inside:auto; }
   .rvr .rsec tr { break-inside:avoid; page-break-inside:avoid; }
   .rvr .rv-headunit { break-inside:avoid; page-break-inside:avoid; }
+  .rvr .rsec > *, .rvr .rsec > * > * { break-inside:avoid; page-break-inside:avoid; }   /* 섹션 안의 카드·점수판 등 덩어리는 절대 안 잘리게 */
   .rvr .disclaimer-box, .rvr .disclaimer-box + * { break-inside:avoid; page-break-inside:avoid; }
   .rvr .rv-sh { break-after:avoid; page-break-after:avoid; }
   .rvr .rv-sum, .rvr .rv-eval, .rvr .rv-hero, .rvr .rv-kpis, .rvr .rv-tri, .rvr .rv-4sc, .rvr .rv-4mini, .rvr .rv-2col > *, .rvr .rv-sale,
@@ -9989,8 +9990,8 @@ window.addEventListener('afterprint', function () { document.body.style.display 
 // 단, 남은 자리가 넉넉한데(페이지의 40% 이상) 섹션이 안 들어가면 빈 페이지가 생기지 않게 그 섹션만 안쪽 덩어리 사이에서 나눔(rsec-tall).
 // 한 페이지보다 긴 섹션도 rsec-tall. 높이는 화면 폭 기준으로 A4 본문(190×273mm) 비율로 환산
 var FA_PRINT_ZOOM = 0.9;
-// 섹션 높이를 인쇄 폭 기준으로 재서, 한 페이지의 35%보다 큰 섹션은 안쪽 덩어리(카드·표 줄) 사이에서 나뉠 수 있게(rsec-tall),
-// 작은 섹션은 통째로 다음 페이지로 — 큰 빈 여백도, 작은 섹션이 잘리는 것도 막음
+// 섹션(파트)은 내용이 많든 적든 통째로 한 페이지에 — 남은 자리가 모자라면 통째로 다음 페이지로.
+// 한 페이지에 다 들어가지 않을 만큼 긴 섹션만 안쪽 덩어리(카드·표 줄) 사이에서 나뉨(rsec-tall). 높이는 인쇄 폭 기준으로 잼
 function faKeepHeads() {          // 섹션 제목과 바로 다음 덩어리를 묶음 — 제목만 페이지 끝에 남지 않게
   var hs = document.querySelectorAll('.rvr .rsec > .rv-sh');
   for (var i = 0; i < hs.length; i++) {
@@ -10011,7 +10012,7 @@ function faMarkTall() {
     var w = secs[0].getBoundingClientRect().width;
     if (!w) return;
     var P = w * 273 / 190;
-    for (var i = 0; i < secs.length; i++) secs[i].classList.toggle('rsec-tall', secs[i].getBoundingClientRect().height > P * 0.35);
+    for (var i = 0; i < secs.length; i++) secs[i].classList.toggle('rsec-tall', secs[i].getBoundingClientRect().height > P * 0.97);
   } finally { if (bd) { if (prev === null) bd.removeAttribute('style'); else bd.setAttribute('style', prev); } }
 }
 window.addEventListener('load', faMarkTall);
