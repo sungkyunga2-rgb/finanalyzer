@@ -9714,6 +9714,8 @@ function downloadResult() {
   .cover { position:relative; page-break-after:always; break-after:always; height: 277mm; display:flex; flex-direction:column; overflow:hidden; }
   .cover-brandbar { display:flex; justify-content:space-between; align-items:center; padding:14mm 16mm 12mm; background:linear-gradient(90deg,#0d3b7c 0%,#185fa5 60%,#2e80d8 100%); flex-shrink:0; }
   .cover-brand-mark { display:flex; align-items:center; gap:10px; }
+  .cover-logo-tile { height:34px; min-width:34px; max-width:130px; padding:2px 4px; box-sizing:border-box; background:#fff; border-radius:8px; border:1px solid rgba(255,255,255,.4); box-shadow:0 1px 4px rgba(0,0,0,.18); display:flex; align-items:center; justify-content:center; }
+  .cover-logo-tile img { max-height:100%; max-width:100%; object-fit:contain; display:block; }
   .cover-logo-col { display:flex; flex-direction:column; align-items:center; gap:4px; flex:none; }
   .cover-logo-cap { font-size:10.5px; font-weight:700; color:rgba(255,255,255,.88); max-width:150px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.2; }
   .cover-logo-x { color:#9aa6b2; font-weight:600; margin:0 8px; }
@@ -9809,7 +9811,7 @@ ${isSample ? `<div class="sample-mark">SAMPLE</div>
 <div class="cover">
   <div class="cover-brandbar">
     <div class="cover-brand-mark">
-      ${htBrandOn() && window.htBrand.logo ? `<div class="cover-logo-col"><img src="${window.htBrand.logo}" alt="" style="height:30px;max-width:150px;object-fit:contain;" />${window.htBrand.name ? `<div class="cover-logo-cap">${escapeHtml(window.htBrand.name)}</div>` : ""}</div><span class="cover-logo-x">×</span>` : ""}<div class="cover-logo-col"><div class="cover-brand-logo">FN</div>${htBrandOn() && window.htBrand.logo ? `<div class="cover-logo-cap">피나</div>` : ""}</div>
+      ${htBrandOn() && window.htBrand.logo ? `<div class="cover-logo-col"><span class="cover-logo-tile"><img src="${window.htBrand.logo}" alt="" /></span>${window.htBrand.name ? `<div class="cover-logo-cap">${escapeHtml(window.htBrand.name)}</div>` : ""}</div><span class="cover-logo-x">×</span>` : ""}<div class="cover-logo-col"><div class="cover-brand-logo">FN</div>${htBrandOn() && window.htBrand.logo ? `<div class="cover-logo-cap">피나</div>` : ""}</div>
       <div class="cover-brand-name">${htBrandOn() && window.htBrand.name ? escapeHtml(window.htBrand.name) + " × " : "기업분석·평가 보고서 "}피나<span>FinAnalyzer</span></div>
     </div>
     <div class="cover-doc-badge">${HT ? "AI 기업분석 리포트" : "AI 재무분석 리포트"}</div>
