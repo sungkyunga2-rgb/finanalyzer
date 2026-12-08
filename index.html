@@ -9991,34 +9991,62 @@ window.addEventListener('afterprint', function () { document.body.style.display 
 // 한 페이지보다 긴 섹션도 rsec-tall. 높이는 화면 폭 기준으로 A4 본문(190×273mm) 비율로 환산
 var FA_PRINT_ZOOM = 0.9;
 // 섹션(파트)은 내용이 많든 적든 통째로 한 페이지에 — 남은 자리가 모자라면 통째로 다음 페이지로.
-// 한 페이지에 다 들어가지 않을 만큼 긴 섹션만 안쪽 덩어리(카드·표 줄) 사이에서 나뉨(rsec-tall). 높이는 인쇄 폭 기준으로 잼
+// 큰 파트가 넘어가며 생기는 빈자리는, 뒤에 있는 작은 독립 파트(매출 현황·기대출 현황·우대 요소)가 들어갈 수 있으면 앞당겨 채움.
+// 한 페이지보다 긴 파트만 안쪽 덩어리 사이에서 나뉨(rsec-tall). 높이는 인쇄 폭·축소 비율을 똑같이 맞춰서 잼
+var FA_MOVABLE = /^(매출 현황|기대출 현황|우대)/;
 function faKeepHeads() {          // 섹션 제목과 바로 다음 덩어리를 묶음 — 제목만 페이지 끝에 남지 않게
   var hs = document.querySelectorAll('.rvr .rsec > .rv-sh');
   for (var i = 0; i < hs.length; i++) {
     var h = hs[i], nx = h.nextElementSibling;
-    if (!nx || h.parentNode.classList.contains('rv-headunit')) continue;
+    if (!nx) continue;
     var u = document.createElement('div'); u.className = 'rv-headunit';
     h.parentNode.insertBefore(u, h); u.appendChild(h); u.appendChild(nx);
   }
 }
+var faOrder = null;
 function faMarkTall() {
   try { if (window.matchMedia('print').matches) return; } catch (e) {}
   faKeepHeads();
   var secs = document.querySelectorAll('.rvr .rsec');
   if (!secs.length) return;
+  if (!faOrder) faOrder = Array.prototype.slice.call(secs);
+  var host = faOrder[0].parentNode, after = faOrder[faOrder.length - 1].nextSibling;
+  for (var o = 0; o < faOrder.length; o++) host.insertBefore(faOrder[o], after);   // 처음 순서로 되돌린 뒤 다시 계산
   var bd = document.querySelector('.body.rvr'), prev = bd ? bd.getAttribute('style') : null;
   if (bd) { bd.style.width = (190 / FA_PRINT_ZOOM) + 'mm'; bd.style.maxWidth = 'none'; bd.style.padding = '12px 0 0'; bd.style.boxSizing = 'border-box'; bd.style.zoom = FA_PRINT_ZOOM; }
   try {
-    var w = secs[0].getBoundingClientRect().width;
+    var w = faOrder[0].getBoundingClientRect().width;
     if (!w) return;
-    var P = w * 273 / 190;
-    for (var i = 0; i < secs.length; i++) secs[i].classList.toggle('rsec-tall', secs[i].getBoundingClientRect().height > P * 0.97);
+    var P = w * 273 / 190, gap = 12;
+    var H = faOrder.map(function (el) { return el.getBoundingClientRect().height + gap; });
+    var mov = faOrder.map(function (el) { var t = el.querySelector('.rv-sh-t'); return !!(t && FA_MOVABLE.test(t.textContent.trim())); });
+    var cover = document.querySelector('.cover');
+    var y = faOrder[0].getBoundingClientRect().top - (cover ? cover.getBoundingClientRect().bottom : faOrder[0].getBoundingClientRect().top);
+    var moved = [];
+    for (var i = 0; i < faOrder.length; i++) {
+      var el = faOrder[i];
+      if (moved.indexOf(el) >= 0) continue;
+      if (el.classList.contains('rsec-brk')) y = Math.ceil(y / P - 1e-6) * P;
+      var h = H[i], left = P - (y % P);
+      if (h > P * 0.97) { y += h; continue; }               // 한 페이지보다 김 → 안쪽에서 나뉨
+      if (h - gap <= left) { y += h; continue; }            // 들어감
+      // 안 들어감 → 뒤의 작은 파트 중 이 빈자리에 들어가는 것을 앞당김
+      for (var k = i + 1; k < faOrder.length; k++) {
+        if (!mov[k] || moved.indexOf(faOrder[k]) >= 0) continue;
+        if (faOrder[k].classList.contains('rsec-brk')) break;
+        if (H[k] - gap <= left - P * 0.03) { host.insertBefore(faOrder[k], el); moved.push(faOrder[k]); y += H[k]; left -= H[k]; }
+      }
+      y = y - (y % P) + P + h;                               // 이 파트는 통째로 다음 페이지
+    }
+    var all = document.querySelectorAll('.rvr .rsec');
+    for (var t = 0; t < all.length; t++) all[t].classList.toggle('rsec-tall', all[t].getBoundingClientRect().height > P * 0.97);
   } finally { if (bd) { if (prev === null) bd.removeAttribute('style'); else bd.setAttribute('style', prev); } }
 }
 window.addEventListener('load', faMarkTall);
 window.addEventListener('resize', faMarkTall);
 window.addEventListener('beforeprint', faMarkTall);
 setTimeout(faMarkTall, 300);
+try { document.fonts && document.fonts.ready.then(faMarkTall); } catch (e) {}   // 글꼴을 다 받은 뒤 다시 잼
 
 // 이 리포트가 어떤 분석 이력에서 열린 것인지 (출력완료 기록용)
 var FA_HISTORY_ID = ${window.currentHistoryId ? window.currentHistoryId : "null"};
