@@ -2545,8 +2545,8 @@ function hpFaqRender() {
     return;
   }
   // 해지·환불 모음은 숨기지 않고 목록 맨 아래에 (전자상거래법 다크패턴 '해지 방해' 방지)
-  const isBill = c => c.id === "billing" || /해지|환불|구독·결제/.test(c.title || "");
-  const vis = [...hpCols.filter(c => !isBill(c)), ...hpCols.filter(isBill).map(c => c.title === "구독 해지·환불" ? Object.assign({}, c, { title: "구독·결제 관리" }) : c)];
+  const isBill = c => c.id === "billing" || /해지|환불|구독·결제|결제 관리/.test(c.title || "");
+  const vis = [...hpCols.filter(c => !isBill(c)), ...hpCols.filter(isBill).map(c => c.title === "구독 해지·환불" ? Object.assign({}, c, { title: "요금제·결제 관리" }) : c)];
   list.innerHTML = `<div class="hp-sub" style="margin-top:4px;">${vis.length}개 모음</div>` + vis.map(c => `<button type="button" class="hp-col" onclick="hpOpenCol(${hpEsc(JSON.stringify(c.id))})">
       <span><b>${hpEsc(c.title)}</b><span>${hpEsc(c.desc || "")}</span><small>${c.articles.length}개 자료</small></span>${HP_CHEV}</button>`).join("") + more;
 }
