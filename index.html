@@ -313,6 +313,7 @@
     body.has-tabbar .fab-wrap { bottom: calc(84px + env(safe-area-inset-bottom)); }
     /* 위 메뉴는 로고·이용 배지(+뒤로가기·시작하기)만 */
     header .header-right .btn:not(.btn-primary):not(.nav-back) { display: none !important; }
+    body.has-tabbar header .header-right .nav-start { display: none !important; }   /* 아래 탭에 로그인이 있으니 시작하기 숨김 */
   }
   .fa-mlinks { display: none; }
   /* 내 정보 메뉴 */
@@ -1011,7 +1012,7 @@
         <button class="btn hidden" id="landing-charge-btn" onclick="showPage('charge')">구독</button>
         <button class="btn hidden" id="landing-logout-btn" onclick="doLogout()">로그아웃</button>
         <a class="btn nav-pricing" id="landing-pricing-btn" href="#" onclick="event.preventDefault();showPage('charge')">요금제<span class="nav-pricing-tag" id="landing-pricing-tag"><span class="l">최대 27% 할인</span><span class="s">-27%</span></span></a>
-        <a class="btn btn-primary" id="landing-register-btn" href="#" onclick="showPage('login')">시작하기</a>
+        <a class="btn btn-primary nav-start" id="landing-register-btn" href="#" onclick="showPage('login')">시작하기</a>
       </div>
     </header>
     <div class="hero">
@@ -2920,7 +2921,7 @@ function renderHeaderNav(pageName) {
   if (!token) {        // 로그인 전 (요금제 화면 등)
     el.innerHTML = `<button class="btn" onclick="showPage('landing')">홈</button>
       ${pageName === "grants" ? "" : `<button class="btn" onclick="goGrants()">지원공고</button>`}
-      <button class="btn btn-primary" onclick="showPage('login')">시작하기</button>`;
+      <button class="btn btn-primary nav-start" onclick="showPage('login')">시작하기</button>`;
     return;
   }
   const back = NAV_BACK[pageName];
