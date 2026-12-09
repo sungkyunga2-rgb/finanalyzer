@@ -337,6 +337,7 @@
   .mi-foot { text-align:center; margin:28px 0 8px; }
   .mi-foot button { border:none; background:none; color:var(--text3); font-size:14px; font-family:inherit; cursor:pointer; padding:8px 14px; }
   .mi-foot-sep { color:var(--border); }
+  .gr-focus { border:2px solid #185FA5 !important; box-shadow:0 0 0 4px rgba(24,95,165,.12) !important; }
   .login-keep { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text2); cursor:pointer; margin:-4px 0 4px; user-select:none; }
   .login-keep input { width:auto; margin:0; accent-color:var(--accent); }
   .pg-back { margin: -4px 0 10px; }
@@ -3356,7 +3357,7 @@ window.addEventListener("load", () => {
   htKakaoReturn();
   setTimeout(htGoogleInit, 200);
   if (/^#(terms|privacy)$/.test(location.hash)) setTimeout(() => showPage(location.hash.slice(1)), 300);   // 새 창에서 약관 보기
-  if (location.hash === "#grants") setTimeout(goGrants, 300);                                              // 소진공 새 공지 알림에서 열기
+  if (/^#grants/.test(location.hash)) setTimeout(htGrFromHash, 300);                                          // 공고 알림에서 열기 (맞춤 공고면 그 업체·공고로)
   if (location.hash === "#recheck") setTimeout(() => showPage(token ? "dashboard" : "login"), 300);       // 부가세 신고 뒤 재점검 안내에서 열기
 });
 { const _showPage = showPage; showPage = function (n) { const r = _showPage.apply(this, arguments); setTimeout(htGoogleRender, 60); return r; }; }
@@ -8516,13 +8517,14 @@ const GR_SRCS = ["전체", "소진공", "중진공", "기업마당", "K-Startup"
 const GR_SRC_STYLE = { "소진공": ["#EEF4FB", "#185FA5"], "중진공": ["#E1F5EE", "#0F6E56"], "K-Startup": ["#F3EEFB", "#6B3FA0"], "기업마당": ["#F2F4F7", "#475467"] };
 const htGr = { items: null, field: "전체", src: "전체", sort: "new", shown: 30, today: "" };
 async function goGrants() {
+  htGr.focus = "";
   showPage("grants");
   const sel = document.getElementById("gr-region");
   if (sel.options.length === 1) HT_SIDO.forEach(r => sel.add(new Option(r, r)));
   const chip = (attr, v, cur, fn) => `<button type="button" class="btn" data-${attr}="${v}" onclick="${fn}" style="padding:6px 12px;font-size:13px;border-radius:999px;">${v}</button>`;
   document.getElementById("gr-fields").innerHTML = GR_FIELDS.map(f => chip("f", f, htGr.field, `htGr.field='${f}';htGrRender(true)`)).join("");
   document.getElementById("gr-srcs").innerHTML = GR_SRCS.map(f => chip("s", f, htGr.src, `htGr.src='${f}';htGrRender(true)`)).join("");
-  htGrMineLoad();
+  htGr.mine = null; htGrMineLoad();
   const lock = document.getElementById("gr-locked"), wrap = document.getElementById("gr-wrap");
   if (htGr.items) { lock.classList.add("hidden"); wrap.classList.remove("hidden"); return htGrRender(true); }
   document.getElementById("gr-list").innerHTML = `<div style="text-align:center;color:var(--text3);font-size:13px;padding:30px 0;">공고를 불러오는 중...</div>`;
@@ -8544,6 +8546,31 @@ async function goGrants() {
     document.getElementById("gr-locked-msg").textContent = e.message || "공고를 불러오지 못했어요.";
   }
 }
+// 알림에서 열기 — #grants?w=업체&a=공고 : 그 업체 맞춤 공고를 켜고 해당 공고를 맨 위에 강조
+async function htGrFromHash() {
+  const m = /^#grants\??(.*)$/.exec(location.hash); if (!m) return;
+  const qs = new URLSearchParams(m[1] || "");
+  const w = qs.get("w"), a = qs.get("a");
+  try { history.replaceState(history.state, "", location.pathname); } catch (e) {}    // 다시 열 때 또 적용되지 않게
+  await goGrants();
+  if (!w && !a) return;
+  for (let i = 0; i < 40 && !(htGr.items && htGr.mine); i++) await new Promise(r => setTimeout(r, 150));   // 공고·업체 목록 기다림
+  if (w && htGr.mine && htGr.mine.length) {
+    const idx = htGr.mine.findIndex(x => String(x.id) === String(w));
+    if (idx >= 0) {
+      document.getElementById("gr-mine").checked = true;
+      document.getElementById("gr-mine-biz").value = String(idx);
+      htGrMineName();
+    }
+  }
+  document.getElementById("gr-sort").value = "new";
+  htGr.focus = a || "";
+  htGrRender(true);
+  const el = a && document.querySelector(`#gr-list [data-gid="${CSS.escape(a)}"]`);
+  if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); }
+}
+window.addEventListener("hashchange", () => { if (/^#grants\?/.test(location.hash)) htGrFromHash(); });   // 앱이 이미 열려 있을 때
+
 // (업체명) 맞춤 공고 — 알림 받는 업체(구독 회원) 또는 지금 분석 중인 업체 기준: 지역(전국 포함) + 금융, 업력 7년 미만이면 창업
 async function htGrMineLoad() {
   let list = [];
@@ -8594,6 +8621,10 @@ function htGrRender(reset) {
   list.sort(htGr.sort === "end"
     ? (a, b) => (a.end || "9999-99-99").localeCompare(b.end || "9999-99-99") || (b.created || "").localeCompare(a.created || "")
     : (a, b) => (b.created || "").localeCompare(a.created || "") || (a.end || "9999").localeCompare(b.end || "9999"));
+  if (htGr.focus) {                                           // 알림으로 연 공고는 맨 위로
+    const fi = list.findIndex(it => String(it.id) === String(htGr.focus));
+    if (fi > 0) list.unshift(list.splice(fi, 1)[0]);
+  }
   document.getElementById("gr-count").textContent = `${list.length.toLocaleString()}건`;
   const pill = (bg, c, t) => `<span style="background:${bg};color:${c};padding:2px 8px;border-radius:999px;">${t}</span>`;
   const badge = it => {
@@ -8608,7 +8639,7 @@ function htGrRender(reset) {
     const kind = it.src === "K-Startup" && it.kind ? " · " + esc(it.kind.split(" · ").pop()) : (it.notice && it.kind ? " · " + esc(it.kind) : "");
     const isNew = it.created && htGrDays(it.created, today) <= 7;
     return `
-    <a href="${esc(it.url)}" target="_blank" rel="noopener" class="card" style="display:block;padding:14px 16px;margin-bottom:8px;text-decoration:none;color:inherit;">
+    <a href="${esc(it.url)}" target="_blank" rel="noopener" class="card${htGr.focus && String(it.id) === String(htGr.focus) ? " gr-focus" : ""}" data-gid="${esc(String(it.id || ""))}" style="display:block;padding:14px 16px;margin-bottom:8px;text-decoration:none;color:inherit;">
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11.5px;font-weight:600;margin-bottom:6px;">
         ${pill(sb, sc, esc(it.src) + kind)}
         ${pill("#EEF7F1", "#18794E", esc(it.field || "기타"))}

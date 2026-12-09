@@ -8757,7 +8757,9 @@ def run_watch_alerts(db, force=False):
                     w0, m0 = hits[0]
                     n = sum(len(m) for _, m in hits)
                     title = f"{w0.company_name or '등록한 업체'}{' 외 ' + str(len(hits) - 1) + '곳' if len(hits) > 1 else ''} 맞춤 새 공고 {n}건"
-                    if any(_push_send(db, sb, title, m0[0]["title"][:120], "./#grants") for sb in subs):
+                    from urllib.parse import quote as _q
+                    link = f"./#grants?w={w0.id}&a={_q(str(m0[0].get('id') or ''))}"   # 누르면 이 업체 맞춤 공고 + 해당 공고로 바로
+                    if any(_push_send(db, sb, title, m0[0]["title"][:120], link) for sb in subs):
                         sent_g += 1
             # ② 재점검 안내 — 신고 시기마다 1번
             rk = [(w, _watch_recheck_key(w, today)) for w in ws]
