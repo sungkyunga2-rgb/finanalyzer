@@ -7935,7 +7935,7 @@ function htReportBody(r, input) {
     html += sh("재무안정성 (Financial Stability)", "join") + `      <!-- 체크리스트와 한 덩어리 → 같은 페이지에 -->
       <div class="rv-2col" style="display:grid;grid-template-columns:1.1fr 1fr;gap:14px;margin-bottom:10px;">
         <div style="${box}">
-          <div style="font-size:10px;color:#9b9a95;font-weight:600;margin-bottom:10px;">자산 · 부채 구성</div>
+          <div style="font-size:11px;color:#5b6878;font-weight:600;margin-bottom:10px;">자산 · 부채 구성</div>
           <div style="display:flex;align-items:flex-end;gap:16px;height:100px;">
             <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;"><div style="width:60%;height:${taPct}%;background:${f ? "#378ADD" : "#e5e4e0"};border-radius:4px 4px 0 0;"></div><div style="font-size:9px;color:#9b9a95;margin-top:4px;">총자산</div></div>
             <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;"><div style="width:60%;height:${tlPct}%;background:${f ? "#D85A30" : "#e5e4e0"};border-radius:4px 4px 0 0;"></div><div style="font-size:9px;color:#9b9a95;margin-top:4px;">총부채</div></div>
@@ -7943,7 +7943,7 @@ function htReportBody(r, input) {
           <div style="text-align:center;font-size:11px;color:#6b7a8d;margin-top:8px;">${F.personal && !F.capitalEroded ? `매출 대비 부채 <strong style="color:${SC[cmpCls]};">${F.lr !== null ? F.lr.toFixed(1) + "%" : "미산정"}</strong> · 부채비율(참고) <strong>${F.dr !== null ? F.dr.toFixed(1) + "%" : "미산정"}</strong>` : `부채비율 <strong style="color:${SC[cmpCls]};">${F.capitalEroded ? "자본잠식" : F.dr !== null ? F.dr.toFixed(1) + "%" : (f ? "미산정" : "미입력")}</strong>`} · 부채자산비율 <strong>${daRatio !== null ? daRatio.toFixed(1) + "%" : (f ? "미산정" : "미입력")}</strong></div>
         </div>
         <div style="${box}display:flex;flex-direction:column;justify-content:center;">
-          <div style="font-size:10px;color:#9b9a95;font-weight:600;margin-bottom:8px;">안정성 비교${f ? "" : ' <span style="color:#b8c4cc;">· 미입력</span>'}</div>
+          <div style="font-size:11px;color:#5b6878;font-weight:600;margin-bottom:8px;">안정성 비교${f ? "" : ' <span style="color:#b8c4cc;">· 미입력</span>'}</div>
           <div style="display:flex;gap:3px;">${row(["우수", "양호", "보통", "열위", "취약"], cmp)}</div>
         </div>
       </div>
@@ -9608,7 +9608,7 @@ function downloadResult() {
         <div style="text-align:center;font-size:11px;color:#6b7a8d;margin-top:8px;">부채비율 <strong style="color:${stabColor[compareCls]};">${stabEroded ? "자본잠식" : (stabDr !== null ? stabDr.toFixed(1)+"%" : "미산정")}</strong></div>
       </div>
       <div style="background:#fff;border:1px solid #e5e4e0;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:center;">
-        <div style="font-size:10px;color:#9b9a95;font-weight:600;margin-bottom:8px;">안정성 비교 <span style="font-weight:400;">(재무 기준 대비)</span></div>
+        <div style="font-size:11px;color:#5b6878;font-weight:600;margin-bottom:8px;">안정성 비교 <span style="font-weight:400;">(재무 기준 대비)</span></div>
         <div style="display:flex;gap:3px;">${compareRow}</div>
       </div>
     </div>
@@ -9681,6 +9681,8 @@ function downloadResult() {
   @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: #1a2332; background: #fff; font-size: 12px; }
+  /* 아이폰이 긴 문단만 글자를 멋대로 키우지 않게 (크기·비율이 들쭉날쭉해지는 원인) */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   /* 휴대폰 — 화면보다 넓은 내용이 없게(축소돼 잘려 보이지 않게). 확대는 그대로 가능 */
   @media screen { html, body { max-width:100%; overflow-x:hidden; } }
 
@@ -9706,8 +9708,13 @@ function downloadResult() {
   .rvr .rv-sum { margin-bottom:12px; }
   .rvr .rv-sh { margin-bottom:10px; }
   .rvr .rv-sh-t { font-size:14px; }
-  .rvr .rv-sh-en { font-size:10.5px; color:#9aa6b2; font-weight:500; }
+  .rvr .rv-sh-en { font-size:10.5px; color:#8a96a3; font-weight:500; }
   .rvr .rv-tile-v { font-size:16px; }
+  /* 글자 톤 정리 — 숫자·제목은 한 단계 덜 굵게, 보조 글자는 읽히는 회색으로 */
+  .rvr .rv-tile-v, .rvr .rv-kpi-v, .rvr .rv-sh-t, .rvr .rv-org-a, .rvr .rv-li-v, .rvr .rv-eval-t, .rvr .rv-hero-v { font-weight:700; }
+  .rvr .rv-tile-k, .rvr .rv-kpi-k, .rvr .rv-dl-k { color:#5b6878; }
+  .rvr .rv-tile-v small, .rvr .rv-kpi-v small, .rvr .rv-kpi-h, .rvr .rv-li-s, .rvr .rv-sh-r { color:#7d8a99; }
+  .rvr .rv-eval-d, .rvr .rv-flag-d, .rvr .rv-org-f { color:#3d4b5c; }
   .rvr .rv-sale-y { white-space:nowrap; }
   /* 휴대폰으로 볼 때 — 칸이 좁아 글자가 세로로 쪼개지지 않게 */
   @media screen and (max-width: 640px) {
