@@ -1,7 +1,7 @@
 import { defineConfig } from "@apps-in-toss/web-framework/config";
 
 export default defineConfig({
-  appName: "fina",
+  appName: "finanalyzer",
   brand: { primaryColor: "#185FA5" },
   webView: {},
   permissions: [],
