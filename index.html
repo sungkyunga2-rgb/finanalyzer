@@ -10108,7 +10108,7 @@ ${HT ? htReportBody(HT.r, HT.input) : `
 <div id="imgSaveModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;overflow-y:auto;padding:16px;">
   <div style="max-width:600px;margin:0 auto;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <span style="color:#fff;font-size:14px;font-weight:700;">👇 아래 이미지를 길게 눌러 "사진에 저장"을 선택하세요</span>
+      <span id="imgSaveHint" style="color:#fff;font-size:14px;font-weight:700;">이미지로 저장</span>
       <button onclick="document.getElementById('imgSaveModal').style.display='none'" style="background:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;">닫기</button>
     </div>
     <div id="imgSaveResult" style="background:#fff;border-radius:8px;padding:8px;text-align:center;">
@@ -10229,10 +10229,31 @@ function faImageSaved(btn) {
   if (btn) btn.remove();
 }
 
+// 이미지 저장 — 길면 페이지(A4 비율)별로 나눠 여러 장. 휴대폰은 공유 시트의 '이미지 저장'으로 사진첩에 바로, 안 되면 내려받기
+var faImgFiles = [];
+function faIsIOS() { return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function faImgCanShare(files) { try { return !!(navigator.canShare && navigator.share && navigator.canShare({ files: files })); } catch (e) { return false; } }
+async function faImgSaveAll() {
+  if (!faImgFiles.length) return;
+  if (faIsIOS() && faImgCanShare(faImgFiles)) {       // 아이폰: 공유 시트 → '이미지 N개 저장' = 사진첩
+    try { await navigator.share({ files: faImgFiles }); faConfirmPrinted(); } catch (e) { if (e && e.name !== 'AbortError') alert('저장 창을 열지 못했어요. 아래 이미지를 길게 눌러 저장해 주세요.'); }
+    return;
+  }
+  for (var i = 0; i < faImgFiles.length; i++) {       // 안드로이드·PC: 파일로 내려받기 (갤러리에 표시됨)
+    var url = URL.createObjectURL(faImgFiles[i]);
+    var a = document.createElement('a'); a.href = url; a.download = faImgFiles[i].name;
+    document.body.appendChild(a); a.click(); a.remove();
+    (function (u) { setTimeout(function () { URL.revokeObjectURL(u); }, 4000); })(url);
+    if (i < faImgFiles.length - 1) await new Promise(function (r) { setTimeout(r, 450); });
+  }
+  faConfirmPrinted();
+}
 async function saveAsImage() {
   const modal = document.getElementById('imgSaveModal');
   const resultBox = document.getElementById('imgSaveResult');
+  const hint = document.getElementById('imgSaveHint');
   modal.style.display = 'block';
+  if (hint) hint.textContent = '이미지로 저장';
   resultBox.innerHTML = '<div style="padding:40px 0;color:#666;">이미지 생성 중입니다. 잠시만 기다려주세요...</div>';
   try {
     if (!window.html2canvas) {
@@ -10245,11 +10266,54 @@ async function saveAsImage() {
       });
     }
     const target = document.getElementById('reportCaptureArea');
-    const canvas = await window.html2canvas(target, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
-    resultBox.innerHTML = '<img src="' + dataUrl + '" style="width:100%;height:auto;display:block;border-radius:6px;" />'
-      + '<div style="margin-top:12px;font-size:13px;color:#333;line-height:1.5;">이미지를 길게 눌러 저장하신 뒤 아래 버튼을 눌러주세요.</div>'
-      + '<button type="button" onclick="faImageSaved(this)" style="margin-top:8px;background:#0F6E56;color:#fff;border:none;border-radius:10px;padding:11px 20px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;">저장 완료</button>';
+    const W = target.scrollWidth, H = target.scrollHeight;
+    // 휴대폰 캔버스 한도(약 1,600만 픽셀) 안에서 최대한 선명하게
+    const scale = Math.max(1, Math.min(2, Math.sqrt(14000000 / Math.max(1, W * H))));
+    // 나눌 수 있는 자리 = 섹션·표 줄의 아래쪽 끝 (내용 중간에서 자르지 않게)
+    const top0 = target.getBoundingClientRect().top;
+    const cuts = Array.prototype.map.call(target.querySelectorAll('.cover, .rsec, .rv-sec, section, tr, .diag-item, h2, h3'),
+      function (el) { return Math.round(el.getBoundingClientRect().bottom - top0); }).filter(function (y) { return y > 0; }).sort(function (x, y) { return x - y; });
+    const canvas = await window.html2canvas(target, { scale: scale, useCORS: true, backgroundColor: '#ffffff' });
+    const pageH = Math.floor(canvas.width * 297 / 210);          // A4 비율 한 장 높이
+    const pages = [];
+    if (canvas.height <= pageH * 1.3) pages.push([0, canvas.height]);    // 짧으면 한 장
+    else {
+      for (let y = 0; y < canvas.height; ) {
+        let end = Math.min(canvas.height, y + pageH);
+        if (end < canvas.height) {
+          const c = cuts.map(function (v) { return v * scale; }).filter(function (v) { return v > y + pageH * 0.5 && v <= y + pageH; }).pop();
+          if (c) end = Math.round(c);
+        }
+        if (canvas.height - end < pageH * 0.15) end = canvas.height;     // 끝에 아주 조금 남으면 마지막 장에 붙임
+        pages.push([y, end]); y = end;
+      }
+    }
+    const stamp = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10).replace(/-/g, '');
+    faImgFiles = [];
+    const urls = [];
+    for (let k = 0; k < pages.length; k++) {
+      const y0 = pages[k][0], y1 = pages[k][1];
+      const pc = document.createElement('canvas'); pc.width = canvas.width; pc.height = y1 - y0;
+      const g = pc.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, pc.width, pc.height);
+      g.drawImage(canvas, 0, y0, canvas.width, y1 - y0, 0, 0, canvas.width, y1 - y0);
+      const blob = await new Promise(function (r) { pc.toBlob(r, 'image/jpeg', 0.9); });
+      const name = '피나_리포트_' + stamp + (pages.length > 1 ? '_' + String(k + 1).padStart(2, '0') : '') + '.jpg';
+      faImgFiles.push(new File([blob], name, { type: 'image/jpeg' }));
+      urls.push(URL.createObjectURL(blob));
+    }
+    const ios = faIsIOS() && faImgCanShare(faImgFiles);
+    const n = faImgFiles.length;
+    const label = ios ? ('📥 사진첩에 저장' + (n > 1 ? ' (' + n + '장)' : '')) : ('📥 이미지 내려받기' + (n > 1 ? ' (' + n + '장)' : ''));
+    const guide = ios ? '버튼을 누른 뒤 <b>“이미지 ' + (n > 1 ? n + '개 ' : '') + '저장”</b>을 선택하면 사진첩에 저장돼요.'
+                      : (n > 1 ? '리포트가 길어서 페이지별로 ' + n + '장으로 나눴어요.' : '');
+    let html = '<button type="button" onclick="faImgSaveAll()" style="width:100%;background:#185FA5;color:#fff;border:none;border-radius:10px;padding:14px 16px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;">' + label + '</button>'
+      + (guide ? '<div style="margin:10px 0 12px;font-size:13px;color:#333;line-height:1.5;">' + guide + '</div>' : '<div style="height:12px;"></div>');
+    urls.forEach(function (u, k) {
+      html += (n > 1 ? '<div style="font-size:12px;color:#888;margin:10px 0 4px;text-align:left;">' + (k + 1) + ' / ' + n + '</div>' : '')
+        + '<img src="' + u + '" style="width:100%;height:auto;display:block;border-radius:6px;border:1px solid #eee;" />';
+    });
+    html += '<div style="margin-top:12px;font-size:12px;color:#888;line-height:1.5;">버튼이 안 되면 이미지를 길게 눌러 저장할 수 있어요.</div>';
+    resultBox.innerHTML = html;
   } catch (e) {
     resultBox.innerHTML = '<div style="padding:40px 20px;color:#c0392b;">이미지 생성에 실패했습니다: ' + e.message + '</div>';
   }
