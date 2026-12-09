@@ -36,6 +36,6 @@ DIST.mkdir()
 (DIST / "index.html").write_text(s, encoding="utf-8")
 for f in ["manifest.webmanifest", "og-image.png", "print-guide.jpg"]:
     shutil.copy(ROOT / f, DIST / f)
-for d in ["brand", "icons"]:
+for d in ["brand", "icons", "notice"]:
     shutil.copytree(ROOT / d, DIST / d)
 print("[build.py] dist/ 준비 완료")
