@@ -4445,6 +4445,7 @@ INCALL_PROMPT = """아래는 정책자금 컨설팅 회사의 '인콜일지(상�
 - recovery: 신용회복 {"type":"종류·회차 문구","faithful":"yes"(성실납부)|"no"(연체)} — 없으면 null
 - arrears: 국세 체납 {"status":"has"|"none","amount":금액,"note":"세목·기간"} — '없음/x'면 status "none", 아예 안 적혀 있으면 null
 - arrears_other: 기타 연체·체납·가압류 문구 ('x'·없음이면 null)
+- ⚠️ 가로줄(취소선)이 그어진 글자, 워드 글자에서 ~~ ~~ 로 감싼 부분은 지운 내용입니다. 기대출이라면 상환이 끝난 대출이니 loans에 넣지 마세요. 취소선이 없더라도 '상환완료'·'완납'·'상환함'·'다 갚음'처럼 이미 갚았다고 적힌 대출도 빼세요.
 - ※ 추가사항(상담 메모)도 반드시 함께 읽으세요. 메모에 나온 대출·승인 내역(예: '6월 신용취약 2500만원 승인 완료', '11월 미소 500만원')은 loans에, 대표자 보유 자산(토지·건물·지분·차량 등)은 assets_note에 합칩니다.
 - loans: 기대출 목록 [{"org":"기관(예: 지역신용보증재단, 땅 담보대출)","date":"YYYY.MM 또는 원문","amount":금액,"kind":"personal"(개인 명의·개인 담보)|"business"(사업자·정책자금)}] — 기대출이 '없음'이면 []
 - age: 대표자 만 나이(숫자) / career: 동종업계 경력(년, 숫자) / assets_note: 보유 자산 — 표의 보유 자산 칸 + 추가사항에 나온 자산을 한 줄로 요약 (예: "차량 8,000,000원 · 토지 3천평 30% 지분(평당 30만원) · 본인 토지 180평"). 금액은 콤마로 표기 / marital: "married"|"single" / woman: 여성 대표면 true
@@ -4470,8 +4471,32 @@ def _docx_text(b64):
     root = ET.fromstring(xml)
     body = root.find(f"{W}body")
     lines = []
+    def struck(r):
+        rp = r.find(f"{W}rPr")
+        if rp is None:
+            return False
+        for tag in ("strike", "dstrike"):                   # 취소선(가로줄) 글자
+            x = rp.find(f"{W}{tag}")
+            if x is not None and (x.get(f"{W}val") or "true").lower() not in ("false", "0", "off"):
+                return True
+        return False
     def ptext(p):
-        return "".join((t.text or "") for t in p.iter(f"{W}t")).strip()
+        out, cur = [], None                                   # 취소선이 그어진 부분은 ~~ ~~ 로 표시해서 AI에 넘김
+        for r in p.iter(f"{W}r"):
+            t = "".join((x.text or "") for x in r.iter(f"{W}t"))
+            if not t:
+                continue
+            k = struck(r)
+            if k != cur:
+                if cur:
+                    out.append("~~")
+                if k:
+                    out.append("~~")
+                cur = k
+            out.append(t)
+        if cur:
+            out.append("~~")
+        return "".join(out).strip()
     for el in list(body) if body is not None else []:
         if el.tag == f"{W}p":
             t = ptext(el)
@@ -4527,7 +4552,7 @@ GENERAL_DOC_PROMPT = """위에 업체(사업자) 관련 서류가 첨부돼 있�
 - founded: 개업(창업)년월 "YYYY-MM"
 - years: 연도별 매출 [{"year":2024,"sales":금액}] (올해 진행 중인 매출 제외) / ytd: 올해 현재까지 매출 {"year":..,"month":..,"sales":..}
 - kcb, nice: 대표자 신용점수
-- loans: 서류가 대출 내역일 때만 [{"org":"기관","date":"YYYY.MM","amount":금액,"kind":"personal"|"business"}], 아니면 null
+- loans: 서류가 대출 내역일 때만 [{"org":"기관","date":"YYYY.MM","amount":금액,"kind":"personal"|"business"}], 아니면 null — 가로줄(취소선)이 그어졌거나 '상환완료'·'완납'으로 적힌 대출은 빼세요
 - members: 4대보험 사업장 가입자 명부·자격취득자 명부·고용보험 피보험자 명부처럼 사람별 취득일·상실일이 나오는 서류일 때만, 모든 파일의 모든 줄을 그대로 [{"birth":"YYMMDD"(생년월일 6자리, 확인용),"acq":"YYYY-MM-DD"(자격취득일),"loss":"YYYY-MM-DD" 또는 null(자격상실일, '--'·빈칸이면 null),"pay":월평균보수(원, 숫자),"rep":대표자·사업주 본인이면 true}] — 이름·주민번호 뒷자리는 옮기지 마세요. 중복 정리는 하지 말고 보이는 대로 모두. 그 외 서류는 null
 - member_periods: 명부마다 조회 기간 [{"from":"YYYY-MM-DD","to":"YYYY-MM-DD"}] — '검색기준 2025/01/01 ~ 2025/12/31' 같은 기간. 기간이 없으면 from은 null, to는 발급일
 - employees: members가 없고 서류에 상시근로자 수·가입자 수가 숫자로 나오면 그 수(대표자 제외). 원천징수이행상황신고서면 가장 최근 귀속월의 '근로소득 간이세액(A01)' 인원, 국민연금 사업장 가입자 내역·납부확인서면 가입자(산출) 인원
