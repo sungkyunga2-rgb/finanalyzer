@@ -698,6 +698,7 @@
   .ha2-ic img { max-width: 30px; max-height: 30px; }
   .ha2-ic img.ha2-nv { max-width: 38px; }
   .ha2-ic b { font-size: 12px; font-weight: 800; color: #5b6b7d; letter-spacing: -.02em; }
+  .ha2-badge { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(140deg, #6FA0E0, #185FA5); color: #fff; font-style: normal; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 -2px 0 rgba(0,0,0,.08); }
   .ha2-nm { font-size: 11.5px; font-weight: 600; line-height: 1.25; text-align: center; word-break: keep-all; }
   .ha2 .ht-auth-providers button.on { background: none !important; border: none !important; box-shadow: none !important; color: var(--text2) !important; }
   .ha2 .ht-auth-providers button.on .ha2-ic { border: 2px solid #185FA5; box-shadow: 0 0 0 4px rgba(24,95,165,.15); }
@@ -732,6 +733,7 @@
     .ha2-ic { width: 44px; height: 44px; border-radius: 12px; }
     .ha2-ic img { max-width: 26px; max-height: 26px; }
     .ha2-ic img.ha2-nv { max-width: 34px; }
+    .ha2-badge { width: 26px; height: 26px; font-size: 13px; }
     .ha2-nm { font-size: 11px; }
     .ha2-lt { padding-bottom: 10px; margin-bottom: 12px; }
     .ha2-rows label, .ha2-rows .ht-auth-bizslot label { grid-template-columns: 84px 1fr; }
@@ -5878,7 +5880,7 @@ function htAuthOpen() {
     : v === "4" ? `<img src="brand/kb_symbol.png" alt="" />`
     : v === "7" ? `<img src="brand/shinhan_symbol.png" alt="" />`
     : v === "6" ? `<img class="ha2-nv" src="brand/naver_logotype_green.svg" alt="" />`
-    : `<b>${n === "PASS" ? n : n.replace(/인증서$/, "").slice(0, 2)}</b>`;
+    : `<i class="ha2-badge">${n === "PASS" ? "P" : n.replace(/인증서$/, "").slice(0, 1)}</i>`;   // 공식 로고 파일이 없는 곳 — 피나 색 원형 배지(각 사 로고·색을 흉내 내지 않음)
   box.innerHTML = HT_AUTH_PROVIDERS.map(([v, n]) => `<button type="button" data-v="${v}" class="${v === htAuthState.provider ? "on" : ""}"><span class="ha2-ic">${icon(v, n)}</span><span class="ha2-nm">${n}</span></button>`).join("");
   box.querySelectorAll("button").forEach(b => b.onclick = () => {
     htAuthState.provider = b.dataset.v;
