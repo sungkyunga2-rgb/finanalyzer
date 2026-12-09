@@ -423,6 +423,12 @@ def register(body: UserCreate, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="이용약관 및 개인정보처리방침에 동의해주세요.")
     if not body.nickname.strip():
         raise HTTPException(status_code=400, detail="별명을 입력해주세요.")
+    if not all(str(getattr(body, k) or "").strip() for k in ("company_name", "rep_name", "phone", "business_number")):
+        raise HTTPException(status_code=400, detail="회사명, 대표자명, 휴대폰, 사업자등록번호를 모두 입력해 주세요.")
+    if len(_re2.sub(r"\D", "", body.phone)) < 10:
+        raise HTTPException(status_code=400, detail="휴대폰 번호를 확인해 주세요.")
+    if len(_re2.sub(r"\D", "", body.business_number)) != 10:
+        raise HTTPException(status_code=400, detail="사업자등록번호 10자리를 확인해 주세요.")
     existing = db.query(models.User).filter(_email_eq(body.email)).first()
     if existing:
         raise HTTPException(status_code=400, detail="이미 사용 중인 이메일입니다.")
@@ -489,6 +495,11 @@ class GoogleLoginBody(BaseModel):
     marketing_agreed: bool = False
 
 
+def _need_profile(user):
+    """가입 정보(회사명·대표자명·휴대폰·사업자번호) 중 빈 게 있으면 True → 입력해야 이용 가능"""
+    return not all(str(getattr(user, k) or "").strip() for k in ("company_name", "rep_name", "phone", "business_number"))
+
+
 def _login_payload(db, user):
     return {
         "token": _issue_session(db, user), "email": user.email, "credits": user.credits,
@@ -500,8 +511,8 @@ def _login_payload(db, user):
         "has_password": _has_password(user),
         "phone": user.phone or "",
         "marketing_agreed": bool(getattr(user, "marketing_agreed_at", None)),
-        # 구글·카카오 가입은 가입 정보(회사명·대표자명·휴대폰·사업자번호)가 비어 있음 → 로그인 직후 입력 창
-        "need_profile": (not _has_password(user)) and not all(str(getattr(user, k) or "").strip() for k in ("company_name", "rep_name", "phone", "business_number")),
+        # 가입 정보(회사명·대표자명·휴대폰·사업자번호)가 비어 있으면 로그인 직후 입력 창 (소셜 가입 등)
+        "need_profile": _need_profile(user),
     }
 
 
@@ -743,6 +754,7 @@ def me(user: models.User = Depends(get_current_user), db: Session = Depends(get_
     _maybe_run_alerts()
     return {"email": user.email, "credits": user.credits, "subscribed": bool(tier), "tier": tier, "basic_biz": _basic_biz_of(db, user), "basic_biz_next": _basic_biz_next(db, user), "has_password": _has_password(user), "marketing_agreed": bool(user.marketing_agreed_at),
             "company_name": user.company_name or "", "rep_name": user.rep_name or "", "phone": user.phone or "",
+            "business_number": user.business_number or "", "need_profile": _need_profile(user),
             "nickname": user.nickname or "", "login_provider": (str(user.password_hash or "")[1:].split(":")[0] if str(user.password_hash or "").startswith("!") else "email")}
 
 # 비밀번호 재확인 후 상세 정보 조회

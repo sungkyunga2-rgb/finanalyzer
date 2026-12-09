@@ -3246,10 +3246,12 @@ function htLoginApply(d) {
     const askPush = () => { if (d._isNew) setTimeout(htPushAskAfterSignup, 400); };
     if (d.need_profile) htProfileAsk(d).then(askPush); else askPush();
 }
-// 구글·카카오 가입 회원 — 가입 정보(회사명·대표자명·휴대폰·사업자번호) 입력 창. 채울 때까지 로그인마다 뜸
+// 가입 정보(회사명·대표자명·휴대폰·사업자번호)가 빈 회원(소셜 가입 등) — 입력해야 이용 가능 (건너뛰기 없음, 로그아웃만)
 function htProfileAsk(d) {
   return new Promise(res => {
+    if (document.getElementById("pfAskBg")) return res(false);      // 이미 떠 있음
     const bg = document.createElement("div");
+    bg.id = "pfAskBg";
     bg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9550;display:flex;align-items:center;justify-content:center;padding:16px;";
     const f = (id, label, ph, v, type) => `<div class="field" style="margin-bottom:10px;"><label style="font-size:12.5px;">${label}</label><input id="${id}" type="${type || "text"}" placeholder="${ph}" value="${escapeHtml(v || "")}" /></div>`;
     bg.innerHTML = `<div style="background:#fff;border-radius:16px;padding:22px 20px;max-width:380px;width:100%;color:#1a1a18;max-height:90vh;overflow:auto;">
@@ -3259,11 +3261,11 @@ function htProfileAsk(d) {
       ${f("pf-phone", "휴대폰", "예: 010-1234-5678", d.phone, "tel")}${f("pf-biz", "사업자등록번호", "예: 123-45-67890", d.business_number)}
       <div id="pf-err" class="error-msg"></div>
       <div style="display:flex;gap:8px;margin-top:12px;">
-        <button type="button" class="btn" style="flex:1;" id="pf-later">나중에</button>
-        <button type="button" class="btn btn-primary" style="flex:2;" id="pf-ok">저장</button></div></div>`;
+        <button type="button" class="btn btn-primary" style="flex:1;" id="pf-ok">저장하고 시작하기</button></div>
+      <div style="text-align:center;margin-top:12px;"><button type="button" id="pf-logout" style="background:none;border:none;color:#9b9a95;font-size:12.5px;text-decoration:underline;cursor:pointer;">로그아웃</button></div></div>`;
     document.body.appendChild(bg);
     const v = id => bg.querySelector("#" + id).value.trim();
-    bg.querySelector("#pf-later").onclick = () => { bg.remove(); res(false); };
+    bg.querySelector("#pf-logout").onclick = () => { bg.remove(); doLogout(); res(false); };
     bg.querySelector("#pf-ok").onclick = async () => {
       const err = bg.querySelector("#pf-err"); err.style.display = "none";
       const body = { company_name: v("pf-company"), rep_name: v("pf-rep"), phone: v("pf-phone"), business_number: v("pf-biz") };
@@ -10350,6 +10352,7 @@ async function refreshMe() {
     if (d.phone !== undefined) { userPhone = d.phone || ""; try { localStorage.setItem("fa_phone", userPhone); } catch (e) {} }
     if (d.company_name) { userCompanyName = d.company_name; try { localStorage.setItem("fa_company", userCompanyName); } catch (e) {} }
     if (d.rep_name) { userRepName = d.rep_name; try { localStorage.setItem("fa_rep", userRepName); } catch (e) {} }
+    if (d.need_profile) htProfileAsk(d);              // 가입 정보가 비어 있으면 (이미 로그인돼 있던 회원도) 입력 창
     updateCreditBadges();
     htBrandLoad();
     htLoanModeSync();
