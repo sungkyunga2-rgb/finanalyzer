@@ -1167,10 +1167,10 @@
       </div>
       <label class="login-keep"><input type="checkbox" id="login-keep" onchange="try{sessionStorage.setItem('fa_keep',this.checked?'1':'0')}catch(e){}" /> 로그인 상태 유지</label>
       <div id="login-error" class="error-msg"></div>
-      <button class="btn btn-primary btn-full mt1" onclick="doLogin()">로그인</button>
+      <button class="btn btn-primary btn-full mt1" id="login-btn" data-ll="email" onclick="doLogin()">로그인</button>
       <div style="display:flex;align-items:center;gap:10px;margin:14px 0 10px;font-size:12px;color:var(--text3);"><span style="flex:1;height:1px;background:var(--border);"></span>또는<span style="flex:1;height:1px;background:var(--border);"></span></div>
-      <div class="g-btn" data-text="signin_with" style="display:flex;justify-content:center;min-height:44px;"></div>
-      <button type="button" class="k-btn hidden" onclick="htKakaoGo()" aria-label="카카오 로그인" style="display:block;width:100%;max-width:400px;margin:8px auto 0;padding:0;border:none;background:none;cursor:pointer;line-height:0;"><img src="brand/kakao_login.svg" alt="카카오 로그인" style="width:100%;height:auto;display:block;" /></button>
+      <div class="g-btn" data-ll="google" data-text="signin_with" style="display:flex;justify-content:center;min-height:44px;"></div>
+      <button type="button" class="k-btn hidden" data-ll="kakao" onclick="htKakaoGo()" aria-label="카카오 로그인" style="display:block;width:100%;max-width:400px;margin:8px auto 0;padding:0;border:none;background:none;cursor:pointer;line-height:0;"><img src="brand/kakao_login.svg" alt="카카오 로그인" style="width:100%;height:auto;display:block;" /></button>
       <div class="text-center" style="margin-top:12px;font-size:12px;color:var(--text3);">
         <a href="#" onclick="showPage('findId')" style="color:var(--text2);">아이디 찾기</a>
         <span style="margin:0 6px;">|</span>
@@ -3220,7 +3220,7 @@ async function doLogin() {
   errEl.style.display = "none";
   try {
     const d = await api("POST", "/auth/login", { email, password: pw });
-    try { localStorage.setItem("fa_last_email", email); } catch (e) {}
+    try { localStorage.setItem("fa_last_email", email); localStorage.setItem("fa_last_login", "email"); } catch (e) {}
     htLoginApply(d);
   } catch (e) { errEl.textContent = e.message; errEl.style.display = "block"; }
 }
@@ -3293,6 +3293,7 @@ function htGoogleRender() {
     el.dataset.done = "1"; el.innerHTML = "";
     google.accounts.id.renderButton(el, { theme: "outline", size: "large", text: el.dataset.text || "continue_with", shape: "rectangular", width: Math.min(el.offsetWidth, 400), locale: "ko" });
   });
+  if (window.faLastLoginMark) faLastLoginMark();            // 구글 버튼을 새로 그리면 '최근 로그인' 표시를 다시 붙임
 }
 async function htGoogleCallback(resp) {
   try {
@@ -3303,7 +3304,7 @@ async function htGoogleCallback(resp) {
       if (!ok) return;
       d = await api("POST", "/auth/google", { credential: resp.credential, terms_agreed: true, marketing_agreed: !!ok.marketing });
     }
-    try { localStorage.setItem("fa_last_email", d.email); } catch (e) {}
+    try { localStorage.setItem("fa_last_email", d.email); localStorage.setItem("fa_last_login", "google"); } catch (e) {}
     d._isNew = isNew;
     htLoginApply(d);
   } catch (e) { alertError(e.message); }
@@ -3375,7 +3376,7 @@ async function htNaverFinish(code, state) {
       isNew = true;
       d = await api("POST", "/auth/naver", { ticket: d.ticket, terms_agreed: true, marketing_agreed: !!ok.marketing });
     }
-    try { localStorage.setItem("fa_last_email", d.email); } catch (e) {}
+    try { localStorage.setItem("fa_last_email", d.email); localStorage.setItem("fa_last_login", "naver"); } catch (e) {}
     d._isNew = isNew;
     htLoginApply(d);
   } catch (e) { alertError(e.message); }
@@ -3403,7 +3404,7 @@ async function htKakaoReturn() {
       isNew = true;
       d = await api("POST", "/auth/kakao", { ticket: d.ticket, terms_agreed: true, marketing_agreed: !!ok.marketing });
     }
-    try { localStorage.setItem("fa_last_email", d.email); } catch (e) {}
+    try { localStorage.setItem("fa_last_email", d.email); localStorage.setItem("fa_last_login", "kakao"); } catch (e) {}
     d._isNew = isNew;
     htLoginApply(d);
   } catch (e) { alertError(e.message); }
@@ -11833,6 +11834,28 @@ window.addEventListener("DOMContentLoaded", () => {
   img.alt = FA_NOTICE.alt;
   img.onload = function () { setTimeout(function () { box.classList.add("on"); }, 400); };
   img.src = FA_NOTICE.img;
+})();
+</script>
+<!-- 로그인 화면: 이 기기에서 마지막으로 쓴 로그인 방법에 '최근 로그인' 표시 -->
+<style>
+  [data-ll] { position: relative; }
+  .ll-badge { position: absolute; top: -9px; right: 10px; z-index: 3; pointer-events: none; background: #185FA5; color: #fff; font-size: 10.5px; font-weight: 700;
+    line-height: 1; padding: 4px 8px; border-radius: 999px; box-shadow: 0 2px 6px rgba(24,95,165,.25); white-space: nowrap; letter-spacing: -.01em; }
+  .ll-badge::after { content: ""; position: absolute; left: 50%; bottom: -4px; margin-left: -4px; border: 4px solid transparent; border-bottom: 0; border-top-color: #185FA5; }
+</style>
+<script>
+(function () {
+  function mark() {
+    var last = ""; try { last = localStorage.getItem("fa_last_login") || ""; } catch (e) {}
+    document.querySelectorAll("#page-login .ll-badge").forEach(function (b) { b.remove(); });
+    if (!last) return;
+    var el = document.querySelector('#page-login [data-ll="' + last + '"]');
+    if (!el) return;
+    var b = document.createElement("span"); b.className = "ll-badge"; b.textContent = "최근 로그인";
+    el.appendChild(b);
+  }
+  window.faLastLoginMark = mark;
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mark); else mark();
 })();
 </script>
 </body>
