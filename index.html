@@ -9870,8 +9870,10 @@ function downloadResult() {
   .cover-brand-name { font-size:12px; font-weight:700; letter-spacing:.06em; color:#fff; }
   .cover-brand-name span { display:block; font-size:9px; font-weight:400; letter-spacing:.04em; opacity:.75; margin-top:1px; }
   @media screen and (max-width: 640px) {      /* 휴대폰: 표지 위 줄이 넘치면 배지를 아래 줄로 */
-    .cover-brandbar { flex-wrap:wrap; row-gap:10px; padding:18px 16px 16px; }
-    .cover-brand-mark { flex-wrap:wrap; row-gap:8px; min-width:0; }
+    .cover-brandbar { flex-direction:column; align-items:center; justify-content:center; row-gap:14px; padding:20px 16px 18px; text-align:center; }
+    .cover-brand-mark { flex-wrap:wrap; justify-content:center; row-gap:8px; min-width:0; }
+    .cover-brand-name { text-align:center; }
+    .cover-brand-mark:has(.cover-logo-x) .cover-brand-name { display:none; }   /* 로고 밑에 이름이 이미 있으니 겹치는 글자 숨김 */
   }
   .cover-doc-badge { font-size:10px; font-weight:600; letter-spacing:.04em; padding:5px 12px; border-radius:20px; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.4); color:#fff; }
   .cover-mid { flex:1; display:flex; flex-direction:column; justify-content:center; gap:14mm; padding:0 16mm; }
