@@ -2765,7 +2765,12 @@ async def _hyphen_post_raw(path, body, timeout, test):
         stat_inc("hy_call")                              # 하이픈 호출 수 (비용 추정용)
         async with httpx.AsyncClient(timeout=timeout) as c:
             r = await c.post(HYPHEN_BASE + path, json=body, headers=headers)
-        j = r.json()
+        try:
+            j = r.json()
+        except Exception:
+            # JSON이 아닌 응답(빈 응답·거절 페이지) — 원인 파악용으로 상태코드와 앞부분만 남김 (요청 내용·키는 남기지 않음)
+            print(f"[hyphen] {path} JSON 아님: HTTP {r.status_code} {r.headers.get('content-type', '')} {r.text[:200]!r}")
+            raise ValueError("JSON 아닌 응답")
         if not isinstance(j, dict):
             raise ValueError("응답 형식")
     except Exception as e:
