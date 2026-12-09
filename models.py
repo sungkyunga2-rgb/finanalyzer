@@ -275,3 +275,15 @@ class WatchBiz(Base):
     recheck_key = Column(String(16), default="")        # 마지막으로 재점검 안내한 신고 시기 (예: 2026-07)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow)
+
+
+
+class LoginSession(Base):
+    """로그인한 기기(브라우저·앱)마다 하나 — 마지막 사용 후 웹 30일 / 설치한 앱 90일이 지나면 만료"""
+    __tablename__ = "login_sessions"
+    id           = Column(Integer, primary_key=True, index=True)
+    user_id      = Column(Integer, index=True)
+    token        = Column(String, unique=True, index=True)
+    is_app       = Column(Boolean, default=False)
+    created_at   = Column(DateTime, default=datetime.utcnow)
+    last_used_at = Column(DateTime, default=datetime.utcnow)

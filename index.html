@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<script>/* 로그인 상태로 새로고침할 때 첫 화면(소개 페이지)이 잠깐 보이지 않게 */ try { if (localStorage.getItem("fa_token")) document.documentElement.classList.add("fa-boot"); } catch (e) {} setTimeout(function () { document.documentElement.classList.remove("fa-boot"); }, 4000);</script>
+<script>/* 로그인 상태로 새로고침할 때 첫 화면(소개 페이지)이 잠깐 보이지 않게 */ try { if (localStorage.getItem("fa_token") || sessionStorage.getItem("fa_token")) document.documentElement.classList.add("fa-boot"); } catch (e) {} setTimeout(function () { document.documentElement.classList.remove("fa-boot"); }, 4000);</script>
 <style>.fa-boot .page { visibility: hidden; } html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }</style>
 <script>/* 아이폰 사파리는 확대 금지 설정을 무시해서 두 손가락 확대를 직접 막음 */ document.addEventListener("gesturestart", function (e) { e.preventDefault(); }, { passive: false });</script>
 <!-- 앱 설치(PWA) -->
@@ -336,6 +336,9 @@
   .mi-chev { color:#9aa4b2; flex:none; }
   .mi-foot { text-align:center; margin:28px 0 8px; }
   .mi-foot button { border:none; background:none; color:var(--text3); font-size:14px; font-family:inherit; cursor:pointer; padding:8px 14px; }
+  .mi-foot-sep { color:var(--border); }
+  .login-keep { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text2); cursor:pointer; margin:-4px 0 4px; user-select:none; }
+  .login-keep input { width:auto; margin:0; accent-color:var(--accent); }
   .pg-back { margin: -4px 0 10px; }
   .pg-back button { border: none; background: none; color: #185FA5; font-size: 14.5px; font-weight: 700; font-family: inherit; cursor: pointer; padding: 6px 0; }
   .mi-subhead { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
@@ -1104,6 +1107,7 @@
         <label>비밀번호</label>
         <input type="password" id="login-pw" placeholder="비밀번호 입력" />
       </div>
+      <label class="login-keep"><input type="checkbox" id="login-keep" onchange="try{sessionStorage.setItem('fa_keep',this.checked?'1':'0')}catch(e){}" /> 로그인 상태 유지</label>
       <div id="login-error" class="error-msg"></div>
       <button class="btn btn-primary btn-full mt1" onclick="doLogin()">로그인</button>
       <div style="display:flex;align-items:center;gap:10px;margin:14px 0 10px;font-size:12px;color:var(--text3);"><span style="flex:1;height:1px;background:var(--border);"></span>또는<span style="flex:1;height:1px;background:var(--border);"></span></div>
@@ -1957,7 +1961,7 @@
       <button type="button" class="mi-row" onclick="hpOpen('home')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></span><span class="mi-tx"><span class="mi-t">문의하기</span><span class="mi-sub">도움말 · AI 문의 · 상담 신청</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button type="button" class="mi-row" onclick="showPage('terms')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg></span><span class="mi-tx"><span class="mi-t">이용약관</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button type="button" class="mi-row" onclick="showPage('privacy')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="mi-tx"><span class="mi-t">개인정보처리방침</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-      <div class="mi-foot"><button type="button" onclick="doLogout()">로그아웃</button></div>
+      <div class="mi-foot"><button type="button" onclick="doLogout()">로그아웃</button><span class="mi-foot-sep">·</span><button type="button" onclick="faLogoutAll()">모든 기기에서 로그아웃</button></div>
     </div>
     <div id="mi-subhead" class="mi-subhead hidden"><button type="button" onclick="miView(null)">‹ 내 정보</button><span id="mi-subtitle"></span></div>
     <!-- 팀 관리 — 요금제가 모두 1명이라 숨김 (기능은 남겨둠) -->
@@ -2734,7 +2738,33 @@ const PORTONE_CHANNEL_KEY = "channel-key-b1214b21-1edd-46ac-8f45-2306479e23f8";
 const PORTONE_BILLING_CHANNEL_KEY = "channel-key-92497394-d7bc-441c-851f-dba05695aaae";   // KPN 결제창·API 정기결제 (테스트, merchantest9)
 
 // ── 상태 ──────────────────────────────────────────────────────
-let token = localStorage.getItem("fa_token") || null;
+// ── 로그인 유지 — 「로그인 상태 유지」를 체크하면 localStorage(브라우저를 닫아도 유지), 아니면 sessionStorage(브라우저를 닫으면 로그아웃).
+//    홈 화면에 설치한 앱·휴대폰은 기본으로 유지. 기한(마지막 사용 후 웹 30일·앱 90일)은 서버가 정함
+function faIsApp() { try { return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch (e) { return false; } }
+function faIsMobile() { try { return window.matchMedia("(pointer: coarse)").matches || window.innerWidth <= 640; } catch (e) { return false; } }
+function faTokGet() { try { return localStorage.getItem("fa_token") || sessionStorage.getItem("fa_token") || null; } catch (e) { return null; } }
+function faTokKept() { try { return !!localStorage.getItem("fa_token"); } catch (e) { return false; } }
+function faTokSave(t, keep) {
+  try {
+    if (keep) { localStorage.setItem("fa_token", t); sessionStorage.removeItem("fa_token"); }
+    else { sessionStorage.setItem("fa_token", t); localStorage.removeItem("fa_token"); }
+  } catch (e) {}
+}
+function faKeepWanted() {
+  if (faIsApp()) return true;
+  const c = document.getElementById("login-keep");
+  if (c && document.getElementById("page-login") && document.getElementById("page-login").classList.contains("active")) return c.checked;
+  try { const v = sessionStorage.getItem("fa_keep"); if (v !== null) return v === "1"; } catch (e) {}
+  return faIsMobile();
+}
+function faKeepInit() {          // 로그인 화면 체크박스 처음 상태 — 휴대폰·앱은 체크, PC는 해제 (직전에 고른 값이 있으면 그대로)
+  const c = document.getElementById("login-keep"); if (!c) return;
+  let v = null; try { v = sessionStorage.getItem("fa_keep"); } catch (e) {}
+  c.checked = v !== null ? v === "1" : (faIsApp() || faIsMobile());
+}
+// 브라우저를 다시 열었는데 로그인이 없으면(유지 안 함) 이 기기에 남은 가입 정보 흔적도 지움
+try { if (!faTokGet()) ["fa_email", "fa_company", "fa_rep", "fa_biz", "fa_phone", "fa_tier", "fa_sub", "fa_basic_biz", "fa_credits"].forEach(k => localStorage.removeItem(k)); } catch (e) {}
+let token = faTokGet();
 let userEmail = localStorage.getItem("fa_email") || null;
 let userCredits = parseInt(localStorage.getItem("fa_credits") || "0");
 let userCompanyName = localStorage.getItem("fa_company") || "";
@@ -2743,9 +2773,9 @@ let userRepName = localStorage.getItem("fa_rep") || "";
 let userBizNumber = localStorage.getItem("fa_biz") || "";
 let uploadedImages = []; // {data, mime, name, isPdf} — 최대 10장
 let selectedPkg = null;
-let userBasicBiz = (localStorage.getItem("fa_token") && localStorage.getItem("fa_basic_biz")) || "";     // Basic 요금제에 고정된 사업자번호 ("" = 아직 없음)
-let userTier = (localStorage.getItem("fa_token") && localStorage.getItem("fa_tier")) || "";   // 새로고침 직후 화면이 바뀌지 않게 마지막 값으로 시작 // "pro" / "basic" / "" — 서버가 알려줌 (화면 안내용, 실제 가림은 서버가 함)
-let userHasSub = !!(localStorage.getItem("fa_token") && localStorage.getItem("fa_sub") === "1");   // 새로고침 직후 '무료 이용 중'이 잠깐 보이지 않게 마지막 값으로 시작 // 구독(팀 요금제)이 유효한지 — 서버가 로그인·/me 응답으로 알려줌
+let userBasicBiz = (faTokGet() && localStorage.getItem("fa_basic_biz")) || "";     // Basic 요금제에 고정된 사업자번호 ("" = 아직 없음)
+let userTier = (faTokGet() && localStorage.getItem("fa_tier")) || "";   // 새로고침 직후 화면이 바뀌지 않게 마지막 값으로 시작 // "pro" / "basic" / "" — 서버가 알려줌 (화면 안내용, 실제 가림은 서버가 함)
+let userHasSub = !!(faTokGet() && localStorage.getItem("fa_sub") === "1");   // 새로고침 직후 '무료 이용 중'이 잠깐 보이지 않게 마지막 값으로 시작 // 구독(팀 요금제)이 유효한지 — 서버가 로그인·/me 응답으로 알려줌
 
 // ── 유틸 ──────────────────────────────────────────────────────
 function updateLandingHeader() {
@@ -2883,6 +2913,7 @@ function showPage(name) {
   }
   faPgCur = name;
   faBackBar(name);
+  if (name === "login") faKeepInit();
   document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
   document.getElementById("page-" + name).classList.add("active");
   renderHeaderNav(name);
@@ -2974,7 +3005,7 @@ function fmt(n) {
   return new Intl.NumberFormat("ko-KR").format(Math.round(n)) + "원";
 }
 
-let htMeKnown = !!(localStorage.getItem("fa_token") && localStorage.getItem("fa_sub") !== null);   // 이용 상태를 한 번이라도 받았는지
+let htMeKnown = !!(faTokGet() && localStorage.getItem("fa_sub") !== null);   // 이용 상태를 한 번이라도 받았는지
 function htSaveMeState() {
   try { localStorage.setItem("fa_sub", userHasSub ? "1" : "0"); localStorage.setItem("fa_tier", userTier || ""); localStorage.setItem("fa_basic_biz", userBasicBiz || ""); } catch (e) {}
 }
@@ -3000,12 +3031,18 @@ async function api(method, path, body) {
     headers: { "Content-Type": "application/json" },
   };
   if (token) opts.headers["Authorization"] = "Bearer " + token;
+  if (faIsApp()) opts.headers["X-Fa-App"] = "1";          // 설치한 앱은 로그인 유지 기한이 더 김
   if (body) opts.body = JSON.stringify(body);
   let res;
   try { res = await fetch(API_BASE + path, opts); }
   catch (e) { throw new Error("서버와 연결이 잠시 끊겼어요. 인터넷 연결을 확인하고 다시 시도해 주세요."); }   // Safari "Load failed" / "Failed to fetch"
+  const nt = res.headers.get("X-Fa-New-Token");              // 예전 로그인 → 기기별 로그인으로 바뀜
+  if (nt && token) { token = nt; faTokSave(nt, faTokKept()); }
   let data;
   try { data = await res.json(); } catch { data = {}; }
+  if (res.status === 401 && token && /로그인 기간이 지났|다시 로그인/.test(String(data.detail || ""))) {
+    doLogout(true); toast("로그인 기간이 지나 다시 로그인해 주세요."); showPage("login");
+  }
   if (!res.ok) {
     let msg = data.detail || data.message || "오류가 발생했습니다.";
     if (typeof msg !== "string") {
@@ -3063,7 +3100,7 @@ async function doRegister() {
     userRepName = d.rep_name || name;
     userBizNumber = d.business_number || biz;
     userPhone = d.phone || phone || ""; try { localStorage.setItem("fa_phone", userPhone); } catch (e) {}
-    localStorage.setItem("fa_token", token);
+    faTokSave(token, faIsApp() || faIsMobile() || faKeepWanted());
     localStorage.setItem("fa_email", userEmail);
     localStorage.setItem("fa_credits", userCredits);
     localStorage.setItem("fa_company", userCompanyName);
@@ -3137,7 +3174,7 @@ function htLoginApply(d) {
     userRepName = d.rep_name || "";
     userBizNumber = d.business_number || "";
     userPhone = d.phone || ""; try { localStorage.setItem("fa_phone", userPhone); } catch (e) {}
-    localStorage.setItem("fa_token", token);
+    faTokSave(token, faKeepWanted());
     localStorage.setItem("fa_email", userEmail);
     localStorage.setItem("fa_credits", userCredits);
     localStorage.setItem("fa_company", userCompanyName);
@@ -3370,7 +3407,14 @@ async function doFindPw() {
   }
 }
 
-function doLogout() {
+async function faLogoutAll() {
+  if (!confirm("PC·휴대폰 등 로그인한 모든 기기에서 로그아웃할까요?")) return;
+  try { await api("POST", "/auth/logout-all"); } catch (e) { toast(e.message); return; }
+  doLogout(true); toast("모든 기기에서 로그아웃했어요.");
+}
+function doLogout(skipServer) {
+  if (token && !skipServer) { try { fetch(API_BASE + "/auth/logout", { method: "POST", headers: { "Authorization": "Bearer " + token } }).catch(() => {}); } catch (e) {} }   // 이 기기 로그인 기록 지움
+  try { sessionStorage.removeItem("fa_token"); } catch (e) {}
   token = userEmail = null; userCredits = 0; userHasSub = false; userTier = ""; userBasicBiz = ""; userCompanyName = ""; userRepName = ""; userBizNumber = "";
   localStorage.removeItem("fa_token"); try { ["fa_tier", "fa_sub", "fa_basic_biz"].forEach(k => localStorage.removeItem(k)); } catch (e) {} htMeKnown = false;
   localStorage.removeItem("fa_email");
@@ -3540,7 +3584,7 @@ async function doWithdraw() {
   try {
     await api("POST", "/auth/withdraw", { password: pw || "" });
     toast("회원 탈퇴가 완료되었습니다.");
-    doLogout();
+    doLogout(true);
   } catch (e) {
     errEl.textContent = e.message;
     errEl.style.display = "block";

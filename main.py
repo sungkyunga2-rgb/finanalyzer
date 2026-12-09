@@ -1,5 +1,5 @@
 import asyncio
-from fastapi import FastAPI, HTTPException, Depends, Header
+from fastapi import FastAPI, HTTPException, Depends, Header, Response, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -130,7 +130,7 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["Content-Disposition"],     # 인콜일지 등 파일 다운로드 이름
+    expose_headers=["Content-Disposition", "X-Fa-New-Token"],     # 파일 다운로드 이름 / 예전 로그인을 기기별 로그인으로 바꿀 때 새 토큰
 )
 
 PORTONE_SECRET_KEY = os.getenv("PORTONE_SECRET_KEY", "")   # 포트원 콘솔 > API 키
@@ -212,13 +212,74 @@ class AnalysisRequest(BaseModel):
     images: list[ImageItem] = [] # 다중 이미지 (최대 10장)
 
 # ── 간단한 토큰 인증 (실제 운영 시 JWT 사용 권장) ──
-def get_current_user(authorization: str = Header(None), db: Session = Depends(get_db)):
+# ── 로그인 유지 — 기기마다 따로(login_sessions). 마지막 사용 후 웹 30일 / 홈 화면에 설치한 앱 90일 지나면 다시 로그인
+SESSION_DAYS_WEB, SESSION_DAYS_APP = 30, 90
+LEGACY_TOKEN_UNTIL = datetime(2027, 1, 10)      # 예전 방식(계정당 토큰 하나) 로그인은 이날까지만 받고, 쓰는 순간 기기별 로그인으로 바꿔 줌
+import contextvars as _cv
+_req_is_app = _cv.ContextVar("fa_req_is_app", default=False)
+_cur_token = _cv.ContextVar("fa_cur_token", default="")
+
+
+@app.middleware("http")
+async def _fa_app_flag(request: Request, call_next):
+    _req_is_app.set(request.headers.get("x-fa-app") == "1")      # 화면이 '설치한 앱'이면 1
+    a = request.headers.get("authorization") or ""
+    _cur_token.set(a.split(" ", 1)[1] if a.startswith("Bearer ") else "")
+    return await call_next(request)
+
+
+def _issue_session(db, user):
+    tok = str(uuid.uuid4())
+    db.add(models.LoginSession(user_id=user.id, token=tok, is_app=_req_is_app.get(),
+                               created_at=datetime.utcnow(), last_used_at=datetime.utcnow()))
+    db.commit()
+    return tok
+
+
+def _auth_user(db, token, response=None):
+    """토큰 → 회원. 만료됐으면 None. response 가 있으면 예전 토큰을 기기별 토큰으로 바꿔 X-Fa-New-Token 으로 알려줌"""
+    if not token:
+        return None
+    now = datetime.utcnow()
+    s = db.query(models.LoginSession).filter(models.LoginSession.token == token).first()
+    if s:
+        days = SESSION_DAYS_APP if s.is_app else SESSION_DAYS_WEB
+        if not s.last_used_at or s.last_used_at < now - timedelta(days=days):
+            db.delete(s); db.commit()
+            return None
+        user = db.query(models.User).filter(models.User.id == s.user_id).first()
+        if not user:
+            return None
+        if _req_is_app.get() and not s.is_app:
+            s.is_app = True
+        if now - s.last_used_at > timedelta(minutes=10):      # 매 요청마다 쓰지 않게 10분에 한 번만 기록
+            s.last_used_at = now
+            db.commit()
+        return user
+    if now >= LEGACY_TOKEN_UNTIL:
+        return None
+    user = db.query(models.User).filter(models.User.token == token).first()
+    if user and response is not None:
+        response.headers["X-Fa-New-Token"] = _issue_session(db, user)
+    return user
+
+
+def _end_sessions(db, user, keep_token=None):
+    """다른 기기 로그아웃 — keep_token(지금 기기) 빼고 모두 지우고, 예전 방식 토큰도 바꿔서 못 쓰게"""
+    q = db.query(models.LoginSession).filter(models.LoginSession.user_id == user.id)
+    if keep_token:
+        q = q.filter(models.LoginSession.token != keep_token)
+    q.delete(synchronize_session=False)
+    user.token = str(uuid.uuid4())
+    db.commit()
+
+
+def get_current_user(response: Response, authorization: str = Header(None), db: Session = Depends(get_db)):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="인증이 필요합니다.")
-    token = authorization.split(" ")[1]
-    user = db.query(models.User).filter(models.User.token == token).first()
+    user = _auth_user(db, authorization.split(" ")[1], response)
     if not user:
-        raise HTTPException(status_code=401, detail="유효하지 않은 토큰입니다.")
+        raise HTTPException(status_code=401, detail="로그인 기간이 지났어요. 다시 로그인해 주세요.")
     return user
 
 
@@ -367,9 +428,8 @@ def register(body: UserCreate, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="이미 사용 중인 이메일입니다.")
     import hashlib
     pw_hash = hashlib.sha256(body.password.encode()).hexdigest()
-    token = str(uuid.uuid4())
     user = models.User(
-        email=body.email, password_hash=pw_hash, token=token, credits=0,
+        email=body.email, password_hash=pw_hash, token=str(uuid.uuid4()), credits=0,
         company_name=body.company_name, rep_name=body.rep_name, nickname=body.nickname.strip(), phone=body.phone,
         business_number=body.business_number, terms_agreed_at=datetime.utcnow(),
         marketing_agreed_at=datetime.utcnow() if body.marketing_agreed else None
@@ -377,6 +437,7 @@ def register(body: UserCreate, db: Session = Depends(get_db)):
     db.add(user)
     db.commit()
     db.refresh(user)
+    token = _issue_session(db, user)
     return {
         "token": token, "email": user.email, "credits": user.credits,
         "company_name": user.company_name, "rep_name": user.rep_name, "nickname": user.nickname,
@@ -395,7 +456,7 @@ def login(body: UserLogin, db: Session = Depends(get_db)):
     if not user:
         raise HTTPException(status_code=401, detail="이메일 또는 비밀번호가 틀렸습니다.")
     return {
-        "token": user.token, "email": user.email, "credits": user.credits,
+        "token": _issue_session(db, user), "email": user.email, "credits": user.credits,
         "company_name": user.company_name, "rep_name": user.rep_name, "nickname": user.nickname,
         "business_number": user.business_number, "has_password": True,
         "subscribed": user_has_subscription_access(db, user),
@@ -430,7 +491,7 @@ class GoogleLoginBody(BaseModel):
 
 def _login_payload(db, user):
     return {
-        "token": user.token, "email": user.email, "credits": user.credits,
+        "token": _issue_session(db, user), "email": user.email, "credits": user.credits,
         "company_name": user.company_name, "rep_name": user.rep_name, "nickname": user.nickname,
         "business_number": user.business_number,
         "subscribed": user_has_subscription_access(db, user),
@@ -742,6 +803,23 @@ def update_nickname(
     return {"nickname": user.nickname}
 
 # 비밀번호 변경
+@app.post("/auth/logout")
+def auth_logout(db: Session = Depends(get_db)):
+    """이 기기 로그아웃 — 이 기기의 로그인 기록만 지움"""
+    t = _cur_token.get()
+    if t:
+        db.query(models.LoginSession).filter(models.LoginSession.token == t).delete(synchronize_session=False)
+        db.commit()
+    return {"ok": True}
+
+
+@app.post("/auth/logout-all")
+def auth_logout_all(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """모든 기기에서 로그아웃 (지금 기기 포함)"""
+    _end_sessions(db, user)
+    return {"message": "모든 기기에서 로그아웃했어요."}
+
+
 class PasswordChange(BaseModel):
     current_password: str
     new_password: str
@@ -759,7 +837,8 @@ def change_password(
         raise HTTPException(status_code=400, detail="새 비밀번호는 4자 이상이어야 합니다.")
     user.password_hash = hashlib.sha256(body.new_password.encode()).hexdigest()
     db.commit()
-    return {"message": "비밀번호가 변경되었습니다."}
+    _end_sessions(db, user, keep_token=_cur_token.get())          # 다른 기기는 로그아웃
+    return {"message": "비밀번호가 변경되었습니다. 다른 기기에서는 다시 로그인해야 해요."}
 
 # 본인 결제/분석 내역 조회
 @app.get("/auth/my-history")
@@ -5187,6 +5266,8 @@ def admin_update_user(body: AdminUpdateUserBody, _: bool = Depends(check_admin),
         if len(body.new_password) < 4:
             raise HTTPException(status_code=400, detail="비밀번호는 4자 이상이어야 합니다.")
         user.password_hash = hashlib.sha256(body.new_password.encode()).hexdigest()
+        db.commit()
+        _end_sessions(db, user, keep_token=_cur_token.get())      # 비밀번호를 바꾸면 다른 기기는 로그아웃
 
     db.commit()
     return {
@@ -6561,7 +6642,7 @@ def contact_us(body: ContactUsBody, authorization: str = Header(None)):
         try:
             _db = SessionLocal()
             try:
-                cur_user = _db.query(models.User).filter(models.User.token == authorization.split(" ")[1]).first()
+                cur_user = _auth_user(_db, authorization.split(" ")[1])
                 if cur_user:
                     _db.expunge(cur_user)
             finally:
@@ -6950,6 +7031,7 @@ def reset_password(body: ResetPasswordBody, db: Session = Depends(get_db)):
     temp_password = "".join(secrets.choice(alphabet) for _ in range(10))
     user.password_hash = hashlib.sha256(temp_password.encode()).hexdigest()
     db.commit()
+    _end_sessions(db, user)                                    # 임시 비밀번호 발급 → 모든 기기 로그아웃
 
     send_temp_password_email(user.email, temp_password)
     return {"message": "임시비밀번호가 이메일로 발송되었습니다."}
@@ -9097,7 +9179,7 @@ _support_last = {}            # key → 마지막 요청 시각 (연속 전송 �
 def _opt_user(authorization, db):
     if not authorization or not authorization.startswith("Bearer "):
         return None
-    return db.query(models.User).filter(models.User.token == authorization.split(" ")[1]).first()
+    return _auth_user(db, authorization.split(" ")[1])
 
 
 def _team_user_ids(db, user):
