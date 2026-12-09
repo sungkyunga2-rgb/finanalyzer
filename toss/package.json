@@ -1,0 +1,18 @@
+{
+  "name": "fina-toss",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build": "python3 build.py && ait build",
+    "deploy": "ait deploy"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@apps-in-toss/web-framework": "^3.12.2"
+  },
+  "devDependencies": {
+    "@apps-in-toss/devtools": "^3.12.2"
+  }
+}
