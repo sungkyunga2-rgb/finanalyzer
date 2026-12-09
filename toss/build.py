@@ -15,8 +15,8 @@ s = (ROOT / "index.html").read_text(encoding="utf-8")
 # 1) PortOne SDK 로드 블록 제거 + 토스 모드 표시
 s = re.sub(r'<!-- 포트원 V2 SDK -->.*?</script>\s*<script>.*?</script>',
            '<script>window.FA_TOSS = true; window.PayMod = null;</script>'
-           '<style>/* 토스 앱 안: 앱 설치 안내·구글/카카오 로그인(웹뷰에서 동작 안 함) 숨김 */'
-           '#pwaBanner,#pwaGuide,.g-btn,.k-btn,#social-signup-hint,.card:has(> .g-btn){display:none!important}</style>', s, count=1, flags=re.S)
+           '<style>/* 토스 앱 안: 앱 설치 안내 숨김 */'
+           '#pwaBanner,#pwaGuide{display:none!important}</style>', s, count=1, flags=re.S)
 # 2) 동적 import 제거
 s = s.replace('import("https://cdn.portone.io/v2/browser-sdk.esm.js")', 'Promise.reject(new Error("unavailable"))')
 # 3) 결제 진입점: 토스 앱에서는 안내만
