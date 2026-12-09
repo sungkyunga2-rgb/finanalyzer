@@ -1011,8 +1011,7 @@
         <button class="btn hidden" id="landing-charge-btn" onclick="showPage('charge')">구독</button>
         <button class="btn hidden" id="landing-logout-btn" onclick="doLogout()">로그아웃</button>
         <a class="btn nav-pricing" id="landing-pricing-btn" href="#" onclick="event.preventDefault();showPage('charge')">요금제<span class="nav-pricing-tag" id="landing-pricing-tag"><span class="l">최대 27% 할인</span><span class="s">-27%</span></span></a>
-        <a class="btn" id="landing-login-btn" href="#" onclick="showPage('login')">로그인</a>
-        <a class="btn btn-primary" id="landing-register-btn" href="#" onclick="showPage('register')">시작하기</a>
+        <a class="btn btn-primary" id="landing-register-btn" href="#" onclick="showPage('login')">시작하기</a>
       </div>
     </header>
     <div class="hero">
@@ -2838,7 +2837,7 @@ let userHasSub = !!(faTokGet() && localStorage.getItem("fa_sub") === "1");   // 
 // ── 유틸 ──────────────────────────────────────────────────────
 function updateLandingHeader() {
   const loggedIn = !!token;
-  document.getElementById("landing-login-btn").classList.toggle("hidden", loggedIn);
+
   document.getElementById("landing-pricing-btn").classList.toggle("hidden", loggedIn);
   if (!loggedIn) htPricingTag();
   document.getElementById("landing-register-btn").classList.toggle("hidden", loggedIn);
@@ -2921,8 +2920,7 @@ function renderHeaderNav(pageName) {
   if (!token) {        // 로그인 전 (요금제 화면 등)
     el.innerHTML = `<button class="btn" onclick="showPage('landing')">홈</button>
       ${pageName === "grants" ? "" : `<button class="btn" onclick="goGrants()">지원공고</button>`}
-      <button class="btn" onclick="showPage('login')">로그인</button>
-      <button class="btn btn-primary" onclick="showPage('register')">시작하기</button>`;
+      <button class="btn btn-primary" onclick="showPage('login')">시작하기</button>`;
     return;
   }
   const back = NAV_BACK[pageName];
