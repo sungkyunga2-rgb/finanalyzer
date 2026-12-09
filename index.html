@@ -9679,7 +9679,7 @@ function downloadResult() {
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1"/>
 <title>${reportTitle}</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Nanum+Pen+Script&display=swap');
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: #1a2332; background: #fff; font-size: 12px; }
   /* 아이폰이 긴 문단만 글자를 멋대로 키우지 않게 (크기·비율이 들쭉날쭉해지는 원인) */
@@ -9864,6 +9864,9 @@ function downloadResult() {
   .cover-brand-mark { display:flex; align-items:center; gap:10px; }
   .cover-logo-tile { height:34px; min-width:34px; max-width:130px; padding:2px 4px; box-sizing:border-box; background:#fff; border-radius:8px; border:1px solid rgba(255,255,255,.4); box-shadow:0 1px 4px rgba(0,0,0,.18); display:flex; align-items:center; justify-content:center; }
   .cover-logo-tile img { max-height:100%; max-width:100%; object-fit:contain; display:block; }
+  /* 피나 로고(손글씨 '피나') — 흰 칸 안에 */
+  .cover-brand-logo.fn-wm { background:#fff; border:1px solid rgba(255,255,255,.4); box-shadow:0 1px 4px rgba(0,0,0,.18); font-family:'Nanum Pen Script',cursive; font-weight:400; font-size:20px; letter-spacing:0; line-height:1; padding-bottom:2px; }
+  .cover-brand-logo.fn-wm .c1 { color:#185FA5; } .cover-brand-logo.fn-wm .c2 { color:#C9962B; }
   .cover-logo-col { display:flex; flex-direction:column; align-items:center; gap:4px; flex:none; }
   .cover-logo-cap { font-size:10.5px; font-weight:700; color:rgba(255,255,255,.88); max-width:150px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:1.2; }
   .cover-logo-x { color:#9aa6b2; font-weight:600; margin:0 8px; align-self:flex-start; line-height:34px; }   /* 로고 칸(34px) 가운데 높이에 맞춤 */
@@ -9882,6 +9885,7 @@ function downloadResult() {
     .cover-logo-col { gap:8px; }
     .cover-logo-tile { height:52px; min-width:52px; max-width:128px; padding:4px; border-radius:12px; }
     .cover-brand-logo { width:52px; height:52px; border-radius:12px; font-size:17px; }
+    .cover-brand-logo.fn-wm { font-size:29px; }
     .cover-logo-x { margin:0; line-height:52px; text-align:center; font-size:26px; font-weight:300; color:rgba(255,255,255,.75); }
     .cover-logo-cap { font-size:12.5px; max-width:128px; }
     .cover-doc-badge { font-size:11.5px; padding:6px 16px; }
@@ -9992,7 +9996,7 @@ ${isSample ? `<div class="sample-mark">SAMPLE</div>
 <div class="cover">
   <div class="cover-brandbar">
     <div class="cover-brand-mark">
-      ${htBrandOn() && window.htBrand.logo ? `<div class="cover-logo-col"><span class="cover-logo-tile"><img src="${window.htBrand.logo}" alt="" /></span>${window.htBrand.name ? `<div class="cover-logo-cap">${escapeHtml(window.htBrand.name)}</div>` : ""}</div><span class="cover-logo-x">×</span>` : ""}<div class="cover-logo-col"><div class="cover-brand-logo">FN</div>${htBrandOn() && window.htBrand.logo ? `<div class="cover-logo-cap">피나</div>` : ""}</div>
+      ${htBrandOn() && window.htBrand.logo ? `<div class="cover-logo-col"><span class="cover-logo-tile"><img src="${window.htBrand.logo}" alt="" /></span>${window.htBrand.name ? `<div class="cover-logo-cap">${escapeHtml(window.htBrand.name)}</div>` : ""}</div><span class="cover-logo-x">×</span>` : ""}<div class="cover-logo-col"><div class="cover-brand-logo fn-wm"><span class="c1">피</span><span class="c2">나</span></div>${htBrandOn() && window.htBrand.logo ? `<div class="cover-logo-cap">피나</div>` : ""}</div>
       <div class="cover-brand-name">${htBrandOn() && window.htBrand.name ? escapeHtml(window.htBrand.name) + " × " : "기업분석·평가 보고서 "}피나<span>FinAnalyzer</span></div>
     </div>
     <div class="cover-doc-badge">${HT ? "AI 기업분석 리포트" : "AI 재무분석 리포트"}</div>
