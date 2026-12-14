@@ -7206,7 +7206,12 @@ def _sub_schedule(sub, user, when: datetime) -> str:
         },
         "timeToPay": when.strftime("%Y-%m-%dT%H:%M:%SZ"),
     })
-    return pid if st == 200 else ""
+    if st == 200:
+        print(f"[sub] 다음 결제 예약 완료: {pid} {n_amount}원 {when:%Y-%m-%d %H:%M} UTC")
+        return pid
+    # 예약 실패 — 만료 시점에 직접 결제로 대체되지만 원인 확인용으로 남김 (카드·키 정보는 남기지 않음)
+    print(f"[sub] 다음 결제 예약 실패: HTTP {st} {str(_d)[:300]}")
+    return ""
 
 def _sub_revoke_schedules(sub):
     if sub.billing_key:
