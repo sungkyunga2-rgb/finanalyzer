@@ -7857,6 +7857,8 @@ async def admin_refund_end_subscription(body: AdminSubRefundEndBody, _: bool = D
            .order_by(models.Payment.id.desc()).first())
     if not pay:
         raise HTTPException(status_code=404, detail="환불할 구독 결제가 없습니다.")
+    if PORTONE_SECRET_KEY:
+        await sync_payment_cancelled(pay, db)        # 포트원 콘솔에서 먼저 취소한 금액까지 반영해 '남은 금액'을 정확히
     cancellable = max(0, (pay.amount or 0) - (pay.cancelled_amount or 0))
     live = bool(sub and sub.status in SUB_LIVE_STATUSES)
     info = {"order_id": pay.order_id, "amount": pay.amount, "cancellable": cancellable,
@@ -7869,7 +7871,8 @@ async def admin_refund_end_subscription(body: AdminSubRefundEndBody, _: bool = D
     if cancellable > 0:
         if not PORTONE_SECRET_KEY:
             raise HTTPException(status_code=500, detail="PORTONE_SECRET_KEY 환경변수가 설정되어 있지 않습니다.")
-        payload = {"reason": (body.reason or "관리자 환불 및 구독 종료")[:200]}
+        # currentCancellableAmount: 포트원이 '지금 취소 가능한 금액'이 이 값과 같을 때만 취소 → 두 번 눌러도 이중 환불 불가
+        payload = {"reason": (body.reason or "관리자 환불 및 구독 종료")[:200], "amount": cancellable, "currentCancellableAmount": cancellable}
         if PORTONE_STORE_ID:
             payload["storeId"] = PORTONE_STORE_ID
         try:
@@ -7881,9 +7884,10 @@ async def admin_refund_end_subscription(body: AdminSubRefundEndBody, _: bool = D
             raise HTTPException(status_code=502, detail=f"포트원 서버에 연결하지 못했습니다: {e}")
         if resp.status_code in (200, 201):
             refunded = cancellable
-            pay.cancelled_amount = (pay.cancelled_amount or 0) + cancellable
-            pay.cancelled_at = datetime.utcnow()
-            db.commit()
+            if not await sync_payment_cancelled(pay, db):  # 포트원 기준 실제 취소 금액으로 기록
+                pay.cancelled_amount = (pay.cancelled_amount or 0) + cancellable
+                pay.cancelled_at = datetime.utcnow()
+                db.commit()
         elif "ALREADY_CANCELLED" in (resp.text or "").upper():
             await sync_payment_cancelled(pay, db)          # 포트원 콘솔에서 먼저 취소한 경우 — 기록만 맞추고 종료로 진행
         else:

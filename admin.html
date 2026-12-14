@@ -1453,11 +1453,14 @@ async function adminRefundEndSub() {
     ? `${currentEmail} 회원에게 전액 환불하고 구독을 즉시 종료할까요?\n\n환불: ${won(q.cancellable)} (결제일 ${when}, 결제금액 ${won(q.amount)})\n포트원에서 실제로 카드 결제가 취소되며 되돌릴 수 없습니다.\n다음 결제 예약 해지 · 카드 삭제 · 요금제 해제가 함께 처리됩니다.`
     : `가장 최근 구독 결제(${won(q.amount)})는 이미 환불되어 있습니다.\n구독만 즉시 종료할까요?`;
   if (!confirm(msg)) return;
+  if (window.__refundEndBusy) return;            // 두 번 눌러도 한 번만 요청
+  window.__refundEndBusy = true;
   try {
     const d = await api("POST", "/admin/subscription/refund-end", { email: currentEmail });
     toast((d.refunded ? `${won(d.refunded)} 환불 완료` : "환불할 금액 없음") + (d.sub_ended ? " · 구독 즉시 종료" : ""));
     searchUser();
   } catch (e) { toast("오류: " + e.message); }
+  finally { window.__refundEndBusy = false; }
 }
 
 async function adminCancelSub(immediate) {
