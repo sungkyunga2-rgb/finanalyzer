@@ -3643,8 +3643,8 @@ async function doWithdraw() {
   if (!confirm("정말로 탈퇴하시겠습니까? 이 작업은 되돌릴 수 없습니다.")) return;
   try {
     await api("POST", "/auth/withdraw", { password: pw || "" });
-    toast("회원 탈퇴가 완료되었습니다.");
     doLogout(true);
+    alertError("회원 탈퇴가 완료되었습니다.\n그동안 피나를 이용해 주셔서 감사합니다.", "✅");   // 화면 가운데 팝업, 확인을 눌러야 닫힘
   } catch (e) {
     errEl.textContent = e.message;
     errEl.style.display = "block";
