@@ -8009,6 +8009,56 @@ async function htExportIncall(btn) {
   finally { if (btn) { btn.disabled = false; btn.innerHTML = old; } }
 }
 
+// 잠긴 결과 → 구독 → 같은 결과를 요금제(Basic/Pro)에 맞게 다시 보여줌
+const HT_UNLOCK_KEY = "fa_unlock_input";
+function htUnlockSave(input) {      // 결제창이 페이지를 바꿔도(모바일) 돌아와서 이어 보이도록 이 탭에만 잠깐 보관
+  try {
+    const keep = {};
+    Object.keys(input || {}).forEach(k => { if (!/rrn|jumin|resident|password|pw$|cert/i.test(k)) keep[k] = input[k]; });
+    sessionStorage.setItem(HT_UNLOCK_KEY, JSON.stringify(keep));
+  } catch (e) {}
+}
+function htUnlockTake() {
+  try { const v = sessionStorage.getItem(HT_UNLOCK_KEY); sessionStorage.removeItem(HT_UNLOCK_KEY); return v ? JSON.parse(v) : null; } catch (e) { return null; }
+}
+async function htUnlockGo() {
+  const last = window.__htLast;
+  if (!userHasSub) {                       // 아직 구독 전 → 구독 화면으로 (결제 후 자동으로 돌아옴)
+    if (last && last.input) htUnlockSave(last.input);
+    showPage("charge");
+    return;
+  }
+  if (last && last.input) await htUnlockShow(last.input);
+}
+async function htUnlockShow(input) {
+  if (userTier === "basic" && !userBasicBiz) {
+    const biz = String(input.business_number || "").replace(/\D/g, "");
+    if (biz.length !== 10) { alertError("Basic 요금제는 사업자등록번호가 있어야 결과를 볼 수 있어요. 사업자등록번호를 넣고 다시 분석해 주세요."); return; }
+    const fmt = `${biz.slice(0, 3)}-${biz.slice(3, 5)}-${biz.slice(5)}`;
+    if (!confirm(`Basic 요금제는 처음 분석한 사업자 1곳만 계속 분석할 수 있어요.\n\n이 결과의 사업자번호 ${fmt} 로 등록할까요?`)) return;
+  }
+  try {
+    const dr = await api("POST", "/hometax/limit", { input, consume: true });   // 요금제 확인 + Basic 사업자 등록 (분석이력은 처음 분석 때 이미 저장됨)
+    input.__full = dr.full !== false;
+    input.__okOrgs = dr.ok_orgs || 0;
+    if (dr.tier) userTier = dr.tier;
+    if (dr.tier === "basic" && !userBasicBiz) { const b = String(input.business_number || "").replace(/\D/g, ""); userBasicBiz = `${b.slice(0, 3)}-${b.slice(3, 5)}-${b.slice(5)}`; }
+    if (!document.getElementById("page-dashboard").classList.contains("active")) showPage("dashboard");
+    if (htWizOn()) htWizGo(4);
+    renderHometaxResults(analyzeHometax(input, { limit: dr.limit }), input);
+    const el = document.getElementById("ht-results");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { alertError(e.message); }
+}
+async function htUnlockAfterSub() {      // 구독 결제 직후: 보던 잠긴 결과가 있으면 바로 전체 결과로
+  const input = (window.__htLast && window.__htLast.input && window.__htLast.input.__full === false) ? window.__htLast.input : htUnlockTake();
+  htUnlockTake();
+  if (!input) return false;
+  try { await refreshMe(); } catch (e) {}
+  await htUnlockShow(input);
+  return true;
+}
+
 // 원클릭 분석 리포트 열기
 function showHometaxReport() {
   const last = window.__htLast;
@@ -8352,7 +8402,7 @@ function htResultCardHTML(r, input, full, opts) {
          : ""}`
     : `<div style="font-size:22px;">🔒</div>
        <div class="ht-rp-cta-title">예상 한도와 신청 가능 기관은 구독 후 확인할 수 있어요</div>
-       <button class="btn ht-rp-btn" onclick="showPage('charge')">구독하고 전체 결과 확인하기</button>`;
+       <button class="btn ht-rp-btn" onclick="htUnlockGo()">구독하고 전체 결과 확인하기</button>`;
 
   return `
     <div class="${opts.sample ? "ht-rp ht-rp-sample" : "card ht-rp"} rv">
@@ -10868,6 +10918,7 @@ async function finishSubscription(billingKey, planId, cycle) {
     userHasSub = true;
     updateCreditBadges();
     showPage("dashboard");
+    htUnlockAfterSub();                                     // 잠긴 결과를 보다 구독했으면 그 결과를 바로 열어줌
     const kst = new Date(Date.now() + 9 * 3600000);        // 결제일 = 오늘(한국 시간) 기준으로 매월/매년 같은 날
     const payDay = cycle === "quarter" ? `3개월마다 ${kst.getUTCDate()}일${kst.getUTCDate() >= 29 ? " (그날이 없는 달은 말일)" : ""}` : `매월 ${kst.getUTCDate()}일${kst.getUTCDate() >= 29 ? " (그날이 없는 달은 말일)" : ""}`;
     alertInfo(`결제가 완료되었습니다.\n결제일: ${payDay}`);
