@@ -560,6 +560,7 @@ async function doRefund(id, allowReprocess) {
     const d = await api("POST", `/admin/refund-requests/${id}/refund`, body);
     let msg = `${Number(d.refunded_amount).toLocaleString("ko-KR")}원 환불 완료 · 크레딧 ${d.credits_deducted} 회수 (잔여 ${d.remaining_credits})`;
     if (d.credits_shortfall > 0) msg += ` / ⚠️ 이미 사용해서 ${d.credits_shortfall} 크레딧은 회수하지 못했습니다`;
+    if (d.sub_ended) msg += ` / 구독도 즉시 종료했습니다 (다음 결제 예약 해지·카드 삭제)`;
     toast(msg);
     alert(msg);
     renderRefundList(await api("GET", "/admin/refund-requests"));

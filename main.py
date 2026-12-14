@@ -5943,6 +5943,28 @@ class AdminRefundBody(BaseModel):
     allow_reprocess: bool = False   # 이미 처리된 신청에 추가 환불을 할 때만 True
 
 
+def _refund_end_sub(db: Session, payment, reason: str) -> bool:
+    """구독 결제(package_id 'sub_…')가 전액 취소됐으면 그 회원의 구독을 즉시 종료(예약 결제 해지 + 카드 삭제).
+    부분 환불이면 그대로 둔다. 종료했으면 True."""
+    try:
+        if not str(payment.package_id or "").startswith("sub_"):
+            return False
+        if (payment.cancelled_amount or 0) < (payment.amount or 0):
+            return False
+        sub = db.query(models.Subscription).filter(models.Subscription.user_id == payment.user_id).first()
+        if not sub or sub.status not in SUB_LIVE_STATUSES:
+            return False
+        owner = db.query(models.User).filter(models.User.id == payment.user_id).first()
+        if not owner:
+            return False
+        _sub_finish(db, sub, owner, reason)
+        print(f"[sub] 전액 환불로 구독 종료: user={payment.user_id} {payment.order_id}")
+        return True
+    except Exception as e:
+        print(f"[sub] 환불 후 구독 종료 실패: {e!r}")
+        return False
+
+
 @app.post("/admin/refund-requests/{req_id}/refund")
 async def admin_process_refund(
     req_id: int,
@@ -5999,6 +6021,7 @@ async def admin_process_refund(
         # 포트원 콘솔 등에서 이미 취소한 결제 → 우리 DB 기록을 실제 상태로 맞춰준다
         if "ALREADY_CANCELLED" in raw.upper():
             synced = await sync_payment_cancelled(payment, db)
+            _refund_end_sub(db, payment, "포트원에서 이미 전액 취소된 구독 결제")
             raise HTTPException(
                 status_code=400,
                 detail=(f"이 결제는 포트원에서 이미 취소되어 있습니다"
@@ -6030,6 +6053,10 @@ async def admin_process_refund(
     auto = f"{amount:,}원 환불 · 크레딧 {deducted} 회수"
     r.admin_note = (note + " / " + auto) if note else auto
     db.commit()
+    sub_ended = _refund_end_sub(db, payment, f"구독 결제 전액 환불 ({payment.order_id})")
+    if sub_ended:
+        r.admin_note = (r.admin_note or "") + " · 구독 즉시 종료"
+        db.commit()
 
     shortfall = 0
     if user and body.deduct_credits is None:
@@ -6039,6 +6066,7 @@ async def admin_process_refund(
     return {
         "id": r.id,
         "status": r.status,
+        "sub_ended": sub_ended,           # 구독 결제를 전액 환불해 구독도 끝냈는지
         "refunded_amount": amount,
         "credits_deducted": deducted,
         "credits_shortfall": shortfall,   # 이미 사용해서 회수하지 못한 크레딧
