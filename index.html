@@ -715,6 +715,22 @@
   .ha2-ah b { font-size: 13.5px; color: #26364a; }
   .ha2-all, .ha2-ai label { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text2); cursor: pointer; }
   .ha2-all { font-weight: 700; color: #26364a; }
+  /* 카카오 버튼 — 카카오 공식 심볼 + 노란 배경(카카오 로그인 디자인 가이드 색) */
+  .k-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 400px; height: 48px; margin: 10px auto 0;
+    padding: 0 16px; border: none; border-radius: 10px; background: #FEE500; color: rgba(0,0,0,.85); font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; }
+  .k-btn.hidden { display: none; }
+  .k-btn img { width: 24px; height: 24px; flex: none; }
+  /* 가입 화면 — 간편 가입 크게, 이메일 가입은 다음 화면 */
+  .reg-social { padding: 28px 24px 24px; }
+  .reg-social-t { font-size: 19px; font-weight: 800; text-align: center; letter-spacing: -.02em; margin-bottom: 6px; }
+  .reg-social-s { font-size: 14px; color: var(--text2); text-align: center; margin-bottom: 20px; }
+  .reg-social .k-btn { margin-top: 12px !important; }
+  .reg-or { display: flex; align-items: center; gap: 10px; margin: 20px 0 14px; font-size: 12.5px; color: var(--text3); }
+  .reg-or span { flex: 1; height: 1px; background: var(--border); }
+  .reg-email-btn { width: 100%; height: 50px; border: 1.5px solid var(--border2, #cfd6df); background: #fff; border-radius: 10px; font-size: 15px; font-weight: 700;
+    color: var(--text); cursor: pointer; font-family: inherit; }
+  .reg-email-btn:hover { border-color: #185FA5; color: #185FA5; }
+  .reg-back { display: inline-block; font-size: 13px; color: var(--accent); margin-bottom: 14px; font-weight: 600; }
   /* 체크박스 전체 — 기본보다 크게, 피나 파란색 */
   input[type=checkbox] { width: 18px; height: 18px; accent-color: #185FA5; cursor: pointer; vertical-align: middle; flex: none; }
   .ha2-agree input[type=checkbox] { width: 17px; height: 17px; margin: 0; accent-color: #185FA5; flex: none; }
@@ -1083,12 +1099,18 @@
   </header>
   <div class="main" style="max-width:400px;">
     <h2 style="font-size:22px;font-weight:700;margin-bottom:1.5rem;letter-spacing:-0.02em;">계정 만들기</h2>
-    <div class="card" style="margin-bottom:12px;">
+    <!-- 1단계: 간편 가입 (구글·카카오) + 이메일로 가입하기 -->
+    <div class="card reg-social" id="reg-social" style="margin-bottom:12px;">
+      <div class="reg-social-t">간편하게 시작하기</div>
+      <div class="reg-social-s">구글·카카오 계정으로 바로 가입할 수 있어요</div>
       <div class="g-btn" data-text="signup_with" style="display:flex;justify-content:center;min-height:44px;"></div>
-      <button type="button" class="k-btn hidden" onclick="htKakaoGo()" aria-label="카카오 로그인" style="display:block;width:100%;max-width:400px;margin:8px auto 0;padding:0;border:none;background:none;cursor:pointer;line-height:0;"><img src="brand/kakao_login.svg" alt="카카오 로그인" style="width:100%;height:auto;display:block;" /></button>
-      <div style="font-size:11.5px;color:var(--text3);text-align:center;margin-top:8px;" id="social-signup-hint">구글 계정으로 바로 가입할 수 있어요. 또는 아래에서 이메일로 가입하세요.</div>
+      <button type="button" class="k-btn hidden" onclick="htKakaoGo()" aria-label="카카오로 시작하기"><img src="brand/kakao_symbol.svg" alt="" /><span>카카오로 시작하기</span></button>
+      <div class="reg-or"><span></span>또는<span></span></div>
+      <button type="button" class="reg-email-btn" onclick="regStep(2)">✉️ 이메일로 가입하기</button>
     </div>
-    <div class="card">
+    <!-- 2단계: 이메일 가입 입력 -->
+    <div class="card hidden" id="reg-email-card">
+      <a href="#" onclick="event.preventDefault();regStep(1)" class="reg-back">‹ 다른 방법으로 가입</a>
       <div class="field">
         <label>회사명 <span style="color:var(--danger);font-size:11px;">필수</span></label>
         <input type="text" id="reg-company" placeholder="예: (주)씨앤지파트너스" />
@@ -1172,7 +1194,7 @@
       <button class="btn btn-primary btn-full mt1" id="login-btn" data-ll="email" onclick="doLogin()">로그인</button>
       <div style="display:flex;align-items:center;gap:10px;margin:14px 0 10px;font-size:12px;color:var(--text3);"><span style="flex:1;height:1px;background:var(--border);"></span>또는<span style="flex:1;height:1px;background:var(--border);"></span></div>
       <div class="g-btn" data-ll="google" data-text="signin_with" style="display:flex;justify-content:center;min-height:44px;"></div>
-      <button type="button" class="k-btn hidden" data-ll="kakao" onclick="htKakaoGo()" aria-label="카카오 로그인" style="display:block;width:100%;max-width:400px;margin:8px auto 0;padding:0;border:none;background:none;cursor:pointer;line-height:0;"><img src="brand/kakao_login.svg" alt="카카오 로그인" style="width:100%;height:auto;display:block;" /></button>
+      <button type="button" class="k-btn hidden" data-ll="kakao" onclick="htKakaoGo()" aria-label="카카오 로그인"><img src="brand/kakao_symbol.svg" alt="" /><span>카카오 로그인</span></button>
       <div class="text-center" style="margin-top:12px;font-size:12px;color:var(--text3);">
         <a href="#" onclick="showPage('findId')" style="color:var(--text2);">아이디 찾기</a>
         <span style="margin:0 6px;">|</span>
@@ -2964,6 +2986,7 @@ function faTabbarRender(page) {
   document.body.classList.add("has-tabbar");
 }
 function showPage(name) {
+  if (name === "register") try { regStep(1); } catch (e) {}     // 가입 화면은 늘 간편 가입부터
   if (!faPopping) {
     try {
       if (faPgCur === null) history.replaceState({ fa: name }, "");
@@ -3115,6 +3138,14 @@ async function api(method, path, body) {
 }
 
 // ── 인증 ──────────────────────────────────────────────────────
+function regStep(n) {        // 가입 화면 1단계(간편 가입) ↔ 2단계(이메일 입력)
+  const a = document.getElementById("reg-social"), b = document.getElementById("reg-email-card");
+  if (!a || !b) return;
+  a.classList.toggle("hidden", n === 2); b.classList.toggle("hidden", n !== 2);
+  window.scrollTo({ top: 0 });
+  if (n === 2) setTimeout(() => { const f = document.getElementById("reg-company"); if (f) f.focus(); }, 50);
+  else if (typeof htGoogleRender === "function") setTimeout(htGoogleRender, 30);   // 숨겨졌다 다시 보이면 구글 버튼 그리기
+}
 async function doRegister() {
   const company  = document.getElementById("reg-company").value.trim();
   const name     = document.getElementById("reg-name").value.trim();
@@ -3317,7 +3348,7 @@ function htGoogleTerms(email, title) {
       <div style="font-size:16px;font-weight:700;margin-bottom:6px;">${escapeHtml(title || "구글 계정으로 가입")}</div>
       <div style="font-size:13px;color:#6b7a8d;margin-bottom:14px;line-height:1.6;">${escapeHtml(email)} 계정으로 피나에 가입해요.</div>
       <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5;"><input type="checkbox" id="g-terms" style="margin-top:3px;" />
-        <span>이용약관 및 개인정보처리방침에 동의합니다. (필수)<br><a href="#" id="g-see-terms" style="color:#185FA5;font-size:12px;">약관 보기</a></span></label>
+        <span><a href="#" id="g-see-terms" style="color:#185FA5;">이용약관</a> 및 <a href="#" id="g-see-privacy" style="color:#185FA5;">개인정보처리방침</a>에 동의합니다. <b style="color:#A32D2D;font-weight:600;">(필수)</b></span></label>
       <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5;margin-top:8px;"><input type="checkbox" id="g-mkt" style="margin-top:3px;" />
         <span>정책자금·지원금 일정 안내를 문자·카카오톡·앱 알림으로 받습니다. (선택)</span></label>
       <div style="display:flex;gap:8px;margin-top:16px;">
@@ -3326,6 +3357,7 @@ function htGoogleTerms(email, title) {
     document.body.appendChild(bg);
     const done = v => { bg.remove(); res(v); };
     bg.querySelector("#g-see-terms").onclick = e => { e.preventDefault(); window.open(location.pathname + "#terms", "_blank"); };
+    bg.querySelector("#g-see-privacy").onclick = e => { e.preventDefault(); window.open(location.pathname + "#privacy", "_blank"); };
     bg.querySelector("#g-cancel").onclick = () => done(false);
     bg.querySelector("#g-ok").onclick = () => { if (!bg.querySelector("#g-terms").checked) return alertError("이용약관 및 개인정보처리방침에 동의해 주세요."); done({ marketing: bg.querySelector("#g-mkt").checked }); };
   });
@@ -3340,7 +3372,7 @@ async function htKakaoInit() {
     htKakaoId = c.client_id;
     document.querySelectorAll(".k-btn").forEach(b => b.classList.remove("hidden"));
     const hint = document.getElementById("social-signup-hint");
-    if (hint) hint.textContent = "구글·카카오 계정으로 바로 가입할 수 있어요. 또는 아래에서 이메일로 가입하세요.";
+
   } catch (e) {}
 }
 function htKakaoGo() {
