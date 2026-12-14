@@ -10916,7 +10916,10 @@ async function finishSubscription(billingKey, planId, cycle) {
     await api("POST", "/subscription/start", { plan: planId, billing_key: billingKey, cycle: cycle === "quarter" ? "quarter" : "month" });
     try { localStorage.removeItem("fa_pending_sub"); } catch (e) {}
     userHasSub = true;
+    userTier = planId === "basic" ? "basic" : "pro";        // 새로고침 없이 상단 표시(Basic이면 'Pro로 전환하기')가 바로 맞게
+    try { localStorage.setItem("fa_sub", "1"); } catch (e) {}
     updateCreditBadges();
+    refreshMe().then(updateCreditBadges).catch(() => {});  // 서버 기준으로 한 번 더 맞춤
     showPage("dashboard");
     htUnlockAfterSub();                                     // 잠긴 결과를 보다 구독했으면 그 결과를 바로 열어줌
     const kst = new Date(Date.now() + 9 * 3600000);        // 결제일 = 오늘(한국 시간) 기준으로 매월/매년 같은 날
