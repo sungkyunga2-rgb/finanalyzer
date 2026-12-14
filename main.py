@@ -7838,6 +7838,64 @@ def admin_list_subscriptions(_: bool = Depends(check_admin), db: Session = Depen
         rows.append(v)
     return {"count": len(rows), "subscriptions": rows}
 
+class AdminSubRefundEndBody(BaseModel):
+    email: str
+    dry_run: bool = False      # True면 환불할 결제·금액만 알려줌 (확인 창용)
+    reason: Optional[str] = ""
+
+@app.post("/admin/subscription/refund-end")
+async def admin_refund_end_subscription(body: AdminSubRefundEndBody, _: bool = Depends(check_admin), db: Session = Depends(get_db)):
+    """가장 최근 구독 결제를 포트원에서 전액(남은 금액) 취소한 뒤 구독을 즉시 종료.
+    포트원 취소가 실패하면 구독은 그대로 둔다(돈은 안 돌려줬는데 구독만 끊기는 일 방지)."""
+    from sqlalchemy import func
+    owner = db.query(models.User).filter(func.lower(models.User.email) == _norm_email(body.email)).first()
+    if not owner:
+        raise HTTPException(status_code=404, detail="회원을 찾을 수 없습니다.")
+    sub = db.query(models.Subscription).filter(models.Subscription.user_id == owner.id).first()
+    pay = (db.query(models.Payment)
+           .filter(models.Payment.user_id == owner.id, models.Payment.package_id.like("sub_%"))
+           .order_by(models.Payment.id.desc()).first())
+    if not pay:
+        raise HTTPException(status_code=404, detail="환불할 구독 결제가 없습니다.")
+    cancellable = max(0, (pay.amount or 0) - (pay.cancelled_amount or 0))
+    live = bool(sub and sub.status in SUB_LIVE_STATUSES)
+    info = {"order_id": pay.order_id, "amount": pay.amount, "cancellable": cancellable,
+            "paid_at": pay.created_at.isoformat() if pay.created_at else "", "sub_live": live}
+    if body.dry_run:
+        return info
+    if cancellable <= 0 and not live:
+        raise HTTPException(status_code=400, detail="이미 환불했고 구독도 종료된 상태입니다.")
+    refunded = 0
+    if cancellable > 0:
+        if not PORTONE_SECRET_KEY:
+            raise HTTPException(status_code=500, detail="PORTONE_SECRET_KEY 환경변수가 설정되어 있지 않습니다.")
+        payload = {"reason": (body.reason or "관리자 환불 및 구독 종료")[:200]}
+        if PORTONE_STORE_ID:
+            payload["storeId"] = PORTONE_STORE_ID
+        try:
+            async with httpx.AsyncClient(timeout=30) as client:
+                resp = await client.post(f"{PORTONE_API_BASE}/payments/{_urlquote(pay.order_id, safe='')}/cancel",
+                                         headers={"Authorization": f"PortOne {PORTONE_SECRET_KEY}", "Content-Type": "application/json"},
+                                         json=payload)
+        except Exception as e:
+            raise HTTPException(status_code=502, detail=f"포트원 서버에 연결하지 못했습니다: {e}")
+        if resp.status_code in (200, 201):
+            refunded = cancellable
+            pay.cancelled_amount = (pay.cancelled_amount or 0) + cancellable
+            pay.cancelled_at = datetime.utcnow()
+            db.commit()
+        elif "ALREADY_CANCELLED" in (resp.text or "").upper():
+            await sync_payment_cancelled(pay, db)          # 포트원 콘솔에서 먼저 취소한 경우 — 기록만 맞추고 종료로 진행
+        else:
+            raise HTTPException(status_code=400, detail=f"포트원 결제 취소 실패 (status={resp.status_code}) {(resp.text or '')[:200]} — 구독은 그대로 두었습니다.")
+    ended = False
+    if live:
+        _sub_finish(db, sub, owner, f"관리자 전액 환불 + 즉시 종료 ({pay.order_id}, {refunded:,}원)")
+        ended = True
+    print(f"[sub] 관리자 환불+종료: user={owner.id} {pay.order_id} 환불 {refunded}원 종료={ended}")
+    return {**info, "refunded": refunded, "sub_ended": ended}
+
+
 class AdminSubCancelBody(BaseModel):
     email: str
     immediate: bool = False   # True면 즉시 종료, False면 이용기간 종료 시 해지

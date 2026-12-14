@@ -1318,7 +1318,8 @@ function renderResult(d) {
          </p>
          <div class="quick-row">
            ${d.subscription.status === "cancel_scheduled" ? `<button class="btn-ghost" onclick="adminResumeSub()">해지 예약 취소 (구독 유지)</button>` : `<button class="btn-ghost" onclick="adminCancelSub(false)">이용기간 종료 시 해지</button>`}
-           <button class="btn-ghost" style="color:#A32D2D;" onclick="adminCancelSub(true)">즉시 종료(결제 중단)</button>
+           <button class="btn-ghost" style="color:#A32D2D;font-weight:700;" onclick="adminRefundEndSub()">전액 환불 + 즉시 종료</button>
+           <button class="btn-ghost" style="color:#A32D2D;" onclick="adminCancelSub(true)">즉시 종료(환불 없음)</button>
          </div>`
     : d.team && d.team.role !== "owner"
       ? `<p style="font-size:12px;color:#7a8ca3;margin-bottom:10px;">이 회원은 <b>${d.team.owner_email}</b> 팀의 팀원입니다. 요금제는 팀 대표 계정에서 지정하세요.</p>`
@@ -1439,6 +1440,24 @@ async function deleteUser() {
   } catch (e) {
     toast("오류: " + e.message);
   }
+}
+
+// 가장 최근 구독 결제를 포트원에서 전액 취소 → 구독 즉시 종료 (취소 실패 시 구독은 그대로)
+async function adminRefundEndSub() {
+  let q;
+  try { q = await api("POST", "/admin/subscription/refund-end", { email: currentEmail, dry_run: true }); }
+  catch (e) { toast("오류: " + e.message); return; }
+  const won = n => Number(n || 0).toLocaleString("ko-KR") + "원";
+  const when = q.paid_at ? q.paid_at.slice(0, 10) : "";
+  const msg = q.cancellable > 0
+    ? `${currentEmail} 회원에게 전액 환불하고 구독을 즉시 종료할까요?\n\n환불: ${won(q.cancellable)} (결제일 ${when}, 결제금액 ${won(q.amount)})\n포트원에서 실제로 카드 결제가 취소되며 되돌릴 수 없습니다.\n다음 결제 예약 해지 · 카드 삭제 · 요금제 해제가 함께 처리됩니다.`
+    : `가장 최근 구독 결제(${won(q.amount)})는 이미 환불되어 있습니다.\n구독만 즉시 종료할까요?`;
+  if (!confirm(msg)) return;
+  try {
+    const d = await api("POST", "/admin/subscription/refund-end", { email: currentEmail });
+    toast((d.refunded ? `${won(d.refunded)} 환불 완료` : "환불할 금액 없음") + (d.sub_ended ? " · 구독 즉시 종료" : ""));
+    searchUser();
+  } catch (e) { toast("오류: " + e.message); }
 }
 
 async function adminCancelSub(immediate) {
