@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <script>/* 로그인 상태로 새로고침할 때 첫 화면(소개 페이지)이 잠깐 보이지 않게 */ try { if (localStorage.getItem("fa_token") || sessionStorage.getItem("fa_token")) document.documentElement.classList.add("fa-boot"); } catch (e) {} setTimeout(function () { document.documentElement.classList.remove("fa-boot"); }, 4000);</script>
 <style>.fa-boot .page { visibility: hidden; } html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }</style>
+<script>/* 새로고침하면 이전 스크롤 위치로 돌아가지 않고 맨 위에서 시작 */ try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {} window.addEventListener("load", function () { if (!location.hash) window.scrollTo(0, 0); });</script>
 <script>/* 아이폰 사파리는 확대 금지 설정을 무시해서 두 손가락 확대를 직접 막음 */ document.addEventListener("gesturestart", function (e) { e.preventDefault(); }, { passive: false });</script>
 <!-- 앱 설치(PWA) -->
 <link rel="manifest" href="manifest.webmanifest" />
