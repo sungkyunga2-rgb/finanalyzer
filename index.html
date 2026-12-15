@@ -7100,17 +7100,15 @@ function htRtOpen() {
     rv.checks.map((x, i) => `<div class="rt-row"><span class="rt-mark ${x.s}">${mark[x.s] || ""}</span><div><b>${escapeHtml(x.t)}</b><small>${escapeHtml(x.d || "")}</small>${
       x.k === "other_biz" && (x.s === "check" || x.mine) ? `<div style="display:flex;gap:6px;margin-top:6px;">
         <button type="button" class="btn" style="padding:4px 10px;font-size:12px;${x.mine && x.s === "ok" ? "background:#E3F4EA;color:#1E7A46;" : ""}" onclick="htRtSet(${i}, false)">다른 사업자 없음</button>
-        <button type="button" class="btn" style="padding:4px 10px;font-size:12px;${x.mine && x.s === "no" ? "background:#FBE5E5;color:#A32D2D;" : ""}" onclick="htRtSet(${i}, true)">있음</button></div>` : ""}</div></div>`).join("");
+        <button type="button" class="btn" style="padding:4px 10px;font-size:12px;${x.mine && x.s === "no" ? "background:#FBE5E5;color:#A32D2D;" : ""}" onclick="htRtSet(${i}, true)">다른 사업자 1개 이상</button></div>` : ""}</div></div>`).join("");
   document.getElementById("rt-modal").classList.remove("hidden");
 }
 // 폐업 사업장이 확인되지 않았을 때 — 같은 요건 항목을 직접 골라 바로 충족/미충족 확인 (Pro)
 const HT_RT_MANUAL = [
   { k: "age7", t: "재창업 기업 업력 7년 미만", ok: "7년 미만", no: "7년 이상" },
   { k: "same_rep", t: "폐업기업 대표 = 현재 대표", ok: "같아요", no: "달라요" },
-  { k: "industry", t: "폐업기업 업종 지원 대상", ok: "지원 대상 업종", no: "제외 업종" },
   { k: "sales", t: "폐업기업 매출실적", ok: "있어요", no: "없어요" },
-  { k: "other_biz", t: "신청 사업자 외 다른 사업자 없음", ok: "다른 사업자 없음", no: "있음" },
-  { k: "real", t: "실제 재창업 (번호만 변경 아님)", ok: "새로 창업", no: "번호만 변경 (법인전환 등)" },
+  { k: "other_biz", t: "현재 다른 사업자 없음", ok: "다른 사업자 없음", no: "다른 사업자 1개 이상" },
 ];
 function htRtStatus(rv) {
   const ss = rv.checks.map(c => c.s);
