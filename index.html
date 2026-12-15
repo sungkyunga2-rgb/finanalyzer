@@ -6941,6 +6941,10 @@ function htAuthApply(res) {
   htAskMissingAfterAuth();
 }
 
+// 추가 정보 팝업의 업체·대표자 정보 — [입력 칸 id, 이름, 종류]
+const HT_MQ_BASIC = [["ht-company", "회사이름", "text", "예: (주)피나"], ["ht-rep", "대표자명", "text", "예: 홍길동"], ["ht-biz", "사업자등록번호", "text", "123-45-67890"],
+  ["ht-industry", "업태", "text", "예: 음식점업"], ["ht-item", "종목", "text", "예: 커피 전문점"], ["founded", "창업년월", "founded"], ["ht-location", "사업장 소재지", "select"],
+  ["ht-age", "대표자 나이", "age"], ["ht-rep-assets", "보유 자산 (집, 차량)", "text", "예: 아파트 자가"]];
 // 추가 정보 팝업의 '해당되는 사항' 체크 → 입력 칸 (체크박스 또는 노란우산 선택)
 const HT_MQ_CHECKS = [["ht-woman", "여성기업"], ["ht-disabled", "장애인기업"], ["ht-rt-restart", "재창업 (폐업 이력)"], ["ht-umbrella", "노란우산공제 가입"], ["ht-smart", "스마트기술 활용"]];
 function htMqChecked(id) { const el = document.getElementById(id); if (!el) return false; return el.tagName === "SELECT" ? el.value === "yes" : !!el.checked; }
@@ -6950,7 +6954,7 @@ function htMqApply(id, on) {
   else { if (el.checked === on) return; el.checked = on; }
   el.dispatchEvent(new Event("change", { bubbles: true }));
 }
-// 인증·서류로 확인되지 않은 정보(신용점수·기대출·직원 수·세금 체납)가 비어 있으면 팝업에서 바로 입력 — 안내창(불러오지 못한 항목)이 떠 있으면 닫힌 뒤에
+// 인증·서류로 확인되지 않은 정보(업체·대표자 정보 빈 칸, 신용점수·기대출·직원 수·세금 체납)가 비어 있으면 팝업에서 바로 입력 — 안내창(불러오지 못한 항목)이 떠 있으면 닫힌 뒤에
 function htAskMissingAfterAuth() {
   const val = id => ((document.getElementById(id) || {}).value || "").trim();
   const none = document.getElementById("ht-loans-none");
@@ -6960,8 +6964,10 @@ function htAskMissingAfterAuth() {
     loan: !(none && none.checked) && !loans.length,
     emp: !val("ht-employees"),
     arr: !document.querySelector('input[name="ht-arrears"]:checked'),
+    // 업체 정보·대표자 정보 중 빈 칸 (다른 칸은 비어 있어도 팝업을 띄우지 않음)
+    basic: HT_MQ_BASIC.filter(([id]) => id === "founded" ? !val("ht-founded") : !val(id)),
   };
-  if (!need.score && !need.loan && !need.emp && !need.arr) return;
+  if (!need.score && !need.loan && !need.emp && !need.arr && !need.basic.length) return;
   const show = () => {
     const a = document.getElementById("faAlert");
     if (a && a.style.display === "flex") return setTimeout(show, 300);
@@ -6976,6 +6982,8 @@ function htAskMissingAfterAuth() {
         #htMissAsk .mq-t { font-size:14.5px; font-weight:700; margin-bottom:8px; }
         #htMissAsk .mq-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
         #htMissAsk label.mq-f { display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--text2); font-weight:600; }
+        #htMissAsk select { height:42px; border:1px solid var(--border-strong,#cfd6df); border-radius:8px; padding:0 8px; font-size:15px; font-family:inherit; width:100%; box-sizing:border-box; background:#fff; color:var(--text); }
+        #htMissAsk div.mq-f { display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--text2); font-weight:600; }
         #htMissAsk input[type=text], #htMissAsk input[type=number] { height:42px; border:1px solid var(--border-strong,#cfd6df); border-radius:8px; padding:0 10px; font-size:15px; font-family:inherit; width:100%; box-sizing:border-box; }
         #htMissAsk .mq-seg { display:flex; gap:8px; margin-bottom:8px; }
         #htMissAsk .mq-seg button { flex:1; height:40px; border:1px solid var(--border-strong,#cfd6df); background:#fff; border-radius:8px; font-size:14px; font-weight:600; font-family:inherit; cursor:pointer; color:var(--text); }
@@ -6989,6 +6997,14 @@ function htAskMissingAfterAuth() {
       <div class="fa-alert mq-box" role="dialog" aria-modal="true">
         <div style="font-size:17px;font-weight:800;margin-bottom:4px;">추가 정보를 입력해 주세요</div>
         <div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:4px;">아직 확인되지 않은 정보예요. 입력하면 예상 한도와 신청 가능 기관이 더 정확해져요.</div>
+        ${need.basic.length ? sec("업체 · 대표자 정보", `<div class="mq-row">${need.basic.map(([id, lab, kind, ph]) => {
+            const esc = v => String(v || "").replace(/"/g, "&quot;");
+            if (kind === "select") return `<label class="mq-f">${lab}<select id="mq-b-${id}">${document.getElementById(id).innerHTML}</select></label>`;
+            if (kind === "founded") { try { htBuildFoundedSelects(); } catch (e) {} return `<div class="mq-f">${lab}<div style="display:flex;gap:4px;"><select id="mq-b-fy" style="flex:1.3;">${document.getElementById("ht-founded-y").innerHTML}</select><select id="mq-b-fm" style="flex:1;">${document.getElementById("ht-founded-m").innerHTML}</select></div></div>`; }
+            if (kind === "age") return `<label class="mq-f">${lab}<input type="text" inputmode="numeric" maxlength="10" id="mq-b-age" placeholder="출생연도 (예: 1987)" /></label>`;
+            const wide = id === "ht-company" || id === "ht-rep-assets" ? ' style="grid-column:span 2;"' : "";
+            return `<label class="mq-f"${wide}>${lab}<input type="text" id="mq-b-${id}" placeholder="${esc(ph)}" /></label>`;
+          }).join("")}</div>`) : ""}
         ${need.score ? sec("대표자 신용점수", `<div class="mq-row"><label class="mq-f">KCB<input type="text" inputmode="numeric" maxlength="4" id="mq-kcb" placeholder="예: 820" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)" /></label><label class="mq-f">NICE<input type="text" inputmode="numeric" maxlength="4" id="mq-nice" placeholder="예: 850" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)" /></label></div>`) : ""}
         ${need.loan ? sec("기대출 현황", `<div class="mq-seg"><button type="button" id="mq-loan-no">없음</button><button type="button" id="mq-loan-yes">있음</button></div>
             <div class="mq-loan" id="mq-loan-box" style="display:none;">
@@ -7025,6 +7041,19 @@ function htAskMissingAfterAuth() {
         htRenderLoans(list);
       }
       if (need.emp) setField("ht-employees", g("mq-emp"));
+      need.basic.forEach(([id, , kind]) => {
+        if (kind === "founded") {
+          const y = g("mq-b-fy"), m = g("mq-b-fm"); if (!y || !m) return;
+          document.getElementById("ht-founded-y").value = y; document.getElementById("ht-founded-m").value = m; htSyncFounded();
+          document.getElementById("ht-founded-y").dispatchEvent(new Event("change", { bubbles: true }));
+        } else if (kind === "age") {
+          const b = document.getElementById("ht-age-birth"), v = g("mq-b-age"); if (!b || !v) return;
+          b.value = v; htAgeCalc(b);
+        } else if (kind === "select") {
+          const v = g("mq-b-" + id), el = document.getElementById(id); if (!v || !el) return;
+          el.value = v; el.dispatchEvent(new Event("change", { bubbles: true }));
+        } else setField(id, g("mq-b-" + id));
+      });
       if (need.arr && arrMode) {
         const r = document.querySelector(`input[name="ht-arrears"][value="${arrMode === "yes" ? "has" : "none"}"]`);
         if (r) { r.checked = true; htToggleArrears(); r.dispatchEvent(new Event("change", { bubbles: true })); }
