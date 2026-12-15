@@ -5788,6 +5788,7 @@ function htResetForm() {
   htShowInd2(false);
   htToggleFin(false);
   if (typeof htAuthState === "object") { htAuthState.pending = null; htAuthState.bizChosen = false; }
+  htAuthDone = false;
   window.scrollTo({ top: (document.getElementById("hometaxSection").getBoundingClientRect().top + window.scrollY - 80), behavior: "smooth" });
   toast("입력 내용을 초기화했어요.");
 }
@@ -6934,6 +6935,7 @@ function htAuthApply(res) {
   else toast(res.cached ? "오늘 조회한 결과로 입력 칸을 채웠어요. (다시 조회하지 않아 추가 요금 없음)" : "인증 정보로 입력 칸을 채웠어요. 확인한 뒤 분석해 주세요.");
   if (f._business_list && f._business_list.length > 1 && !htAuthState.bizChosen) htBizPickOpen(f._business_list, f.business_number);
   htAuthState.bizChosen = false;
+  htAuthDone = true;
   htWizAfterFill();
   htAskMissingAfterAuth();
 }
@@ -7027,6 +7029,7 @@ function htAskMissingAfterAuth() {
 
 // 재창업 요건 검토 — 폐업사실증명으로 확인한 결과. Basic은 결과만, Pro는 눌러서 검토 내역
 let htRestartReview = null;
+let htAuthDone = false;        // 이번 입력에서 간편인증·공동인증서로 홈택스 자료를 불러왔는지 (재창업 안내 문구 구분용)
 let htArrearsLocal = null;     // 지방세 체납 ("has"/"none") — 공동인증서 조회 결과
 const HT_RT_LABEL = { ok: "요건 충족", check: "확인 필요", no: "요건 미충족" };
 function htRtRender() {
@@ -7046,8 +7049,12 @@ function htRtOpen() {
   const rv = htRestartReview;
   if (!rv || !rv.checks) {
     document.querySelector("#rt-modal .modal-title").textContent = "재창업 요건 검토";
-    document.getElementById("rt-modal-body").innerHTML = `<div class="rt-closed">홈택스에서 확인된 폐업 사업장이 없어요.<br>
-      <span style="color:var(--text3);font-size:12px;">간편인증·공동인증서로 자료를 불러오면 대표자 명의 폐업사실증명으로 재창업 요건을 자동으로 검토해요. 폐업 이력이 다른 명의(법인 이사 등)라면 서류로 확인해 주세요.</span></div>`;
+    // 인증으로 불러왔는데 폐업 내역이 없을 때 / 아직 인증 전(직접 체크)일 때 문구를 나눔
+    document.getElementById("rt-modal-body").innerHTML = htAuthDone
+      ? `<div class="rt-closed">홈택스에서 대표자 명의로 폐업한 사업장이 확인되지 않았어요.<br>
+          <span style="color:var(--text3);font-size:12px;">폐업 이력이 다른 명의(법인 이사, 공동대표 등)이거나 오래전 일이라면 폐업사실증명원을 서류로 올려 주세요. 올리기 전까지는 직접 체크한 '재창업'으로 분석에 반영돼요.</span></div>`
+      : `<div class="rt-closed">재창업으로 체크했어요. 아직 폐업 이력은 확인되지 않았어요.<br>
+          <span style="color:var(--text3);font-size:12px;">간편인증·공동인증서로 홈택스 자료를 불러오면 대표자 명의 폐업 이력과 재창업 요건(폐업 시기 등)을 자동으로 검토해요. 폐업사실증명원을 서류로 올려도 돼요. 그 전까지는 직접 체크한 '재창업'으로 분석에 반영돼요.</span></div>`;
     document.getElementById("rt-modal").classList.remove("hidden");
     return;
   }
