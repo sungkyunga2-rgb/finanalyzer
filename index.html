@@ -4315,6 +4315,7 @@ function htFillFromFinancial(d) {
   if (d.business_number) {
     const digits = String(d.business_number).replace(/\D/g, "");
     setText("ht-biz", digits.length === 10 ? digits.slice(0, 3) + "-" + digits.slice(3, 5) + "-" + digits.slice(5) : d.business_number);
+    htBizTypeFromNum();          // 재무제표의 사업자번호로 개인/법인 선택
   }
   // 연도별 매출 — 서류의 사업연도 칸에 맞춰 넣음 (여러 연도가 한 파일에 있으면 모두)
   const ry = (Array.isArray(d.revenue_by_year) ? d.revenue_by_year : []).filter(r => r && r.year && num(r.revenue) !== null);
@@ -5823,7 +5824,18 @@ function htFillForm(input) {
   htShowInd2(!!(input.industry2 || input.item2), true);
   if (!document.getElementById("ht-ytd-year").value) document.getElementById("ht-ytd-year").value = new Date().getFullYear();
   htRtRender();
+  htBizTypeFromNum();
 }
+// 사업자등록번호 가운데 두 자리로 개인/법인 자동 선택 (81~88 법인, 01~79·89~99 개인 / 80 등은 그대로)
+function htBizTypeFromNum() {
+  const d = ((document.getElementById("ht-biz") || {}).value || "").replace(/\D/g, "");
+  if (d.length !== 10) return;
+  const m = Number(d.slice(3, 5));
+  const v = htIsCorpBiz(d) ? "corp" : (m <= 79 || m >= 89) ? "personal" : "";
+  const r = v && document.querySelector(`input[name="ht-biztype"][value="${v}"]`);
+  if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); }
+}
+document.addEventListener("input", e => { if (e.target && e.target.id === "ht-biz") htBizTypeFromNum(); });
 
 // 두 번째 업태·종목 칸 보이기/숨기기 (keep: 숨길 때 값 유지)
 function htShowInd2(on, keep) {
