@@ -8222,7 +8222,7 @@ function renderHometaxResults(r, input) {
   const wrap = document.getElementById("ht-results");
   wrap.innerHTML = htResultCardHTML(r, input, faFullAccess(input)) + `
     <p class="note" style="margin-bottom:12px;">※ 입력하신 자료를 기준으로 자동 계산한 참고용 분석이며, 실제 심사 결과와 다를 수 있습니다.</p>
-    <div style="display:flex;gap:8px;margin-bottom:24px;">
+    <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-bottom:24px;">
       <button class="btn" onclick="${htWizOn() ? "htWizGo(2)" : "window.scrollTo({top:0,behavior:'smooth'})"}">${htWizOn() ? "← 입력 수정하기" : "↑ 입력 수정하기"}</button>
       ${htWizOn() ? `<button class="btn" onclick="htResetForm()">새로 분석하기</button>` : ""}
     </div>`;
