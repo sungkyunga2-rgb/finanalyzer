@@ -1599,10 +1599,10 @@
         <div class="ht-head"><span class="ht-head-ic">💳</span><span class="ht-head-t">신용점수</span><span class="ht-head-s">대표자 신용</span></div>
         <div class="ht-body">
           <div class="ht-line">
-            <label class="ht-f"><span>대표 KCB</span><input type="text" inputmode="numeric" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" id="ht-kcb" placeholder="850" /></label>
-            <label class="ht-f"><span>대표 NICE</span><input type="text" inputmode="numeric" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" id="ht-nice" placeholder="870" /></label>
-            <label class="ht-f"><span>공동대표·배우자 KCB</span><input type="text" inputmode="numeric" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" id="ht-co-kcb" placeholder="-" /></label>
-            <label class="ht-f"><span>공동대표·배우자 NICE</span><input type="text" inputmode="numeric" maxlength="4" oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)" id="ht-co-nice" placeholder="-" /></label>
+            <label class="ht-f"><span>대표 KCB</span><input type="text" inputmode="numeric" maxlength="4" oninput="htScoreInput(this)" id="ht-kcb" placeholder="850" /></label>
+            <label class="ht-f"><span>대표 NICE</span><input type="text" inputmode="numeric" maxlength="4" oninput="htScoreInput(this)" id="ht-nice" placeholder="870" /></label>
+            <label class="ht-f"><span>공동대표·배우자 KCB</span><input type="text" inputmode="numeric" maxlength="4" oninput="htScoreInput(this)" id="ht-co-kcb" placeholder="-" /></label>
+            <label class="ht-f"><span>공동대표·배우자 NICE</span><input type="text" inputmode="numeric" maxlength="4" oninput="htScoreInput(this)" id="ht-co-nice" placeholder="-" /></label>
           </div>
           <div class="ht-line">
             <label class="ht-f"><span>신용회복</span>
@@ -5826,6 +5826,12 @@ function htFillForm(input) {
   htRtRender();
   htBizTypeFromNum();
 }
+// 신용점수 칸 — 숫자만, 1000점까지 (넘으면 마지막 입력을 지움)
+function htScoreInput(el) {
+  let v = String(el.value).replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 4);
+  while (v && Number(v) > 1000) v = v.slice(0, -1);
+  if (el.value !== v) el.value = v;
+}
 // 사업자등록번호 가운데 두 자리로 개인/법인 자동 선택 (81~88 법인, 01~79·89~99 개인 / 80 등은 그대로)
 function htBizTypeFromNum() {
   const d = ((document.getElementById("ht-biz") || {}).value || "").replace(/\D/g, "");
@@ -7019,7 +7025,7 @@ function htAskMissingAfterAuth() {
             const tip = id === "ht-rep-assets" ? `<span class="mq-note" style="margin-top:0;font-weight:400;">없는 경우는 비워두셔도 됩니다.</span>` : "";
             return `<label class="mq-f"${wide}>${lab}<input type="text" id="mq-b-${id}" placeholder="${esc(ph)}" />${tip}</label>`;
           }).join("")}</div>`) : ""}
-        ${need.score ? sec("대표자 신용점수", `<div class="mq-row"><label class="mq-f">KCB<input type="text" inputmode="numeric" maxlength="4" id="mq-kcb" placeholder="예: 820" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)" /></label><label class="mq-f">NICE<input type="text" inputmode="numeric" maxlength="4" id="mq-nice" placeholder="예: 850" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)" /></label></div>`) : ""}
+        ${need.score ? sec("대표자 신용점수", `<div class="mq-row"><label class="mq-f">KCB<input type="text" inputmode="numeric" maxlength="4" id="mq-kcb" placeholder="예: 820" oninput="htScoreInput(this)" /></label><label class="mq-f">NICE<input type="text" inputmode="numeric" maxlength="4" id="mq-nice" placeholder="예: 850" oninput="htScoreInput(this)" /></label></div>`) : ""}
         ${need.loan ? sec("기대출 현황", `<div class="mq-seg"><button type="button" id="mq-loan-no">없음</button><button type="button" id="mq-loan-yes">있음</button></div>
             <div class="mq-loan" id="mq-loan-box" style="display:none;">
               <label>신용대출${money("mq-l-personal")}</label><label>사업자대출${money("mq-l-business")}</label><label>정책자금${money("mq-l-policy")}</label>
