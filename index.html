@@ -7691,7 +7691,7 @@ function htBasicNote(L, printable) {
   if (L.tier !== "basic") {       // Pro — 화면에서만 같은 자리에 상담 신청 (리포트·샘플에는 안 넣음)
     if (printable || userTier !== "pro") return "";
     return `<div style="margin-top:10px;background:#F4F7FB;border:1px solid #dbe4ef;border-radius:10px;padding:10px 12px;font-size:13.5px;color:#3d4b5c;line-height:1.6;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-    <span style="flex:1 1 220px;">자금 신청 준비와 진행은 전문가 상담으로 함께 도와드려요.</span>
+    <span style="flex:1 1 220px;font-weight:600;">전문가의 도움이 필요하다면?</span>
     <button type="button" style="${bs}" onclick="htConsultOpen()">상담 신청하기 ›</button></div>`;
   }
   return `<div style="margin-top:10px;background:#F4F7FB;border:1px solid #dbe4ef;border-radius:10px;padding:10px 12px;font-size:13.5px;color:#3d4b5c;line-height:1.6;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
