@@ -2126,11 +2126,7 @@ def _ht_hope_return(inp, today=None):
     debt = bool(_ht_s(ar.get("other")))
     mk = lambda s, note: {"s": s, "note": note}
     items = []
-    # ❶ 재창업(폐업 후 신규) — 공고 마감일까지 모든 사업자 폐업 상태여야 함
-    if common: r1 = mk("no", common)
-    elif bam is not None and bam < 2: r1 = mk("cond", "영업 60일이 지난 뒤 지금 사업장(다른 사업장 포함)을 모두 폐업하면 신청할 수 있어요")
-    else: r1 = mk("cond", "공고 마감 전까지 지금 사업장(다른 사업장 포함)을 모두 폐업하면 신청할 수 있어요")
-    items.append(dict(r1, key="restart", name="재창업(폐업 후 신규)"))
+    # (재창업(폐업 후 신규) 트랙은 표시 안 함 — 분석 대상은 모두 운영 중인 사업자라 해당 없음)
     # ❷ 업종전환 — 사업개시 60일 경과 + 협약기간 내 다른 업종으로 업태 변경
     if common: r2 = mk("no", common)
     elif bam is not None and bam < 2: r2 = mk("no", "사업 개시 60일이 지나야 신청할 수 있어요")
