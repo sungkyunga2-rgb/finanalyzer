@@ -1985,8 +1985,8 @@ def _ht_weak_review(inp, ctx, bam, score, youth):
     warns = [t for t in ("신용점수", "업력") if st[t] == "warn"]
     if st["신용점수"] == "no":
         level = "low"                                   # 신용점수 미달은 첫거래여도 어려움
-    elif first and bam is not None and bam >= 84:
-        level = "mid"                                   # 첫거래여도 업력 7년 이상이면 '보통'
+    elif first and ((bam is not None and bam >= 84) or (score is not None and score < 700)):
+        level = "mid"                                   # 첫거래여도 업력 7년 이상이거나 신용점수 600점대면 '보통'
     elif first:
         # 첫거래면 기본 '높음' — 주의 항목이 있어도 하나는 가점 없이도, 둘은 가점이 있으면 '높음'
         level = "high" if len(warns) <= 1 or (bonus and len(warns) == 2) else "mid"
