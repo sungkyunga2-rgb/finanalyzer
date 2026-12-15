@@ -1332,9 +1332,7 @@
         <button type="button" class="btn ht-sample-btn" onclick="htSampleOpen()" style="padding:5px 11px;font-size:13.5px;border-radius:999px;background:#FFF6DA;border-color:#F3DFA6;color:#7A4F00;font-weight:700;">📄 샘플 보기</button></div>
       <button type="button" class="btn" id="ht-reset-btn" onclick="htResetForm()" style="padding:6px 12px;font-size:14px;white-space:nowrap;">↺ 입력 초기화</button>
     </div>
-    <p style="font-size:14px;color:var(--text2);margin-bottom:1.25rem;line-height:1.6;">
-      인증 한 번이면 AI가 업체를 분석해 드려요.
-    </p>
+    <div style="height:12px;"></div>
 
     <!-- Basic 3단계 진행 표시 -->
     <div id="ht-wiz-bar" class="ht-wiz-bar hidden">
@@ -1351,11 +1349,11 @@
       </p>
       <div class="ht-auto-btns" style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" class="btn btn-primary" onclick="htStartAuto('direct')">🔐 본인 인증하기</button>
-        <button type="button" class="btn ht-loan-btn" onclick="htLoanOpen()">🏦 대출현황 불러오기<small>(법인 · 공동인증서만 가능)</small></button>
+        <button type="button" class="btn ht-loan-btn" onclick="htLoanOpen()">🏦 대출현황 불러오기</button>
       </div>
       <div style="border-top:1px solid var(--border);margin-top:14px;padding-top:12px;">
         <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px;">📄 서류로 채우기</div>
-        <p style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:8px;">서류를 올리면 AI가 읽어서 아래 칸을 채워드려요.</p>
+        <div style="height:4px;"></div>
       <div id="incomeDocBox">
         <input type="file" id="finDocInput" accept="image/*,application/pdf" multiple style="display:none" />
         <input type="file" id="creditDocInput" accept="image/*,application/pdf" multiple style="display:none" />
