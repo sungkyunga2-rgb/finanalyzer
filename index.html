@@ -9673,6 +9673,7 @@ async function submitContactUs() {
         history_id: attachId,
         consult: !!window.__consultMode,
         report_pdf: reportImg,
+        incall_notes: attachId && window.__htLast && window.__htLast.r ? (window.__htLast.r.flags || []).filter(f => f.level === "warn" || f.level === "danger").map(f => `${f.title} — ${f.text}`) : [],
       }),
     });
     if (!res.ok) throw new Error("failed");

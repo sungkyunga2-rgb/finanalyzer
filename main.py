@@ -6547,6 +6547,7 @@ class ContactUsBody(BaseModel):
     consult: bool = False
     report_image: Optional[str] = None  # (예전) 리포트 이미지 JPEG base64
     report_pdf: Optional[str] = None    # 상담 신청 — 함께 보낸 리포트 PDF(base64). 노션에만 올리고 서버에는 저장 안 함
+    incall_notes: list = []             # 상담 신청 — 인콜일지 '확인 필요 항목' (분석 화면의 주의 항목)
 
 SITE_URL = (os.getenv("SITE_URL") or "https://sungkyunga2-rgb.github.io/finanalyzer/").rstrip("/") + "/"
 
@@ -6654,8 +6655,33 @@ def _consult_fields(msg: str, email: str, hist: Optional[dict], user) -> dict:
         "대표자": rep_nm,
     }
 
-def _notion_consult(msg: str, email: str, hist: Optional[dict], hist_url: str, user, image_b64: Optional[str], is_pdf: bool = False):
-    """상담 신청을 노션 신규고객 데이터베이스에 추가 (실패해도 상담 접수에는 영향 없음)"""
+def _notion_attach(page_id: str, raw: bytes, fname: str, ctype: str, caption: str, block_type: str):
+    """노션 페이지에 파일 첨부 — 토론(댓글)에 올리고, 안 되면 페이지 본문에 블록으로"""
+    if len(raw) > 5 * 1024 * 1024:
+        print(f"[notion] {fname} 5MB 초과로 올리지 않음 ({len(raw)} bytes)")
+        return
+    r = _notion("POST", "/file_uploads", json={"filename": fname, "content_type": ctype})
+    if r.status_code != 200:
+        print(f"[notion] 파일 업로드 생성 실패 {r.status_code}: {r.text[:300]}")
+        return
+    fid = r.json().get("id")
+    r = _notion("POST", f"/file_uploads/{fid}/send", files={"file": (fname, raw, ctype)})
+    if r.status_code != 200:
+        print(f"[notion] 파일 전송 실패 {r.status_code}: {r.text[:300]}")
+        return
+    r = _notion("POST", "/comments", json={"parent": {"page_id": page_id},
+                                           "rich_text": [{"text": {"content": caption}}],
+                                           "attachments": [{"file_upload_id": fid, "type": "file_upload"}]})
+    if r.status_code != 200:      # 댓글 권한이 없거나 실패 → 페이지 본문에
+        print(f"[notion] 토론 첨부 실패 {r.status_code}: {r.text[:300]} → 본문에 넣음")
+        r = _notion("PATCH", f"/blocks/{page_id}/children", json={"children": [
+            {"object": "block", "type": block_type, block_type: {"type": "file_upload", "file_upload": {"id": fid}}}]})
+        if r.status_code != 200:
+            print(f"[notion] 본문 첨부 실패 {r.status_code}: {r.text[:300]}")
+
+
+def _notion_consult(msg: str, email: str, hist: Optional[dict], hist_url: str, user, image_b64: Optional[str], is_pdf: bool = False, incall_notes: Optional[list] = None):
+    """상담 신청을 노션 신규고객 데이터베이스에 추가 + 리포트·인콜일지 첨부 (실패해도 상담 접수에는 영향 없음)"""
     if not (NOTION_TOKEN and _notion_db_id()):
         return
     try:
@@ -6676,33 +6702,29 @@ def _notion_consult(msg: str, email: str, hist: Optional[dict], hist_url: str, u
             print(f"[notion] 페이지 생성 실패 {r.status_code}: {r.text[:400]}")
             return
         page_id = r.json().get("id")
-        if not image_b64:
-            return
-        raw = _b64.b64decode(image_b64.split(",")[-1])
-        if len(raw) > 5 * 1024 * 1024:
-            print(f"[notion] 리포트 파일이 5MB를 넘어 올리지 않음 ({len(raw)} bytes)")
-            return
-        ctype = "application/pdf" if is_pdf else "image/jpeg"
-        fname = f"분석리포트_{_re.sub(r'[^0-9A-Za-z가-힣]+', '', f['사업자명'] or 'report')[:30] or 'report'}.{'pdf' if is_pdf else 'jpg'}"
-        r = _notion("POST", "/file_uploads", json={"filename": fname, "content_type": ctype})
-        if r.status_code != 200:
-            print(f"[notion] 파일 업로드 생성 실패 {r.status_code}: {r.text[:300]}")
-            return
-        fid = r.json().get("id")
-        r = _notion("POST", f"/file_uploads/{fid}/send", files={"file": (fname, raw, ctype)})
-        if r.status_code != 200:
-            print(f"[notion] 파일 전송 실패 {r.status_code}: {r.text[:300]}")
-            return
-        r = _notion("POST", "/comments", json={"parent": {"page_id": page_id},
-                                               "rich_text": [{"text": {"content": "분석 리포트 (상담 신청 시 고객이 함께 보냄)"}}],
-                                               "attachments": [{"file_upload_id": fid, "type": "file_upload"}]})
-        if r.status_code != 200:      # 댓글 권한이 없거나 실패 → 페이지 본문에 이미지로
-            print(f"[notion] 토론 첨부 실패 {r.status_code}: {r.text[:300]} → 본문에 넣음")
-            bt = "pdf" if is_pdf else "image"
-            r = _notion("PATCH", f"/blocks/{page_id}/children", json={"children": [
-                {"object": "block", "type": bt, bt: {"type": "file_upload", "file_upload": {"id": fid}}}]})
-            if r.status_code != 200:
-                print(f"[notion] 본문 이미지 추가 실패 {r.status_code}: {r.text[:300]}")
+        safe = _re.sub(r'[^0-9A-Za-z가-힣]+', '', f['사업자명'] or '')[:30] or 'report'
+        if image_b64:
+            try:
+                raw = _b64.b64decode(image_b64.split(",")[-1])
+                _notion_attach(page_id, raw, f"분석리포트_{safe}.{'pdf' if is_pdf else 'jpg'}", "application/pdf" if is_pdf else "image/jpeg",
+                               "분석 리포트 (상담 신청 시 고객이 함께 보냄)", "pdf" if is_pdf else "image")
+            except Exception as e:
+                print(f"[notion] 리포트 첨부 오류: {e!r}")
+        # 인콜일지 — 함께 보낸 원클릭 분석 입력으로 바로 만들어 첨부 (서버에 저장 안 함)
+        inp = (hist or {}).get("hometax")
+        if isinstance(inp, dict) and inp:
+            try:
+                try:
+                    L = _ht_clean(ht_estimate_limit(dict(inp)))
+                except Exception as e:
+                    print(f"[notion] 인콜일지 한도 계산 오류: {e!r}")
+                    L = {}
+                today = (datetime.utcnow() + timedelta(hours=9)).date()
+                raw = _incall_fill(inp, L, incall_notes or [], today)
+                _notion_attach(page_id, raw, f"인콜일지_{safe}_{today.strftime('%Y%m%d')}.docx",
+                               "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "인콜일지 (분석 내용으로 자동 작성)", "file")
+            except Exception as e:
+                print(f"[notion] 인콜일지 첨부 오류: {e!r}")
     except Exception as e:
         print(f"[notion] 상담 연동 오류: {e!r}")
 
@@ -6787,7 +6809,8 @@ User-Agent: {body.user_agent or '-'}
     if body.consult and NOTION_TOKEN:       # 노션 신규고객 표에 추가 — 응답을 기다리게 하지 않도록 뒤에서
         f64 = body.report_pdf or body.report_image
         f64 = f64 if (hist_url and f64 and len(f64) < 8_000_000) else None
-        _threading.Thread(target=_notion_consult, args=(msg, (body.email or "").strip(), hist_data, hist_url, cur_user, f64, bool(body.report_pdf)), daemon=True).start()
+        notes = [str(n)[:300] for n in (body.incall_notes or []) if str(n).strip()][:12]
+        _threading.Thread(target=_notion_consult, args=(msg, (body.email or "").strip(), hist_data, hist_url, cur_user, f64, bool(body.report_pdf), notes), daemon=True).start()
 
     return {"message": "문의가 접수되었습니다."}
 
