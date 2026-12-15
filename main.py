@@ -1943,21 +1943,19 @@ def _ht_small_biz(inp):
 
 def _ht_weak_review(inp, ctx, bam, score, youth):
     """신용취약소상공인자금 승인 가능성 검토 (실무 경험 기준, 공문 외) — 항목마다 문제 + 보완을 한 문장으로.
-    s: ok / warn / no. 기준 숫자는 화면에 내보내지 않음"""
+    s: ok / warn / no. 기준 숫자는 화면에 내보내지 않음.
+    판단 순서: 첫거래(가장 중요) > 신용점수 > 업력(7년 미만이면 무난) > 가점(보완)"""
     checks = []
     add = lambda t, s, d: checks.append({"t": t, "s": s, "d": d})
-    # ① 업력 — 1년 내외(6개월~1년 6개월) 우대
-    if bam is None:
-        add("업력", "warn", "창업년월을 입력하면 함께 판단해요")
-    elif bam < 6:
-        add("업력", "warn", f"업력 {bam}개월 — 아직 짧은 편이에요. 매출 실적이 몇 달 더 쌓인 뒤 신청하면 유리해요")
-    elif bam <= 18:
-        add("업력", "ok", f"업력 {bam // 12}년 {bam % 12}개월 — 우대받기 좋은 시기예요" if bam >= 12 else f"업력 {bam}개월 — 우대받기 좋은 시기예요")
-    elif bam <= 36:
-        add("업력", "warn", f"업력 {bam // 12}년 {bam % 12}개월 — 우대 시기는 지났어요. 최근 매출 흐름·사업 안정성을 자료로 보여주면 좋아요")
+    # ① 첫거래 — 정책기관(소진공·재단·신보·기보·중진공) 이용 이력 없음 → 가장 큰 우대
+    orgs_used = sorted({_ht_loan_org(l.get("org")) for l in ctx["loans"]} & {"sojin", "jaedan", "kodit", "kibo", "jungjin"})
+    nm = {"sojin": "소진공", "jaedan": "재단", "kodit": "신보", "kibo": "기보", "jungjin": "중진공"}
+    first = not orgs_used
+    if first:
+        add("첫거래", "ok", "정책자금 첫거래 기업이에요 — 가장 크게 우대받는 부분이에요")
     else:
-        add("업력", "no", f"업력 {bam // 12}년 — 업력이 길어 우대받기 어려워요. 최근 매출 회복·운영 계획을 구체적으로 준비하세요")
-    # ② 신용점수 — 700~800점대가 승인 가능성 가장 높음
+        add("첫거래", "no", f"{'·'.join(nm[o] for o in orgs_used)} 이용 이력이 있어 첫거래 우대를 받기 어려워요. 기존 자금의 사용처와 상환 상황을 정리해 설명할 수 있게 준비하세요")
+    # ② 신용점수 — 700점 이상이면 무난
     if score is None:
         add("신용점수", "warn", "신용점수를 입력하면 함께 판단해요")
     elif score < 600:
@@ -1966,24 +1964,33 @@ def _ht_weak_review(inp, ctx, bam, score, youth):
         add("신용점수", "warn", f"신용점수 {score}점 — 점수가 다소 낮아요. 연체 정리·카드 사용 등으로 점수를 조금 더 올린 뒤 신청하면 승인 가능성이 높아져요")
     else:
         add("신용점수", "ok", f"신용점수 {score}점 — 승인받기 좋은 점수예요")
-    # ③ 첫거래 — 정책기관(소진공·재단·신보·기보·중진공) 이용 이력 없음
-    orgs_used = sorted({_ht_loan_org(l.get("org")) for l in ctx["loans"]} & {"sojin", "jaedan", "kodit", "kibo", "jungjin"})
-    nm = {"sojin": "소진공", "jaedan": "재단", "kodit": "신보", "kibo": "기보", "jungjin": "중진공"}
-    if orgs_used:
-        add("첫거래", "no", f"{'·'.join(nm[o] for o in orgs_used)} 이용 이력이 있어 첫거래 우대를 받기 어려워요. 기존 자금의 사용처와 상환 상황을 정리해 설명할 수 있게 준비하세요")
+    # ③ 업력 — 7년 미만이면 무난, 6개월 미만은 실적이 부족
+    ym = lambda m: f"{m // 12}년 {m % 12}개월" if m >= 12 and m % 12 else (f"{m // 12}년" if m >= 12 else f"{m}개월")
+    if bam is None:
+        add("업력", "warn", "창업년월을 입력하면 함께 판단해요")
+    elif bam < 6:
+        add("업력", "warn", f"업력 {bam}개월 — 아직 짧은 편이에요. 매출 실적이 몇 달 더 쌓인 뒤 신청하면 유리해요")
+    elif bam < 84:
+        add("업력", "ok", f"업력 {ym(bam)} — 신청하기에 무리 없는 업력이에요")
     else:
-        add("첫거래", "ok", "정책자금 첫거래 기업이에요 — 우대받기 좋아요")
-    # ④ 가점 — 여성·장애인·청년
+        add("업력", "warn", f"업력 {ym(bam)} — 업력이 긴 편이라 최근 매출 흐름·운영 계획을 자료로 보여주면 좋아요")
+    # ④ 가점 — 여성·장애인·청년 (부족한 부분 보완)
     rep = inp.get("rep") or {}
     bonus = [n for n, ok in (("여성", rep.get("woman")), ("장애인", rep.get("disabled")), ("청년", youth)) if ok]
     if bonus:
         add("가점", "ok", f"{'·'.join(bonus)} 대표 — 가점을 받을 수 있어요")
     else:
         add("가점", "warn", "여성·장애인·청년 가점 해당 없음 — 다른 항목으로 충분히 보완돼요")
-    ss = [c["s"] for c in checks if c["t"] != "가점"]
-    level = "low" if "no" in ss else ("mid" if "warn" in ss else "high")
-    if level == "mid" and bonus and ss.count("warn") == 1:
-        level = "high"                                  # 주의 1개는 가점으로 보완
+    st = {c["t"]: c["s"] for c in checks}
+    warns = [t for t in ("신용점수", "업력") if st[t] == "warn"]
+    if st["신용점수"] == "no":
+        level = "low"                                   # 신용점수 미달은 첫거래여도 어려움
+    elif first:
+        # 첫거래면 기본 '높음' — 주의 항목이 있어도 하나는 가점 없이도, 둘은 가점이 있으면 '높음'
+        level = "high" if len(warns) <= 1 or (bonus and len(warns) == 2) else "mid"
+    else:
+        # 정책자금 이용 이력 있음 — 최대 '보통', 주의 항목이 남으면 '낮음' (가점으로 1개 보완)
+        level = "mid" if not warns or (bonus and len(warns) == 1) else "low"
     return {"level": level, "checks": checks}
 
 
