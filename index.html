@@ -1333,7 +1333,7 @@
       <button type="button" class="btn" id="ht-reset-btn" onclick="htResetForm()" style="padding:6px 12px;font-size:14px;white-space:nowrap;">↺ 입력 초기화</button>
     </div>
     <p style="font-size:14px;color:var(--text2);margin-bottom:1.25rem;line-height:1.6;">
-      인증 한 번으로 사업자 정보를 연동하면 AI가 업체를 분석해 드려요.
+      인증 한 번이면 AI가 업체를 분석해 드려요.
     </p>
 
     <!-- Basic 3단계 진행 표시 -->
@@ -1363,7 +1363,7 @@
         <input type="file" id="incomeDocInput" accept="image/*,application/pdf" multiple style="display:none" />
         <input type="file" id="allDocInput" accept="image/*,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple style="display:none" />
         <button type="button" class="btn ht-doc-btn ht-doc-all" id="allDocBtn" onclick="document.getElementById('allDocInput').click()">
-          <span class="ht-doc-ic">📂</span><b>서류 올리기</b><span>재무제표 · 사업자등록증 · 매출 증명 · 신용정보 · 4대보험 가입자 명부 · 각종 인증서 등 업체 서류는 무엇이든<br>여러 서류를 한 번에 올려도 AI가 서류별로 알아서 읽어요</span>
+          <span class="ht-doc-ic">📂</span><b>서류 올리기</b><span>재무제표 · 사업자등록증 · 신용정보 등 업체 서류<br>여러 개를 한 번에 올려도 AI가 알아서 읽어요</span>
           <span class="ht-doc-drop">클릭하거나 파일을 끌어다 놓으세요</span></button>
         <div class="ht-doc-btns" style="display:none;">
           <button type="button" class="btn ht-doc-btn" id="finDocBtn" onclick="document.getElementById('finDocInput').click()">
@@ -1377,7 +1377,7 @@
             <span class="ht-doc-drop">클릭하거나 파일을 끌어다 놓으세요</span></button>
         </div>
         <div id="incomeDocFileName" style="font-size:12px;color:var(--text2);margin-top:6px;"></div>
-        <p style="font-size:12px;color:var(--text3);margin-top:4px;">⚠️ 글씨가 작거나 흐리면 잘못 읽을 수 있어요. PDF나 선명한 이미지를 올려 주세요.</p>
+        <p style="font-size:12px;color:var(--text3);margin-top:4px;">⚠️ 흐린 이미지는 잘못 읽을 수 있어요. PDF나 선명한 이미지를 올려 주세요.</p>
       </div>
 
       </div>
@@ -1771,7 +1771,7 @@
 
           <!-- 인식 결과 직접 수정 폼 -->
           <div id="editFieldsWrap" class="hidden" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
-            <p style="font-size:13px;color:var(--text2);margin-bottom:10px;">AI가 잘못 인식한 값이 있다면 원본 재무제표를 보고 직접 수정한 뒤 다시 계산할 수 있어요.</p>
+            <p style="font-size:13px;color:var(--text2);margin-bottom:10px;">잘못 읽은 값은 직접 고친 뒤 다시 계산할 수 있어요.</p>
             <div class="fs-grid" id="editFieldsGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"></div>
             <div style="display:flex;gap:8px;margin-top:12px;">
               <button class="btn btn-primary" style="flex:1;" onclick="applyEditedFields()">🔄 수정한 값으로 다시 계산하기</button>
@@ -1791,7 +1791,7 @@
         <div class="card-title">종합 분석 의견</div>
         <div id="opinionBox"></div>
       </div>
-      <p class="note">※ AI가 이미지에서 추출한 수치이므로 오인식 가능성이 있습니다. 특히 글씨가 작거나 화질이 낮은 이미지는 숫자나 항목이 다르게 인식될 수 있으니, 중요한 의사결정 전에 원문을 반드시 확인하세요.</p>
+      <p class="note">AI가 읽은 수치라 틀릴 수 있어요. 중요한 결정 전에는 원문을 확인하세요.</p>
       <button class="btn btn-full mt1" id="fullReportBtn" onclick="downloadResult()" style="display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(90deg,#185FA5,#2e80d8);color:#fff;border-color:#185FA5;font-weight:700;box-shadow:0 4px 12px rgba(24,95,165,.25);">
         📄 분석결과 전체 확인하기
       </button>
@@ -1809,12 +1809,12 @@
 
       <div class="srp-lead">
         <span class="srp-lead-icon">✨</span>
-        <p>원클릭 분석으로 기업을 평가하고<br>받을 수 있는 정책자금까지 확인할 수 있습니다</p>
+        <p>기업 평가부터 받을 수 있는 정책자금까지<br>한 번에 확인하세요</p>
       </div>
 
       <div id="sampleCardBody"></div>
 
-      <div class="srp-footnote">💡 분석이 완료되면 이와 같은 형태의 리포트를 확인하실 수 있어요. 위 내용은 가상의 예시이며 실제 결과와 다를 수 있습니다.</div>
+      <div class="srp-footnote">💡 가상의 예시예요. 분석이 끝나면 이런 리포트를 받을 수 있어요.</div>
     </div>
 
     </div><!-- /.dashboard-grid -->
@@ -6731,7 +6731,7 @@ async function htAuthStart() {
     if (res.status === "done" || res.status === "collecting") return await htAuthFinish(res);
     htAuthState.pending = { job: res.job };     // 서류 요청은 서버가 이미 한꺼번에 보내 둠 — 승인 1번이면 4종 모두
     document.getElementById("htAuthStep2Desc").innerHTML =
-      "인증 요청을 보냈어요. 휴대폰 앱에서 인증을 마친 뒤 <b>아래 '인증 완료' 버튼</b>을 눌러주세요.<br>승인 한 번으로 사업자 정보·매출·납세증명·재무제표를 이어서 불러와요. (4분 30초 안에 완료)";
+      "휴대폰 앱에서 인증을 마친 뒤 <b>아래 '인증 완료'</b>를 눌러 주세요. (4분 30초 안에)";
     htAuthShow(2);
     htAuthStartAuto();
     let left = 270;
@@ -8332,7 +8332,7 @@ function renderHometaxResults(r, input) {
   window.__htLast = { r, input };
   const wrap = document.getElementById("ht-results");
   wrap.innerHTML = htResultCardHTML(r, input, faFullAccess(input)) + `
-    <p class="note" style="margin-bottom:12px;">※ 입력하신 자료를 기준으로 자동 계산한 참고용 분석이며, 실제 심사 결과와 다를 수 있습니다.</p>
+    <p class="note" style="margin-bottom:12px;">참고용 분석이에요. 실제 심사 결과와 다를 수 있어요.</p>
     <div class="${htWizOn() ? "ht-wiz-nav ht-wiz-half" : "ht-wiz-nav"}" style="margin-bottom:24px;">
       <button class="btn" style="${htWizOn() ? "" : "width:100%;padding:14px;font-size:15.5px;font-weight:800;border-radius:12px;"}" onclick="${htWizOn() ? "htWizGo(2)" : "window.scrollTo({top:0,behavior:'smooth'})"}">${htWizOn() ? "← 입력 수정하기" : "↑ 입력 수정하기"}</button>
       ${htWizOn() ? `<button class="btn btn-primary" onclick="htResetForm()">새로 분석하기</button>` : ""}
@@ -11783,7 +11783,7 @@ window.addEventListener("DOMContentLoaded", () => {
 <div id="htBizPick" class="ht-modal-bg" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9500;align-items:center;justify-content:center;padding:16px;">
   <div style="background:#fff;border-radius:16px;max-width:440px;width:100%;padding:22px 20px;box-shadow:0 12px 40px rgba(0,0,0,.2);">
     <div style="font-size:16px;font-weight:700;margin-bottom:4px;">사업장을 선택해 주세요</div>
-    <p style="font-size:13.5px;color:var(--text2);margin-bottom:12px;line-height:1.6;">사업장이 여러 곳이에요. 분석할 사업장을 고르면 그 사업장 자료를 이어서 불러와요. (인증은 다시 하지 않아요)</p>
+    <p style="font-size:13.5px;color:var(--text2);margin-bottom:12px;line-height:1.6;">분석할 사업장을 골라 주세요. 인증은 다시 하지 않아요.</p>
     <div id="htBizPickList" style="display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto;"></div>
     <div style="display:flex;gap:8px;margin-top:16px;">
       <button type="button" class="btn" style="flex:1;" onclick="htBizPickClose()">표시된 사업장 그대로</button>
@@ -11867,7 +11867,7 @@ window.addEventListener("DOMContentLoaded", () => {
       <div id="htAuthCertBox" style="display:none;">
         <div id="htBankTop"></div>
         <div id="htBankWrap">
-        <div class="ht-loan-note" id="htLoanNote" style="display:none;" hidden>🏦 <b>대출현황은 법인만, 공동인증서로 불러올 수 있어요.</b> 개인사업자는 홈택스 서류만 채워져요. 거래 은행을 고르고 인증서로 인증해 주세요. 홈택스 서류도 함께 채워져요.</div>
+        <div class="ht-loan-note" id="htLoanNote" style="display:none;" hidden>🏦 <b>대출현황은 법인 공동인증서로만 불러올 수 있어요.</b> 거래 은행을 고르고 인증해 주세요.</div>
         <div class="ht-bank-box" id="htBankBox">
           <div class="ht-bank-title">🏦 대출현황 불러오기 <span>법인만 · 선택 · 최대 6곳</span></div>
           <div class="ht-bank-sub">이용 중인 은행을 선택해 주세요</div>
@@ -11875,7 +11875,7 @@ window.addEventListener("DOMContentLoaded", () => {
           <p class="ht-cert-hint" style="margin:6px 0 0;">기업뱅킹에 등록된 <b>기업용 인증서</b>로만 조회돼요. (은행 대출만 표시)</p>
         </div>
         </div>
-        <div class="ha-step"><i>1</i><b>인증서 선택</b><span class="ha-cert-who"><em class="cw-ind">개인사업자</em> → <em class="cw-ind">대표자 개인 인증서</em><br><em class="cw-corp">법인사업자</em> → <em class="cw-corp">법인 인증서</em><br><em class="cw-loan">대출현황은 법인만 조회 가능합니다</em></span></div>
+        <div class="ha-step"><i>1</i><b>인증서 선택</b><span class="ha-cert-who"><em class="cw-ind">개인사업자</em> → <em class="cw-ind">대표자 개인 인증서</em><br><em class="cw-corp">법인사업자</em> → <em class="cw-corp">법인 인증서</em></span></div>
         <div id="htCertSaved" style="display:none;margin-bottom:6px;">
           <div class="ht-npki-head">
             <div class="ht-auth-label" style="margin:0;">🔒 이 기기에 보관된 인증서</div>
@@ -11923,7 +11923,7 @@ window.addEventListener("DOMContentLoaded", () => {
     <div id="htAuthStep2" style="display:none;text-align:center;">
       <div style="font-size:40px;margin:6px 0 4px;">📱</div>
       <div class="ht-auth-title">휴대폰에서 인증을 완료해 주세요</div>
-      <p class="ht-auth-desc" id="htAuthStep2Desc">인증 요청을 보냈어요. 휴대폰 앱에서 인증을 마치면 <b>자동으로 넘어가요.</b><br>바로 넘어가지 않으면 아래 버튼을 눌러주세요. (4분 30초 안에 완료)</p>
+      <p class="ht-auth-desc" id="htAuthStep2Desc">휴대폰 앱에서 인증을 마치면 <b>자동으로 넘어가요.</b><br>안 넘어가면 아래 버튼을 눌러 주세요. (4분 30초 안에)</p>
       <div id="htAuthTimer" style="font-size:22px;font-weight:800;color:#185FA5;margin:6px 0 12px;">4:30</div>
       <button type="button" class="btn btn-primary btn-full" id="htAuthDoneBtn" onclick="htAuthComplete()">인증 완료했어요</button>
       <button type="button" class="btn btn-full" style="margin-top:8px;" onclick="htAuthBack()">처음으로</button>
