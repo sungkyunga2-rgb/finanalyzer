@@ -5770,6 +5770,7 @@ function htReadForm() {
   input.loans = input.loans_none ? [] : htReadLoans();
   input.cert_list = htReadCerts();
   if (htRestartReview && input.retry && input.retry.restart) input.restart_review = htRestartReview;
+  if (htRestartReview && htRestartReview.manual && htRestartReview.status === "no" && input.retry) input.retry.restart = false;   // 직접 고른 재창업 요건 미충족 → 재창업 자금 제외
   input.certs = htCertText(input.cert_list);
   input.lab = input.cert_list.some(c => c.type === "기업부설연구소") ? "lab" : input.cert_list.some(c => c.type === "연구개발전담부서") ? "dept" : "";
   if (!Object.values(input.fin || {}).some(v => v !== null)) input.fin = null;
@@ -7089,16 +7090,7 @@ function htRtRender() {
 }
 function htRtOpen() {
   const rv = htRestartReview;
-  if (!rv || !rv.checks) {
-    document.querySelector("#rt-modal .modal-title").textContent = "재창업 요건 검토";
-    // 재창업 체크 = 폐업 이력이 있다는 전제로 안내 (인증으로 불러왔는지에 따라 보충 문구만 다름)
-    document.getElementById("rt-modal-body").innerHTML = `<div class="rt-closed">폐업 이력이 있는 재창업 기업으로 분석에 반영했어요.<br>
-          <span style="color:var(--text3);font-size:12px;">${htAuthDone
-            ? "홈택스에서는 대표자 명의로 폐업한 사업장이 조회되지 않았어요. 다른 명의(법인 이사, 공동대표 등)로 폐업했다면 폐업사실증명원을 올려 주세요. 폐업 시기 등 재창업 요건까지 검토해 드려요."
-            : "간편인증·공동인증서로 홈택스 자료를 불러오거나 폐업사실증명원을 올리면 폐업 시기 등 재창업 요건까지 자동으로 검토해 드려요."}</span></div>`;
-    document.getElementById("rt-modal").classList.remove("hidden");
-    return;
-  }
+  if (!rv || !rv.checks || rv.manual) { htRtManualOpen(); return; }
   document.querySelector("#rt-modal .modal-title").textContent = "재창업 요건 검토";
   const c = rv.closed || {}, mark = { ok: "✓", check: "!", no: "✕" };
   document.getElementById("rt-modal-body").innerHTML =
@@ -7110,6 +7102,53 @@ function htRtOpen() {
         <button type="button" class="btn" style="padding:4px 10px;font-size:12px;${x.mine && x.s === "ok" ? "background:#E3F4EA;color:#1E7A46;" : ""}" onclick="htRtSet(${i}, false)">다른 사업자 없음</button>
         <button type="button" class="btn" style="padding:4px 10px;font-size:12px;${x.mine && x.s === "no" ? "background:#FBE5E5;color:#A32D2D;" : ""}" onclick="htRtSet(${i}, true)">있음</button></div>` : ""}</div></div>`).join("");
   document.getElementById("rt-modal").classList.remove("hidden");
+}
+// 폐업 사업장이 확인되지 않았을 때 — 같은 요건 항목을 직접 골라 바로 충족/미충족 확인 (Pro)
+const HT_RT_MANUAL = [
+  { k: "age7", t: "재창업 기업 업력 7년 미만", ok: "7년 미만", no: "7년 이상" },
+  { k: "same_rep", t: "폐업기업 대표 = 현재 대표", ok: "같아요", no: "달라요" },
+  { k: "industry", t: "폐업기업 업종 지원 대상", ok: "지원 대상 업종", no: "제외 업종" },
+  { k: "sales", t: "폐업기업 매출실적", ok: "있어요", no: "없어요" },
+  { k: "other_biz", t: "신청 사업자 외 다른 사업자 없음", ok: "다른 사업자 없음", no: "있음" },
+  { k: "real", t: "실제 재창업 (번호만 변경 아님)", ok: "새로 창업", no: "번호만 변경 (법인전환 등)" },
+];
+function htRtStatus(rv) {
+  const ss = rv.checks.map(c => c.s);
+  rv.status = ss.includes("no") ? "no" : ss.includes("check") ? "check" : "ok";
+}
+function htRtManualOpen() {
+  let rv = htRestartReview;
+  if (!rv || !rv.manual) {
+    rv = htRestartReview = { manual: true, other_biz: false, checks: HT_RT_MANUAL.map(m => ({ k: m.k, t: m.t, s: "check", d: "" })) };
+  }
+  // 업력은 입력한 창업년월로 바로 계산
+  const age = rv.checks.find(c => c.k === "age7"), f = ((document.getElementById("ht-founded") || {}).value || "").split("-");
+  if (age && !age.mine && f.length === 2 && +f[0] && +f[1]) {
+    const now = new Date(Date.now() + 9 * 3600 * 1000), mon = (now.getUTCFullYear() - +f[0]) * 12 + (now.getUTCMonth() + 1) - +f[1];
+    age.s = mon < 84 ? "ok" : "no"; age.d = `업력 ${Math.floor(mon / 12)}년 ${mon % 12}개월`; age.auto = true;
+  }
+  htRtStatus(rv);
+  const mark = { ok: "✓", check: "!", no: "✕" };
+  document.querySelector("#rt-modal .modal-title").textContent = "재창업 요건 검토";
+  document.getElementById("rt-modal-body").innerHTML = `<div class="rt-closed">홈택스에서 확인된 폐업 사업장이 없어요.<br>
+      <span style="color:var(--text3);font-size:12px;">간편인증·공동인증서로 자료를 불러오면 대표자 명의 폐업사실증명으로 재창업 요건을 자동으로 검토해요. 폐업 이력이 다른 명의(법인 이사 등)라면 서류로 확인해 주세요.</span></div>
+    <div style="font-size:13px;font-weight:700;margin:0 0 4px;">해당되는 내용을 골라 주세요</div>` +
+    rv.checks.map((x, i) => {
+      const m = HT_RT_MANUAL.find(q => q.k === x.k) || {};
+      const btn = (ok, lab) => `<button type="button" class="btn" style="padding:4px 10px;font-size:12px;${x.mine && x.s === (ok ? "ok" : "no") ? (ok ? "background:#E3F4EA;color:#1E7A46;border-color:#BFE3CC;" : "background:#FBE5E5;color:#A32D2D;border-color:#F1C4C4;") : ""}" onclick="htRtPick(${i}, ${ok})">${lab}</button>`;
+      return `<div class="rt-row"><span class="rt-mark ${x.s}">${mark[x.s] || ""}</span><div style="flex:1;"><b>${escapeHtml(x.t)}</b>${x.d ? `<small>${escapeHtml(x.d)}</small>` : ""}${
+        x.auto ? "" : `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">${btn(true, m.ok)}${btn(false, m.no)}</div>`}</div></div>`;
+    }).join("");
+  document.getElementById("rt-modal").classList.remove("hidden");
+  htRtRender();
+}
+function htRtPick(i, ok) {
+  const rv = htRestartReview, x = rv && rv.checks && rv.checks[i];
+  if (!x) return;
+  const m = HT_RT_MANUAL.find(q => q.k === x.k) || {};
+  x.mine = true; x.s = ok ? "ok" : "no"; x.d = "직접 확인 — " + (ok ? m.ok : m.no);
+  if (x.k === "other_biz") rv.other_biz = !ok;
+  htRtStatus(rv); htRtManualOpen();
 }
 // 서류로만 확인돼 '확인 필요'인 항목 — 직접 확인한 결과로 바꿈 (다른 사업자 있으면 재창업 자금 제외)
 function htRtSet(i, has) {
