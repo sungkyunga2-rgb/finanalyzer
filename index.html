@@ -7686,8 +7686,14 @@ function htOrgFunds(o) {
 }
 // Basic 안내 — 기관별 금액·자금은 상담으로
 function htBasicNote(L, printable) {
-  if (!L || L.tier !== "basic") return "";
+  if (!L) return "";
   const bs = "flex:0 0 auto;display:inline-block;background:#185FA5;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;font-family:inherit;white-space:nowrap;";
+  if (L.tier !== "basic") {       // Pro — 화면에서만 같은 자리에 상담 신청 (리포트·샘플에는 안 넣음)
+    if (printable || userTier !== "pro") return "";
+    return `<div style="margin-top:10px;background:#F4F7FB;border:1px solid #dbe4ef;border-radius:10px;padding:10px 12px;font-size:13.5px;color:#3d4b5c;line-height:1.6;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+    <span style="flex:1 1 220px;">자금 신청 준비와 진행은 전문가 상담으로 함께 도와드려요.</span>
+    <button type="button" style="${bs}" onclick="htConsultOpen()">상담 신청하기 ›</button></div>`;
+  }
   return `<div style="margin-top:10px;background:#F4F7FB;border:1px solid #dbe4ef;border-radius:10px;padding:10px 12px;font-size:13.5px;color:#3d4b5c;line-height:1.6;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
     <span style="flex:1 1 220px;">기관별 예상 금액과 해당 자금은 전문가 상담으로 정확하게 확인할 수 있어요.</span>
     ${printable ? "" : `<button type="button" style="${bs}" onclick="htConsultOpen()">상담 신청하기 ›</button>`}</div>`;
