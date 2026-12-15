@@ -2775,7 +2775,9 @@ async def _hyphen_post_raw(path, body, timeout, test):
         headers["hyphen-gustation"] = "Y"
     try:
         stat_inc("hy_call")                              # 하이픈 호출 수 (비용 추정용)
-        async with httpx.AsyncClient(timeout=timeout) as c:
+        # 하이픈은 해외 IP를 막음 → 국내 고정 IP 중계 서버(HYPHEN_PROXY, 예: http://fina:비번@IP:8888)를 거쳐 보냄.
+        # HTTPS라 중계 서버는 내용(인증 정보)을 볼 수 없고 하이픈 주소로 통로만 열어줌. 값이 없으면 바로 보냄.
+        async with httpx.AsyncClient(timeout=timeout, proxy=(os.getenv("HYPHEN_PROXY") or None)) as c:
             r = await c.post(HYPHEN_BASE + path, json=body, headers=headers)
         try:
             j = r.json()
