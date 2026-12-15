@@ -4275,7 +4275,7 @@ def _check_free_quota(db: Session, user):
         models.AnalysisLog.created_at >= month_start,
     ).count()
     if n - _quota_adj(user) >= FREE_ANALYSES_PER_MONTH:
-        raise HTTPException(status_code=402, detail=f"이번 달 무료 분석 {FREE_ANALYSES_PER_MONTH}회를 모두 사용했어요. 구독하시면 계속 이용할 수 있어요(Basic 월 10회, Pro 무제한). (구독이 필요합니다)")
+        raise HTTPException(status_code=402, detail=f"이번 달 무료 분석 {FREE_ANALYSES_PER_MONTH}회를 모두 사용했어요. 구독하시면 계속 이용할 수 있어요\n구독방식을 선택해주세요\n(Basic 월 10회, Pro 무제한)")
 
 def _consume_analysis(db: Session, user, subscribed: bool):
     """분석 1회 기록. (차감 크레딧, 전체 결과 공개 여부)"""

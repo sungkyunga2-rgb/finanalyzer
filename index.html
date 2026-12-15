@@ -3878,8 +3878,8 @@ async function doAnalyze() {
     saveAnalysisHistory(d.data, "image");
     toast("분석 완료");
   } catch (e) {
-    alertError(e.message);
-    if (e.message.includes("부족") || e.message.includes("구독이 필요")) openPaymentModal();
+    if (e.message.includes("부족") || e.message.includes("구독이 필요") || e.message.includes("무료 분석")) openPaymentModal(e.message);
+    else alertError(e.message);
   } finally {
     document.getElementById("statusBar").classList.add("hidden");
     btn.disabled = false; btn.textContent = "다시 분석하기";
@@ -4473,8 +4473,8 @@ async function doManualAnalyze() {
     localStorage.setItem("fa_credits", userCredits);
     updateCreditBadges();
   } catch (e) {
-    alertError(e.message);
-    if (e.message.includes("부족") || e.message.includes("구독이 필요")) openPaymentModal();
+    if (e.message.includes("부족") || e.message.includes("구독이 필요") || e.message.includes("무료 분석")) openPaymentModal(e.message);
+    else alertError(e.message);
     btn.disabled = false; btn.textContent = "입력 정보로 분석하기";
     return;
   }
@@ -7387,8 +7387,8 @@ async function doHometaxAnalyze() {
     localStorage.setItem("fa_credits", userCredits);
     updateCreditBadges();
   } catch (e) {
-    alertError(e.message);
-    if (e.message.includes("부족") || e.message.includes("구독이 필요")) openPaymentModal();
+    if (e.message.includes("부족") || e.message.includes("구독이 필요") || e.message.includes("무료 분석")) openPaymentModal(e.message);
+    else alertError(e.message);
     btn.disabled = false; btn.textContent = "입력 정보로 분석하기";
     if (wiz) htWizGo(3);
     return;
@@ -11398,8 +11398,10 @@ async function payFromModal(pkgId) {
 }
 
 // 분석하려는데 구독도 크레딧도 없을 때: 구독 화면으로 안내
-function openPaymentModal() {
-  alertError("분석하려면 구독이 필요합니다. 요금제를 선택해주세요.");
+function openPaymentModal(why) {
+  const m = String(why || "").match(/무료 분석 (\d+)회/);
+  alertError((m ? `이번 달 무료 분석 ${m[1]}회를 모두 사용했어요. 구독하시면 계속 이용할 수 있어요\n` : "분석하려면 구독이 필요해요\n")
+    + "구독방식을 선택해주세요\n(Basic 월 10회, Pro 무제한)");
   showPage("charge");
 }
 
