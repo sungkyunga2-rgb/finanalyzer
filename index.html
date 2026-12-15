@@ -3126,7 +3126,7 @@ async function api(method, path, body) {
   let data;
   try { data = await res.json(); } catch { data = {}; }
   if (res.status === 401 && token && /로그인 기간이 지났|다시 로그인/.test(String(data.detail || ""))) {
-    doLogout(true); toast("로그인 기간이 지나 다시 로그인해 주세요."); showPage("login");
+    doLogout(true, { page: "login", toast: "로그인 기간이 지나 다시 로그인해 주세요." });
   }
   if (!res.ok) {
     let msg = data.detail || data.message || "오류가 발생했습니다.";
@@ -3199,10 +3199,7 @@ async function doRegister() {
     localStorage.setItem("fa_company", userCompanyName);
     localStorage.setItem("fa_rep", userRepName);
     localStorage.setItem("fa_biz", userBizNumber);
-    updateCreditBadges();
-    htAfterAuth("dashboard");
-    toast("가입 완료! 환영합니다 🎉");
-    setTimeout(htPushAskAfterSignup, 600);
+    faReloadWith({ login: true, page: "dashboard", toast: "가입 완료! 환영합니다 🎉", newUser: true });
   } catch (e) { errEl.textContent = e.message; errEl.style.display = "block"; }
 }
 
@@ -3273,13 +3270,7 @@ function htLoginApply(d) {
     localStorage.setItem("fa_company", userCompanyName);
     localStorage.setItem("fa_rep", userRepName);
     localStorage.setItem("fa_biz", userBizNumber);
-    updateCreditBadges();
-    htBrandLoad();
-    htLoanModeSync();
-    htAfterAuth("dashboard");
-    toast("로그인되었습니다.");
-    const askPush = () => { if (d._isNew) setTimeout(htPushAskAfterSignup, 400); };
-    if (d.need_profile) htProfileAsk(d).then(askPush); else askPush();
+    faReloadWith({ login: true, page: "dashboard", toast: "로그인되었습니다.", newUser: !!d._isNew });   // 가입 정보 입력 창은 새로고침 뒤 내 정보 확인에서 띄움
 }
 // 가입 정보(회사명·대표자명·휴대폰·사업자번호)가 빈 회원(소셜 가입 등) — 입력해야 이용 가능 (건너뛰기 없음, 로그아웃만)
 function htProfileAsk(d) {
@@ -3505,10 +3496,29 @@ async function doFindPw() {
 async function faLogoutAll() {
   if (!confirm("PC·휴대폰 등 로그인한 모든 기기에서 로그아웃할까요?")) return;
   try { await api("POST", "/auth/logout-all"); } catch (e) { toast(e.message); return; }
-  doLogout(true); toast("모든 기기에서 로그아웃했어요.");
+  doLogout(true, { toast: "모든 기기에서 로그아웃했어요." });
 }
-function doLogout(skipServer) {
-  if (token && !skipServer) { try { fetch(API_BASE + "/auth/logout", { method: "POST", headers: { "Authorization": "Bearer " + token } }).catch(() => {}); } catch (e) {} }   // 이 기기 로그인 기록 지움
+// 로그인·로그아웃 뒤 새로고침 — 화면에 남은 이전 상태(Pro 버튼 등)를 없앰. 새로고침 뒤 보여줄 화면·안내는 잠깐 저장해 두고 이어서 처리
+function faReloadWith(after) {
+  try { sessionStorage.setItem("fa_after_reload", JSON.stringify(after || {})); } catch (e) {}
+  location.replace(location.pathname);      // 주소의 ?code=·#… 없이 다시 열기 (소셜 로그인 코드 재사용 방지)
+}
+function faAfterReload() {
+  let a = null;
+  try { a = JSON.parse(sessionStorage.getItem("fa_after_reload") || "null"); sessionStorage.removeItem("fa_after_reload"); } catch (e) {}
+  if (!a) return;
+  if (a.login && token) htAfterAuth(a.page || "dashboard");
+  else if (a.page) showPage(a.page);
+  if (a.toast) setTimeout(() => toast(a.toast), 200);
+  if (a.alert) setTimeout(() => alertError(a.alert[0], a.alert[1]), 200);
+  if (a.newUser && token) {          // 새 가입 — 가입 정보 입력 창이 닫힌 뒤 알림 받기 안내
+    let n = 0;
+    const wait = () => { if (document.getElementById("pfAskBg") && n++ < 600) return setTimeout(wait, 500); htPushAskAfterSignup(); };
+    setTimeout(wait, 1500);
+  }
+}
+function doLogout(skipServer, after) {
+  if (token && !skipServer) { try { fetch(API_BASE + "/auth/logout", { method: "POST", keepalive: true, headers: { "Authorization": "Bearer " + token } }).catch(() => {}); } catch (e) {} }   // 이 기기 로그인 기록 지움
   try { sessionStorage.removeItem("fa_token"); } catch (e) {}
   token = userEmail = null; userCredits = 0; userHasSub = false; userTier = ""; userBasicBiz = ""; userCompanyName = ""; userRepName = ""; userBizNumber = "";
   localStorage.removeItem("fa_token"); try { ["fa_tier", "fa_sub", "fa_basic_biz"].forEach(k => localStorage.removeItem(k)); } catch (e) {} htMeKnown = false;
@@ -3517,7 +3527,7 @@ function doLogout(skipServer) {
   localStorage.removeItem("fa_company");
   localStorage.removeItem("fa_rep");
   localStorage.removeItem("fa_biz"); localStorage.removeItem("fa_haspw"); userHasPw = true; userPhone = ""; localStorage.removeItem("fa_phone");
-  showPage("landing");
+  faReloadWith(Object.assign({ page: "landing" }, after || {}));
 }
 
 // ── 비밀번호 없는(구글 가입) 계정 화면 처리 ─────────────────────
@@ -3678,8 +3688,7 @@ async function doWithdraw() {
   if (!confirm("정말로 탈퇴하시겠습니까? 이 작업은 되돌릴 수 없습니다.")) return;
   try {
     await api("POST", "/auth/withdraw", { password: pw || "" });
-    doLogout(true);
-    alertError("회원 탈퇴가 완료되었습니다.\n그동안 피나를 이용해 주셔서 감사합니다.", "✅");   // 화면 가운데 팝업, 확인을 눌러야 닫힘
+    doLogout(true, { alert: ["회원 탈퇴가 완료되었습니다.\n그동안 피나를 이용해 주셔서 감사합니다.", "✅"] });   // 새로고침 뒤 화면 가운데 팝업   // 화면 가운데 팝업, 확인을 눌러야 닫힘
   } catch (e) {
     errEl.textContent = e.message;
     errEl.style.display = "block";
@@ -11721,6 +11730,7 @@ window.addEventListener("DOMContentLoaded", () => {
   } else {
     showPage("landing");
   }
+  faAfterReload();
 });
 </script>
 
