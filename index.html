@@ -6938,35 +6938,80 @@ function htAuthApply(res) {
   htAskMissingAfterAuth();
 }
 
-// 인증·서류로 확인되지 않은 정보(신용점수·기대출·직원 수)가 비어 있으면 '추가 정보 입력' 안내 팝업 — 안내창(불러오지 못한 항목)이 떠 있으면 닫힌 뒤에
+// 인증·서류로 확인되지 않은 정보(신용점수·기대출·직원 수)가 비어 있으면 팝업에서 바로 입력 — 안내창(불러오지 못한 항목)이 떠 있으면 닫힌 뒤에
 function htAskMissingAfterAuth() {
   const val = id => ((document.getElementById(id) || {}).value || "").trim();
-  const items = [];
-  if (!val("ht-kcb") && !val("ht-nice")) items.push({ id: "ht-kcb", t: "대표자 신용점수 (KCB·NICE)" });
   const none = document.getElementById("ht-loans-none");
   let loans = []; try { loans = htReadLoans() || []; } catch (e) {}
-  if (!(none && none.checked) && !loans.length) items.push({ id: "ht-loans-none", t: "기대출 현황 (없으면 '기대출 없음' 체크)" });
-  if (!val("ht-employees")) items.push({ id: "ht-employees", t: "직원 수 (4대보험 가입자)" });
-  if (!items.length) return;
+  const need = {
+    score: !val("ht-kcb") && !val("ht-nice"),
+    loan: !(none && none.checked) && !loans.length,
+    emp: !val("ht-employees"),
+  };
+  if (!need.score && !need.loan && !need.emp) return;
   const show = () => {
     const a = document.getElementById("faAlert");
     if (a && a.style.display === "flex") return setTimeout(show, 300);
+    if (document.getElementById("htMissAsk")) return;
+    const sec = (t, body) => `<div class="mq-sec"><div class="mq-t">${t}</div>${body}</div>`;
+    const money = id => `<input type="text" inputmode="numeric" id="${id}" placeholder="0" oninput="formatMoneyInput(this)" />`;
     const bg = document.createElement("div");
     bg.className = "fa-alert-bg"; bg.style.display = "flex"; bg.id = "htMissAsk";
-    bg.innerHTML = `<div class="fa-alert" role="dialog" aria-modal="true" style="text-align:left;max-width:400px;">
-      <div style="font-size:17px;font-weight:800;margin-bottom:6px;">추가 정보를 입력해 주세요</div>
-      <div style="font-size:13.5px;color:var(--text2);line-height:1.6;margin-bottom:12px;">아래 정보는 아직 확인되지 않았어요. 입력하면 예상 한도와 신청 가능 기관이 더 정확해져요.</div>
-      <ul style="margin:0 0 12px;padding:12px 14px 12px 30px;background:#FFF8E6;border:1px solid #F3DFA6;border-radius:10px;font-size:14px;font-weight:600;line-height:1.9;color:#5A4300;">
-        ${items.map(x => `<li>${x.t}</li>`).join("")}</ul>
-      <div style="font-size:12.5px;color:var(--text3);line-height:1.6;margin-bottom:14px;">해당되면 함께 입력: 기업 인증·특허, 수출실적, 여성·장애인기업, 신용회복·연체 이력<br>신용정보 조회서·4대보험 가입자 명부 같은 서류를 올려도 자동으로 채워져요.</div>
-      <button type="button" class="btn btn-primary btn-full" id="htMissAskGo">추가 정보 입력하기</button></div>`;
+    bg.innerHTML = `<style>
+        #htMissAsk .mq-box { text-align:left; max-width:420px; width:100%; max-height:90vh; overflow:auto; }
+        #htMissAsk .mq-sec { padding:14px 0; border-top:1px solid #EEF0F3; }
+        #htMissAsk .mq-t { font-size:14.5px; font-weight:700; margin-bottom:8px; }
+        #htMissAsk .mq-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+        #htMissAsk label.mq-f { display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--text2); font-weight:600; }
+        #htMissAsk input[type=text], #htMissAsk input[type=number] { height:42px; border:1px solid var(--border-strong,#cfd6df); border-radius:8px; padding:0 10px; font-size:15px; font-family:inherit; width:100%; box-sizing:border-box; }
+        #htMissAsk .mq-seg { display:flex; gap:8px; margin-bottom:8px; }
+        #htMissAsk .mq-seg button { flex:1; height:40px; border:1px solid var(--border-strong,#cfd6df); background:#fff; border-radius:8px; font-size:14px; font-weight:600; font-family:inherit; cursor:pointer; color:var(--text); }
+        #htMissAsk .mq-seg button.on { background:#185FA5; border-color:#185FA5; color:#fff; }
+        #htMissAsk .mq-loan { display:grid; grid-template-columns:1fr; gap:8px; }
+        #htMissAsk .mq-loan label { display:grid; grid-template-columns:84px 1fr; align-items:center; gap:8px; font-size:13.5px; font-weight:600; }
+        #htMissAsk .mq-note { font-size:12px; color:var(--text3); line-height:1.6; margin-top:6px; }
+      </style>
+      <div class="fa-alert mq-box" role="dialog" aria-modal="true">
+        <div style="font-size:17px;font-weight:800;margin-bottom:4px;">추가 정보를 입력해 주세요</div>
+        <div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:4px;">아직 확인되지 않은 정보예요. 입력하면 예상 한도와 신청 가능 기관이 더 정확해져요.</div>
+        ${need.score ? sec("대표자 신용점수", `<div class="mq-row"><label class="mq-f">KCB<input type="text" inputmode="numeric" maxlength="4" id="mq-kcb" placeholder="예: 820" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)" /></label><label class="mq-f">NICE<input type="text" inputmode="numeric" maxlength="4" id="mq-nice" placeholder="예: 850" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)" /></label></div>`) : ""}
+        ${need.loan ? sec("기대출 현황", `<div class="mq-seg"><button type="button" id="mq-loan-no">없음</button><button type="button" id="mq-loan-yes">있음</button></div>
+            <div class="mq-loan" id="mq-loan-box" style="display:none;">
+              <label>신용대출${money("mq-l-personal")}</label><label>사업자대출${money("mq-l-business")}</label><label>정책자금${money("mq-l-policy")}</label>
+              <div class="mq-note">금액(원)만 넣어 주세요. 기관별 자세한 내역은 다음 화면에서 고칠 수 있어요.</div></div>`) : ""}
+        ${need.emp ? sec("직원 수 (4대보험 가입자, 대표자 제외)", `<label class="mq-f"><input type="number" inputmode="numeric" min="0" id="mq-emp" placeholder="예: 5" /></label><div class="mq-note">직원이 없으면 0을 입력하세요.</div>`) : ""}
+        <div class="mq-note" style="border-top:1px solid #EEF0F3;padding-top:12px;">신용정보 조회서·4대보험 가입자 명부 같은 서류를 올려도 자동으로 채워져요. 기업 인증·수출실적·여성·장애인기업은 다음 화면에서 입력할 수 있어요.</div>
+        <div style="display:flex;gap:8px;margin-top:14px;">
+          <button type="button" class="btn" style="flex:1;" id="mq-later">나중에</button>
+          <button type="button" class="btn btn-primary" style="flex:2;" id="mq-save">저장하고 계속</button></div>
+      </div>`;
     document.body.appendChild(bg);
-    bg.querySelector("#htMissAskGo").onclick = () => {
+    let loanMode = "";
+    const seg = m => { loanMode = m; bg.querySelector("#mq-loan-no").classList.toggle("on", m === "no"); bg.querySelector("#mq-loan-yes").classList.toggle("on", m === "yes"); bg.querySelector("#mq-loan-box").style.display = m === "yes" ? "grid" : "none"; };
+    if (need.loan) { bg.querySelector("#mq-loan-no").onclick = () => seg("no"); bg.querySelector("#mq-loan-yes").onclick = () => seg("yes"); }
+    const setField = (id, v) => { const el = document.getElementById(id); if (!el || v === "" || v == null) return; el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); };
+    bg.querySelector("#mq-later").onclick = () => bg.remove();
+    bg.querySelector("#mq-save").onclick = () => {
+      const g = id => ((bg.querySelector("#" + id) || {}).value || "").trim();
+      if (need.score) {
+        for (const [k, lab] of [["mq-kcb", "KCB"], ["mq-nice", "NICE"]]) { const v = g(k); if (v && (Number(v) < 0 || Number(v) > 1000)) return alertError(`${lab} 신용점수는 0~1000 사이로 입력해 주세요.`); }
+        setField("ht-kcb", g("mq-kcb")); setField("ht-nice", g("mq-nice"));
+      }
+      if (need.loan && loanMode === "no") {
+        const n = document.getElementById("ht-loans-none"); if (n) { n.checked = true; htToggleLoans(); }
+      } else if (need.loan && loanMode === "yes") {
+        const amt = id => htNum(g(id).replace(/,/g, ""));
+        const list = [["mq-l-personal", "신용대출", "personal"], ["mq-l-business", "사업자대출", "business"], ["mq-l-policy", "정책자금", "business"]]
+          .map(([id, org, kind]) => ({ org, date: "", amount: amt(id), kind })).filter(l => l.amount);
+        if (!list.length) return alertError("대출 금액을 하나 이상 입력하거나 '없음'을 골라 주세요.");
+        const n = document.getElementById("ht-loans-none"); if (n) n.checked = false;
+        htRenderLoans(list);
+      }
+      if (need.emp) setField("ht-employees", g("mq-emp"));
       bg.remove();
-      htMarkMissing(items.map(x => ({ id: x.id })));
-      const first = document.getElementById(items[0].id);
-      if (first) setTimeout(() => { first.scrollIntoView({ behavior: "smooth", block: "center" }); try { first.focus({ preventScroll: true }); } catch (e) {} }, 150);
+      toast("입력한 내용을 반영했어요.");
     };
+    setTimeout(() => { const f = bg.querySelector("input"); if (f) f.focus(); }, 50);
   };
   setTimeout(show, 400);
 }
