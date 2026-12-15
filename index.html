@@ -5949,6 +5949,7 @@ function htAuthOpen() {
     : v === "4" ? `<img src="brand/kb_symbol.png" alt="" />`
     : v === "7" ? `<img src="brand/shinhan_symbol.png" alt="" />`
     : v === "6" ? `<img class="ha2-nv" src="brand/naver_logotype_green.svg" alt="" />`
+    : v === "8" || v === "5" ? `<img src="brand/${v === "8" ? "toss" : "pass"}_symbol.png" alt="" onerror="this.outerHTML='<i class=&quot;ha2-badge&quot;>${n === "PASS" ? "P" : n.slice(0, 1)}</i>'" />`   // 토스·PASS — 사용자가 넣은 공식 파일(brand/toss_symbol.png·pass_symbol.png), 없으면 배지
     : `<i class="ha2-badge">${n === "PASS" ? "P" : n.replace(/인증서$/, "").slice(0, 1)}</i>`;   // 공식 로고 파일이 없는 곳 — 피나 색 원형 배지(각 사 로고·색을 흉내 내지 않음)
   box.innerHTML = HT_AUTH_PROVIDERS.map(([v, n]) => `<button type="button" data-v="${v}" class="${v === htAuthState.provider ? "on" : ""}"><span class="ha2-ic">${icon(v, n)}</span><span class="ha2-nm">${n}</span></button>`).join("");
   box.querySelectorAll("button").forEach(b => b.onclick = () => {
