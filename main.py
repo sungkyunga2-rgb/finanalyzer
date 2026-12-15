@@ -2141,7 +2141,11 @@ def _ht_hope_return(inp, today=None):
     elif restricted: r3 = mk("no", "지금 업종이 정책자금 제외 업종이에요")
     elif bam is not None and bam >= 12: r3 = mk("no", "재창업한 지 1년이 지났어요")
     elif not c:
-        r3 = mk("check", "예전 사업장 폐업 이력(폐업사실증명) 확인이 필요해요")
+        # 폐업 날짜 미확인 — 재창업을 직접 체크했으면 조건부, 아니면 표시 안 함
+        if not (inp.get("retry") or {}).get("restart") or (rv.get("manual") and rv.get("status") == "no"):
+            r3 = mk("no", "재창업 기업만 신청할 수 있어요")
+        else:
+            r3 = mk("cond", "예전 사업장 폐업일이 지금 사업자 개업일보다 앞서면 신청할 수 있어요")
     elif o and (c - o).days < 60: r3 = mk("no", "예전 사업장 영업 기간이 60일 미만이에요")
     elif opened and c > opened: r3 = mk("no", "먼저 폐업한 뒤 재창업한 경우만 해당돼요")
     else: r3 = mk("ok", "신청 후 매출이 10% 이상 늘어야 사업화가 완료돼요" + ("" if o else " · 예전 사업장이 영업 60일 이상이었는지 확인이 필요해요"))
