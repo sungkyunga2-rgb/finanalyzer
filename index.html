@@ -7003,7 +7003,8 @@ function htAskMissingAfterAuth() {
             if (kind === "founded") { try { htBuildFoundedSelects(); } catch (e) {} return `<div class="mq-f">${lab}<div style="display:flex;gap:4px;"><select id="mq-b-fy" style="flex:1.3;">${document.getElementById("ht-founded-y").innerHTML}</select><select id="mq-b-fm" style="flex:1;">${document.getElementById("ht-founded-m").innerHTML}</select></div></div>`; }
             if (kind === "age") return `<label class="mq-f">${lab}<input type="text" inputmode="numeric" maxlength="10" id="mq-b-age" placeholder="출생연도 (예: 1987)" /></label>`;
             const wide = id === "ht-company" || id === "ht-rep-assets" ? ' style="grid-column:span 2;"' : "";
-            return `<label class="mq-f"${wide}>${lab}<input type="text" id="mq-b-${id}" placeholder="${esc(ph)}" /></label>`;
+            const tip = id === "ht-rep-assets" ? `<span class="mq-note" style="margin-top:0;font-weight:400;">없는 경우는 비워두셔도 됩니다.</span>` : "";
+            return `<label class="mq-f"${wide}>${lab}<input type="text" id="mq-b-${id}" placeholder="${esc(ph)}" />${tip}</label>`;
           }).join("")}</div>`) : ""}
         ${need.score ? sec("대표자 신용점수", `<div class="mq-row"><label class="mq-f">KCB<input type="text" inputmode="numeric" maxlength="4" id="mq-kcb" placeholder="예: 820" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)" /></label><label class="mq-f">NICE<input type="text" inputmode="numeric" maxlength="4" id="mq-nice" placeholder="예: 850" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,4)" /></label></div>`) : ""}
         ${need.loan ? sec("기대출 현황", `<div class="mq-seg"><button type="button" id="mq-loan-no">없음</button><button type="button" id="mq-loan-yes">있음</button></div>
