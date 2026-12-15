@@ -1656,7 +1656,7 @@
         <div class="ht-body">
           <div class="ht-line">
             <label class="ht-f"><span>나이 (만)</span><span class="ht-age-wrap" style="display:flex;gap:6px;align-items:center;"><input type="text" inputmode="numeric" id="ht-age-birth" placeholder="출생연도" maxlength="10" oninput="htAgeCalc(this)" style="flex:1.7;min-width:0;padding-left:9px;padding-right:6px;" /><span style="color:var(--text3);font-size:12px;">→</span><input type="number" inputmode="numeric" id="ht-age" placeholder="38" style="flex:1;min-width:0;" /></span><small id="ht-age-note" style="font-size:11px;color:var(--text3);font-weight:400;"></small></label>
-            <label class="ht-f"><span>보유 자산 (본인 명의 집, 차량)</span><input oninput="htCommaText(this)" type="text" id="ht-rep-assets" placeholder="아파트 자가" /></label>
+            <label class="ht-f"><span>보유 자산 (본인 명의 집, 차량)</span><input oninput="htCommaText(this)" type="text" id="ht-rep-assets" placeholder="아파트 1채, 차량 1대" /></label>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center;">
             <label class="ht-chk"><input type="checkbox" id="ht-woman" /> 여성기업</label>
@@ -6944,7 +6944,7 @@ function htAuthApply(res) {
 // 추가 정보 팝업의 업체·대표자 정보 — [입력 칸 id, 이름, 종류]
 const HT_MQ_BASIC = [["ht-company", "회사이름", "text", "예: (주)피나"], ["ht-rep", "대표자명", "text", "예: 홍길동"], ["ht-biz", "사업자등록번호", "text", "123-45-67890"],
   ["ht-industry", "업태", "text", "예: 음식점업"], ["ht-item", "종목", "text", "예: 커피 전문점"], ["founded", "창업년월", "founded"], ["ht-location", "사업장 소재지", "select"],
-  ["ht-age", "대표자 나이", "age"], ["ht-rep-assets", "대표자 본인 명의 자산 (집, 차량)", "text", "예: 아파트 자가, 차량 1대"]];
+  ["ht-age", "대표자 나이", "age"], ["ht-rep-assets", "대표자 본인 명의 자산 (집, 차량)", "text", "예: 아파트 1채, 오피스텔 1채, 차량 1대"]];
 // 추가 정보 팝업의 '해당되는 사항' 체크 → 입력 칸 (체크박스 또는 노란우산 선택)
 const HT_MQ_CHECKS = [["ht-woman", "여성기업"], ["ht-disabled", "장애인기업"], ["ht-rt-restart", "재창업 (폐업 이력)"], ["ht-umbrella", "노란우산공제 가입"], ["ht-smart", "스마트기술 활용"]];
 function htMqChecked(id) { const el = document.getElementById(id); if (!el) return false; return el.tagName === "SELECT" ? el.value === "yes" : !!el.checked; }
