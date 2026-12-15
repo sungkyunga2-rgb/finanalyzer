@@ -1656,7 +1656,7 @@
         <div class="ht-body">
           <div class="ht-line">
             <label class="ht-f"><span>나이 (만)</span><span class="ht-age-wrap" style="display:flex;gap:6px;align-items:center;"><input type="text" inputmode="numeric" id="ht-age-birth" placeholder="출생연도" maxlength="10" oninput="htAgeCalc(this)" style="flex:1.7;min-width:0;padding-left:9px;padding-right:6px;" /><span style="color:var(--text3);font-size:12px;">→</span><input type="number" inputmode="numeric" id="ht-age" placeholder="38" style="flex:1;min-width:0;" /></span><small id="ht-age-note" style="font-size:11px;color:var(--text3);font-weight:400;"></small></label>
-            <label class="ht-f"><span>보유 자산 (집, 차량)</span><input oninput="htCommaText(this)" type="text" id="ht-rep-assets" placeholder="아파트 자가" /></label>
+            <label class="ht-f"><span>보유 자산 (본인 명의 집, 차량)</span><input oninput="htCommaText(this)" type="text" id="ht-rep-assets" placeholder="아파트 자가" /></label>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center;">
             <label class="ht-chk"><input type="checkbox" id="ht-woman" /> 여성기업</label>
@@ -6944,7 +6944,7 @@ function htAuthApply(res) {
 // 추가 정보 팝업의 업체·대표자 정보 — [입력 칸 id, 이름, 종류]
 const HT_MQ_BASIC = [["ht-company", "회사이름", "text", "예: (주)피나"], ["ht-rep", "대표자명", "text", "예: 홍길동"], ["ht-biz", "사업자등록번호", "text", "123-45-67890"],
   ["ht-industry", "업태", "text", "예: 음식점업"], ["ht-item", "종목", "text", "예: 커피 전문점"], ["founded", "창업년월", "founded"], ["ht-location", "사업장 소재지", "select"],
-  ["ht-age", "대표자 나이", "age"], ["ht-rep-assets", "보유 자산 (집, 차량)", "text", "예: 아파트 자가"]];
+  ["ht-age", "대표자 나이", "age"], ["ht-rep-assets", "대표자 본인 명의 자산 (집, 차량)", "text", "예: 아파트 자가, 차량 1대"]];
 // 추가 정보 팝업의 '해당되는 사항' 체크 → 입력 칸 (체크박스 또는 노란우산 선택)
 const HT_MQ_CHECKS = [["ht-woman", "여성기업"], ["ht-disabled", "장애인기업"], ["ht-rt-restart", "재창업 (폐업 이력)"], ["ht-umbrella", "노란우산공제 가입"], ["ht-smart", "스마트기술 활용"]];
 function htMqChecked(id) { const el = document.getElementById(id); if (!el) return false; return el.tagName === "SELECT" ? el.value === "yes" : !!el.checked; }
@@ -7090,12 +7090,11 @@ function htRtOpen() {
   const rv = htRestartReview;
   if (!rv || !rv.checks) {
     document.querySelector("#rt-modal .modal-title").textContent = "재창업 요건 검토";
-    // 인증으로 불러왔는데 폐업 내역이 없을 때 / 아직 인증 전(직접 체크)일 때 문구를 나눔
-    document.getElementById("rt-modal-body").innerHTML = htAuthDone
-      ? `<div class="rt-closed">홈택스에서 대표자 명의로 폐업한 사업장이 확인되지 않았어요.<br>
-          <span style="color:var(--text3);font-size:12px;">폐업 이력이 다른 명의(법인 이사, 공동대표 등)이거나 오래전 일이라면 폐업사실증명원을 서류로 올려 주세요. 올리기 전까지는 직접 체크한 '재창업'으로 분석에 반영돼요.</span></div>`
-      : `<div class="rt-closed">재창업으로 체크했어요. 아직 폐업 이력은 확인되지 않았어요.<br>
-          <span style="color:var(--text3);font-size:12px;">간편인증·공동인증서로 홈택스 자료를 불러오면 대표자 명의 폐업 이력과 재창업 요건(폐업 시기 등)을 자동으로 검토해요. 폐업사실증명원을 서류로 올려도 돼요. 그 전까지는 직접 체크한 '재창업'으로 분석에 반영돼요.</span></div>`;
+    // 재창업 체크 = 폐업 이력이 있다는 전제로 안내 (인증으로 불러왔는지에 따라 보충 문구만 다름)
+    document.getElementById("rt-modal-body").innerHTML = `<div class="rt-closed">폐업 이력이 있는 재창업 기업으로 분석에 반영했어요.<br>
+          <span style="color:var(--text3);font-size:12px;">${htAuthDone
+            ? "홈택스에서는 대표자 명의로 폐업한 사업장이 조회되지 않았어요. 다른 명의(법인 이사, 공동대표 등)로 폐업했다면 폐업사실증명원을 올려 주세요. 폐업 시기 등 재창업 요건까지 검토해 드려요."
+            : "간편인증·공동인증서로 홈택스 자료를 불러오거나 폐업사실증명원을 올리면 폐업 시기 등 재창업 요건까지 자동으로 검토해 드려요."}</span></div>`;
     document.getElementById("rt-modal").classList.remove("hidden");
     return;
   }
