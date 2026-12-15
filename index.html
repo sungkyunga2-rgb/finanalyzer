@@ -5941,7 +5941,7 @@ function htAuthOpen() {
   htCertFiles = { type: "", cert: "", key: "" };
   htCertRenderSaved();
   if (!htSavedCert()) htNpkiInit();
-  htAuthTab(htAuthState.tab || (htSavedCert() ? "cert" : "simple"));
+  htAuthTab(htAuthState.tab || (htSavedCert() || htIsCorpBiz((document.getElementById("htAuthBiz") || {}).value) ? "cert" : "simple"));
   htAuthShow(1);
   document.getElementById("htAuthModal").style.display = "flex";
 }
@@ -5950,6 +5950,8 @@ function htAuthBizFmt(el) {
   el.value = d.length > 5 ? d.slice(0, 3) + "-" + d.slice(3, 5) + "-" + d.slice(5) : d.length > 3 ? d.slice(0, 3) + "-" + d.slice(3) : d;
 }
 // 인증 창의 사업자번호 → 입력 칸(ht-biz)에도 반영하고 돌려줌. need=true면 10자리 아니면 ""
+// 사업자번호 가운데 두 자리 81~88 = 법인 (홈택스는 법인 업무에 대표자 개인 간편인증을 쓸 수 없음)
+function htIsCorpBiz(b) { const d = String(b || "").replace(/\D/g, ""); if (d.length !== 10) return false; const m = Number(d.slice(3, 5)); return m >= 81 && m <= 88; }
 function htAuthBizTake(need) {
   const el = document.getElementById("htAuthBiz");
   const d = el ? el.value.replace(/\D/g, "") : "";
@@ -6670,6 +6672,10 @@ async function htAuthStart() {
   const telecom = document.getElementById("htAuthTelecom").value;
   const bizNo = htAuthBizTake(true);
   if (!bizNo) { document.getElementById("htAuthBiz").focus(); return alertError("조회할 사업장의 사업자등록번호 10자리를 입력해주세요."); }
+  if (htIsCorpBiz(bizNo)) {                 // 법인은 간편인증 불가 → 공동인증서 탭으로
+    htAuthTab("cert");
+    return alertError("법인은 간편인증(대표자 개인 인증)으로 홈택스 자료를 불러올 수 없어요.\n법인 공동인증서로 인증해 주세요.", "🏢");
+  }
   if (!name) return alertError("이름을 입력해주세요.");
   if (birth.length !== 8) return alertError("생년월일 8자리를 입력해주세요. (예: 19800101)");
   if (phone.length < 10) return alertError("휴대폰 번호를 확인해주세요.");
@@ -6921,6 +6927,40 @@ function htAuthApply(res) {
   if (f._business_list && f._business_list.length > 1 && !htAuthState.bizChosen) htBizPickOpen(f._business_list, f.business_number);
   htAuthState.bizChosen = false;
   htWizAfterFill();
+  htAskMissingAfterAuth();
+}
+
+// 인증으로 확인되지 않는 정보(신용점수·기대출·직원 수)가 비어 있으면 '추가 정보 입력' 안내 팝업 — 안내창(불러오지 못한 항목)이 떠 있으면 닫힌 뒤에
+function htAskMissingAfterAuth() {
+  const val = id => ((document.getElementById(id) || {}).value || "").trim();
+  const items = [];
+  if (!val("ht-kcb") && !val("ht-nice")) items.push({ id: "ht-kcb", t: "대표자 신용점수 (KCB·NICE)" });
+  const none = document.getElementById("ht-loans-none");
+  let loans = []; try { loans = htReadLoans() || []; } catch (e) {}
+  if (!(none && none.checked) && !loans.length) items.push({ id: "ht-loans-none", t: "기대출 현황 (없으면 '기대출 없음' 체크)" });
+  if (!val("ht-employees")) items.push({ id: "ht-employees", t: "직원 수 (4대보험 가입자)" });
+  if (!items.length) return;
+  const show = () => {
+    const a = document.getElementById("faAlert");
+    if (a && a.style.display === "flex") return setTimeout(show, 300);
+    const bg = document.createElement("div");
+    bg.className = "fa-alert-bg"; bg.style.display = "flex"; bg.id = "htMissAsk";
+    bg.innerHTML = `<div class="fa-alert" role="dialog" aria-modal="true" style="text-align:left;max-width:400px;">
+      <div style="font-size:17px;font-weight:800;margin-bottom:6px;">추가 정보를 입력해 주세요</div>
+      <div style="font-size:13.5px;color:var(--text2);line-height:1.6;margin-bottom:12px;">아래 정보는 인증으로 확인되지 않아요. 입력하면 예상 한도와 신청 가능 기관이 더 정확해져요.</div>
+      <ul style="margin:0 0 12px;padding:12px 14px 12px 30px;background:#FFF8E6;border:1px solid #F3DFA6;border-radius:10px;font-size:14px;font-weight:600;line-height:1.9;color:#5A4300;">
+        ${items.map(x => `<li>${x.t}</li>`).join("")}</ul>
+      <div style="font-size:12.5px;color:var(--text3);line-height:1.6;margin-bottom:14px;">해당되면 함께 입력: 기업 인증·특허, 수출실적, 여성·장애인기업, 신용회복·연체 이력<br>신용정보 조회서·4대보험 가입자 명부 같은 서류를 올려도 자동으로 채워져요.</div>
+      <button type="button" class="btn btn-primary btn-full" id="htMissAskGo">추가 정보 입력하기</button></div>`;
+    document.body.appendChild(bg);
+    bg.querySelector("#htMissAskGo").onclick = () => {
+      bg.remove();
+      htMarkMissing(items.map(x => ({ id: x.id })));
+      const first = document.getElementById(items[0].id);
+      if (first) setTimeout(() => { first.scrollIntoView({ behavior: "smooth", block: "center" }); try { first.focus({ preventScroll: true }); } catch (e) {} }, 150);
+    };
+  };
+  setTimeout(show, 400);
 }
 
 // 재창업 요건 검토 — 폐업사실증명으로 확인한 결과. Basic은 결과만, Pro는 눌러서 검토 내역
