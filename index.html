@@ -666,8 +666,8 @@
   .srp-opinion { background: #f0f4f8; border-radius: 8px; padding: 12px; border-left: 3px solid #185FA5; margin-top: 14px; }
   .srp-opinion-item { font-size: 11.5px; color: #2d3748; line-height: 1.7; margin-bottom: 5px; }
   .srp-opinion-item:last-child { margin-bottom: 0; }
-  .ht-auth-bg { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
-  .ht-auth { position: relative; width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; background: var(--surface); border-radius: 16px; padding: 22px 20px 20px; box-shadow: 0 16px 40px rgba(0,0,0,.25); }
+  .ht-auth-bg { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 16px; padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .ht-auth { position: relative; width: 100%; max-width: 440px; max-height: 92vh; max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; background: var(--surface); border-radius: 16px; padding: 22px 20px 20px; box-shadow: 0 16px 40px rgba(0,0,0,.25); }
   .ht-auth-x { position: absolute; top: 10px; right: 12px; background: none; border: none; font-size: 24px; color: var(--text3); cursor: pointer; }
   .ht-auth-title { font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
   .ht-auth-desc { font-size: 14px; color: var(--text2); line-height: 1.6; margin-bottom: 12px; }
@@ -760,8 +760,10 @@
     .ha2-badge { width: 26px; height: 26px; font-size: 14px; }
     .ha2-nm { font-size: 12px; }
     .ha2-lt { padding-bottom: 10px; margin-bottom: 12px; }
-    .ha2-rows label, .ha2-rows .ht-auth-bizslot label { grid-template-columns: 84px 1fr; }
-    .ht-auth.ha2-wide { max-height: 94vh; }
+    .ha2-rows label, .ha2-rows .ht-auth-bizslot label { grid-template-columns: 104px 1fr; }
+    .ha2-rows label > span { white-space: nowrap; font-size: 13.5px !important; }
+    .ht-auth-tabs button small { font-size: 11.5px; letter-spacing: -.02em; word-break: keep-all; }
+    .ht-auth.ha2-wide { max-height: 94vh; max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
   }
   .ha-step { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 18px 0 10px; }
   .ha-step i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; background: #185FA5; color: #fff; font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
@@ -11849,7 +11851,7 @@ window.addEventListener("DOMContentLoaded", () => {
       <div class="ht-auth-title">🔐 본인 인증으로 자동 채우기</div>
       <div class="ht-auth-tabs">
         <button type="button" id="htAuthTabSimple" class="on" onclick="htAuthTab('simple')"><b>📱 간편인증</b><small>카카오·네이버·PASS 등</small></button>
-        <button type="button" id="htAuthTabCert" onclick="htAuthTab('cert')"><b>🔑 공동인증서</b><small>대출현황 조회는 법인만 가능</small></button>
+        <button type="button" id="htAuthTabCert" onclick="htAuthTab('cert')"><b>🔑 공동인증서</b><small>법인 대출현황까지 조회</small></button>
       </div>
       <div id="htAuthSimpleBox" class="ha2">
         <div class="ha2-body">
