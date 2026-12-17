@@ -1347,7 +1347,8 @@
     </div>
     <!-- 홈택스 자동 불러오기 (인증하면 아래 빈칸이 자동으로 채워짐 — 연동 준비 중) -->
     <div class="card" id="ht-auto-card" style="background:var(--surface2);">
-      <div class="card-title" style="margin-bottom:.4rem;">본인 인증으로 자동 채우기</div>
+      <div class="ht-way ht-way-auth">
+      <div class="card-title" style="margin-bottom:.4rem;">🔐 본인 인증으로 자동 채우기</div>
       <p style="font-size:14px;color:var(--text2);line-height:1.6;margin-bottom:10px;">
         본인인증 한 번으로 사업장 정보를 불러옵니다.<br>대출현황 불러오기는 법인만 가능합니다.
       </p>
@@ -1355,9 +1356,10 @@
         <button type="button" class="btn btn-primary" onclick="htStartAuto('direct')">🔐 본인 인증하기</button>
         <button type="button" class="btn ht-loan-btn" onclick="htLoanOpen()">🏦 대출현황 불러오기</button>
       </div>
-      <div style="border-top:1px solid var(--border);margin-top:14px;padding-top:12px;">
-        <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px;">📄 서류로 채우기</div>
-        <div style="height:4px;"></div>
+      </div>
+      <div class="ht-or"><span>또는</span></div>
+      <div class="ht-way ht-way-doc">
+        <div class="card-title" style="margin-bottom:.6rem;">📄 서류 올려서 채우기</div>
       <div id="incomeDocBox">
         <input type="file" id="finDocInput" accept="image/*,application/pdf" multiple style="display:none" />
         <input type="file" id="creditDocInput" accept="image/*,application/pdf" multiple style="display:none" />
@@ -1522,7 +1524,12 @@
       #hometaxSection .ht-radios { font-size:15px; gap:18px; }
       #hometaxSection .ht-link { font-size:15px; font-weight:600; }
       #hometaxSection .ht-missing-box { box-shadow:inset 4px 0 0 #B42318, 0 1px 2px rgba(16,24,40,.04); background:#FFF8F8 !important; border-color:#F5C2C0 !important; }
-      #hometaxSection #ht-auto-card { background:linear-gradient(135deg,#EEF5FD 0%,#F7FAFE 100%) !important; border:1px solid #D6E4F5; border-radius:16px; padding:20px; }
+      #hometaxSection #ht-auto-card { background:transparent !important; border:none; box-shadow:none; padding:0 !important; }
+      #hometaxSection #ht-auto-card .ht-way { border-radius:16px; padding:20px; }
+      #hometaxSection #ht-auto-card .ht-way-auth { background:linear-gradient(135deg,#EEF5FD 0%,#F7FAFE 100%); border:1px solid #D6E4F5; }
+      #hometaxSection #ht-auto-card .ht-way-doc { background:#fff; border:1px solid var(--border); }
+      #hometaxSection #ht-auto-card .ht-or { display:flex; align-items:center; gap:12px; margin:14px 4px; color:var(--text3); font-size:13.5px; font-weight:700; }
+      #hometaxSection #ht-auto-card .ht-or::before, #hometaxSection #ht-auto-card .ht-or::after { content:""; flex:1; height:1px; background:var(--border-strong, #cfd6df); }
       #hometaxSection #ht-auto-card .card-title { font-size:17px; font-weight:800; color:#0d3b7c; }
       #hometaxSection #ht-auto-card .btn-primary { background:linear-gradient(90deg,#185FA5,#2e80d8); border-color:#185FA5; font-size:15px; font-weight:700; padding:12px 18px; border-radius:12px; box-shadow:0 4px 12px rgba(24,95,165,.25); }
       #hometaxSection #ht-auto-card .ht-loan-btn { border-radius:12px; background:#fff; }
@@ -1538,7 +1545,7 @@
         #hometaxSection .ht-sheet > .ht-row { padding:14px; }
         #hometaxSection .ht-sheet .ht-head { font-size:15px; padding-bottom:10px; margin-bottom:10px; }
         #hometaxSection .ht-line { grid-template-columns:1fr 1fr; }
-        #hometaxSection #ht-auto-card { padding:16px; }
+        #hometaxSection #ht-auto-card .ht-way { padding:16px; }
         #hometaxSection .ht-sheet .ht-body select { padding-left:8px; padding-right:4px; }
       }
     </style>
