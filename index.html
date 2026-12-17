@@ -509,6 +509,40 @@
                 margin-left:8px; vertical-align:middle; white-space:nowrap; }
   .hist-meta2 { font-size:12px; color:var(--text3); margin-top:2px; line-height:1.5; }
 
+  /* ── 구독 결제 화면 (주문 요약 카드) ── */
+  .co-grid:not(.hidden) { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:20px; align-items:start; }
+  .co-grid.co-guest { grid-template-columns:minmax(0,1fr); }
+  .co-grid.co-guest .co-side { display:none; }
+  .co-page.co-wide { max-width:1000px !important; }
+  .co-main > .card:last-child { margin-bottom:0; }
+  .co-side { position:sticky; top:84px; }
+  .co-sum { border-radius:18px; padding:20px 20px 18px; color:#fff; background:linear-gradient(155deg, #0E2F5C 0%, #123f7a 45%, #185FA5 100%);
+            box-shadow:0 10px 30px rgba(18,63,122,.25); }
+  .co-sum .co-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .co-sum .co-plan { font-size:22px; font-weight:800; letter-spacing:-0.02em; }
+  .co-sum .co-tag { font-size:12.5px; font-weight:700; padding:3px 9px; border-radius:999px; background:rgba(255,255,255,.14); color:#fff; }
+  .co-sum .co-tag.gold { background:#FFD166; color:#123f7a; }
+  .co-sum .co-tag.green { background:#E3F4EA; color:#0F6E56; }
+  .co-sum .co-desc { font-size:13.5px; color:rgba(255,255,255,.75); margin-top:4px; }
+  .co-sum .co-rows { margin-top:16px; padding-top:14px; border-top:1px solid rgba(255,255,255,.16); display:flex; flex-direction:column; gap:9px; }
+  .co-sum .co-row { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:14.5px; color:rgba(255,255,255,.85); }
+  .co-sum .co-row b { color:#fff; font-weight:700; }
+  .co-sum .co-row s { color:rgba(255,255,255,.55); }
+  .co-sum .co-row .co-minus { color:#FFD166; font-weight:700; }
+  .co-sum .co-total { margin-top:14px; padding-top:14px; border-top:1px solid rgba(255,255,255,.16); display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+  .co-sum .co-total span { font-size:15px; font-weight:700; }
+  .co-sum .co-total b { font-size:26px; font-weight:800; letter-spacing:-0.02em; }
+  .co-sum .co-next { font-size:13px; color:rgba(255,255,255,.7); margin-top:6px; text-align:right; line-height:1.5; }
+  .co-sum .co-empty { font-size:15px; color:rgba(255,255,255,.8); line-height:1.6; }
+  .co-btn { margin-top:12px; padding:15px; font-size:16.5px; font-weight:800; border-radius:14px; background:#FFD166; color:#123f7a; border:none; box-shadow:0 6px 16px rgba(255,209,102,.35); }
+  .co-btn:hover:not(:disabled) { background:#FFC94A; }
+  .co-btn:disabled { background:#DCE3EC; color:#4f5d6e; box-shadow:none; cursor:not-allowed; opacity:1; }
+  .co-secure { font-size:13px; color:var(--text2); text-align:center; margin-top:10px; line-height:1.6; }
+  @media (max-width: 860px) {
+    .co-page.co-wide { max-width:720px !important; }
+    .co-grid:not(.hidden) { grid-template-columns:minmax(0,1fr); }
+    .co-side { position:static; }
+  }
   /* ── 구독 요금제 카드 ── */
   .plan-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; }
   .plan-card { border:1.5px solid var(--border); border-radius:14px; padding:1.15rem; cursor:pointer; background:var(--surface);
@@ -2196,7 +2230,7 @@
     <a class="logo" href="#" onclick="showPage('landing')"><span class="logo-kr"><span class="c1">피</span><span class="c2">나</span></span><span class="logo-en">Fin<span class="accent">Analyzer</span></span></a>
     <div class="header-right" data-nav="charge"></div>
   </header>
-  <div class="main" style="max-width:720px;">
+  <div class="main co-page" style="max-width:720px;">
     <h2 id="sub-page-title" style="font-size:20px;font-weight:600;margin-bottom:.4rem;letter-spacing:-0.02em;">구독</h2>
     <p style="font-size:14px;color:var(--text2);margin-bottom:1.25rem;line-height:1.6;">
       <strong>클릭 한 번으로 기업분석, 지원금, 자금조달방법까지 한번에!</strong><br/>
@@ -2255,7 +2289,8 @@
     </div>
 
     <!-- 구독 신청 -->
-    <div id="sub-buy-wrap" class="hidden">
+    <div id="sub-buy-wrap" class="hidden co-grid">
+      <div class="co-main">
       <div class="card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
           <div class="card-title" style="margin:0;">구독 요금제</div>
@@ -2281,9 +2316,13 @@
           <span>위 정기결제(자동결제) 내용을 확인했으며 이에 동의합니다.</span>
         </label>
       </div>
+      </div><!-- /.co-main -->
 
-      <button class="btn btn-primary btn-full" id="subBtn" disabled onclick="startSubscription()">요금제를 선택하세요</button>
-      <p class="note text-center mt1">포트원 안전 결제 · 신용·체크카드로 결제됩니다</p>
+      <aside class="co-side">
+        <div class="co-sum" id="co-summary"></div>
+        <button class="btn btn-full co-btn" id="subBtn" disabled onclick="startSubscription()">요금제를 선택하세요</button>
+        <p class="co-secure">🔒 포트원 안전 결제 · 신용·체크카드<br>카드번호는 피나에 저장되지 않아요</p>
+      </aside>
     </div>
 
     <p class="note text-center" style="margin-top:8px;color:var(--text2);">분석이력은 <strong>구독 중에는 계속</strong> 보관되며(구독 종료 30일 뒤 삭제), 리포트는 <strong>언제든 다시 출력</strong>할 수 있습니다.</p>
@@ -11097,10 +11136,34 @@ function updateSubButton() {
   document.getElementById("sub-notice-first").textContent = plan ? `${plan.label} 요금제 ${ch.text}` : "선택한 요금제";
   const every = document.getElementById("sub-notice-every");
   if (every) every.textContent = ch && ch.cycle === "quarter" ? "3개월마다 같은 날 자동 결제" : "매월 같은 날 자동 결제";
+  coRenderSummary(plan, ch);
   if (!plan) { btn.textContent = "요금제를 선택하세요"; btn.disabled = true; return; }
   if (!token) { btn.textContent = `${plan.label} · ${ch.text}로 시작하기 →`; btn.disabled = false; return; }
-  btn.textContent = `${plan.label} · ${ch.text} 구독 시작하기 →`;
+  btn.textContent = agreed ? `${won(ch.amount)} 결제하고 구독 시작` : "정기결제 안내에 동의해 주세요";
   btn.disabled = !agreed;
+}
+// 구독 결제 화면 오른쪽 주문 요약 (로그인 회원만 — 비회원은 요금제 카드의 시작하기 버튼)
+function coRenderSummary(plan, ch) {
+  const wrap = document.getElementById("sub-buy-wrap"), box = document.getElementById("co-summary");
+  if (!wrap || !box) return;
+  wrap.classList.toggle("co-guest", !token);
+  const page = wrap.closest(".co-page");
+  if (page) page.classList.toggle("co-wide", !!token);
+  if (!plan) { box.innerHTML = `<div class="co-plan" style="font-size:18px;">주문 요약</div><div class="co-empty" style="margin-top:10px;">왼쪽에서 요금제를 선택해 주세요.</div>`; return; }
+  const q3 = ch.cycle === "quarter";
+  const list = q3 ? plan.price * 3 : plan.price;            // 월간 요금 기준 정가
+  const off = Math.max(0, list - ch.amount);
+  const tag = plan.popular ? `<span class="co-tag gold">✦ 인기</span>` : `<span class="co-tag green">내 사업장 1곳</span>`;
+  const desc = plan.popular ? "업체·분석 무제한 · 기관별 한도·지원금" : "월 10회 분석 · 신청 가능 기관·예상 한도";
+  box.innerHTML = `<div class="co-head"><span class="co-plan">${escapeHtml(plan.label)}</span>${tag}<span class="co-tag">${q3 ? "3개월 구독" : "월간 구독"}</span></div>
+    <div class="co-desc">${desc}</div>
+    <div class="co-rows">
+      <div class="co-row"><span>${q3 ? "정가 (월간 × 3개월)" : "월 요금"}</span>${off ? `<s>${won(list)}</s>` : `<b>${won(list)}</b>`}</div>
+      ${off ? `<div class="co-row"><span>3개월 구독 할인</span><span class="co-minus">− ${won(off)}</span></div>` : ""}
+      <div class="co-row"><span>부가세</span><span>포함</span></div>
+    </div>
+    <div class="co-total"><span>오늘 결제</span><b>${won(ch.amount)}</b></div>
+    <div class="co-next">이후 ${q3 ? "3개월마다" : "매월"} ${won(ch.amount)} 자동 결제 · 언제든 해지</div>`;
 }
 
 function readPendingSub() {
