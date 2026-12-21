@@ -5082,6 +5082,7 @@ function analyzeHometax(input, opts) {
       const [a, b, c] = vr.slice(n - 3);
       if (b.year === a.year + 1 && c.year === b.year + 1 && a.vat > b.vat && b.vat > c.vat) {
         const drop = Math.round((a.vat - c.vat) / a.vat * 100);
+        ((opts && opts.limit && opts.limit.orgs) || []).forEach(o => { if (o.key !== "sojin" && o.key !== "miso") o.low_chance = true; });   // 소진공·미소금융 외 기관은 승인 가능성 낮음
         flags.push({ level: "warn", title: "매출 3년 연속 감소",
           text: `${a.year}년부터 ${c.year}년까지 3년 연속 매출이 줄었습니다(누적 약 ${drop}% 감소). 심사에서 사업 지속성을 확인할 수 있으니 감소 사유와 회복 계획을 준비해 주세요.` });
       }
@@ -5217,7 +5218,7 @@ function analyzeHometax(input, opts) {
       }
       if (!ks && !L0.available && d !== null) ks = d <= -40 ? "blocked" : d <= -25 ? "risk" : null;   // 한도 결과가 없을 때(무료 등)
     }
-    if (ks === "blocked") flags.push({ level: "danger", title: "신용보증기금 신청 어려움", text: d !== null && d < 0 ? `전년 대비 매출이 약 ${Math.round(-d)}% 줄어 자금신청에 제한이 있을 수 있습니다.` : "전년보다 매출이 크게 줄어 자금신청에 제한이 있을 수 있습니다." });
+    if (ks === "blocked") flags.push({ level: "danger", title: "매출 급감", text: d !== null && d < 0 ? `전년 대비 매출이 약 ${Math.round(-d)}% 줄어 자금신청에 제한이 있을 수 있습니다.` : "전년보다 매출이 크게 줄어 자금신청에 제한이 있을 수 있습니다." });
     else if (ks === "risk") flags.push({ level: "warn", title: "매출 감소 주의", text: d !== null && d < 0 ? `전년보다 매출이 ${Math.round(-d)}% 줄어 한도가 줄었고, 심사에서도 불리할 수 있습니다.` : "전년보다 매출이 많이 줄어 한도가 줄었고, 심사에서도 불리할 수 있습니다." });
   }
   if ((opts.limit || {}).est_borrow)
@@ -7820,7 +7821,7 @@ function htLimitCard(L) {
     <div style="margin-top:12px;">
       <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:6px;">신청 가능 기관</div>
       <div style="display:flex;flex-direction:column;">${(L.orgs || []).filter(o => o.status === "ok").map(o => `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;padding:7px 0;border-bottom:1px solid #f0efeb;">
-        <span style="font-weight:600;color:${o.status === "ok" ? "#1a1a18" : "#9b9a95"};">${escapeHtml(o.name)}${o.status === "ok" && htOrgFunds(o) ? `<span style="display:block;font-size:12.5px;font-weight:500;color:#4f5d6e;margin-top:2px;line-height:1.5;">${htOrgFundsHtml(o)}</span>` : ""}${o.status === "ok" && o.priority ? `<button type="button" class="rt-chip none pro" style="margin:4px 0 0;" onclick="htJjPriOpen()">정책우선도 ${o.priority.count}/${o.priority.total} ›</button>` : ""}${o.status === "ok" && o.bojeung ? `<button type="button" class="rt-chip none pro" style="margin:4px 0 0;" onclick="htBjOpen()">현재 보증상품 ${o.bojeung.items.length}개 ›</button>` : ""}</span>
+        <span style="font-weight:600;color:${o.status === "ok" ? "#1a1a18" : "#9b9a95"};">${escapeHtml(o.name)}${o.status === "ok" && o.low_chance ? ` <span style="font-size:12px;font-weight:700;color:#B26A00;background:#FFF4E0;border-radius:999px;padding:1px 8px;margin-left:4px;">가능성 낮음</span>` : ""}${o.status === "ok" && htOrgFunds(o) ? `<span style="display:block;font-size:12.5px;font-weight:500;color:#4f5d6e;margin-top:2px;line-height:1.5;">${htOrgFundsHtml(o)}</span>` : ""}${o.status === "ok" && o.priority ? `<button type="button" class="rt-chip none pro" style="margin:4px 0 0;" onclick="htJjPriOpen()">정책우선도 ${o.priority.count}/${o.priority.total} ›</button>` : ""}${o.status === "ok" && o.bojeung ? `<button type="button" class="rt-chip none pro" style="margin:4px 0 0;" onclick="htBjOpen()">현재 보증상품 ${o.bojeung.items.length}개 ›</button>` : ""}</span>
         <span style="font-weight:600;color:${o.status === "ok" ? "#185FA5" : "#9b9a95"};white-space:nowrap;">${htOrgAmt(o, true)}</span></div>`).join("")}</div>
       ${htBasicNote(L)}
       ${htHopeHtml(L)}
@@ -7976,7 +7977,7 @@ function htReportBody(r, input) {
       const subs = [ok && htOrgFunds(g) ? htOrgFundsHtml(g) : "",
         ok && g.bojeung ? `현재 보증상품(${e(g.bojeung.at)} 기준): ${e(g.bojeung.items.slice(0, 6).map(x => x.name + (x.limit ? " " + htKwon(x.limit) : "")).join(", "))}${g.bojeung.items.length > 6 ? ` 외 ${g.bojeung.items.length - 6}개` : ""}` : "",
         ok && g.priority ? `정책우선도 해당 ${g.priority.count}/${g.priority.total}: ${e(g.priority.items.filter(x => x.s === "ok").map(x => x.t).join(", "))}` : ""].filter(Boolean);
-      return `<div class="rv-org${ok ? "" : " off"}"><div class="rv-org-top"><div class="rv-org-n">${e(g.name)} ${ok ? rpill("safe", "신청 가능") : rpill(g.status === "blocked" ? "danger" : "warn", g.status === "blocked" ? "신청 불가" : "한도 없음")}</div>
+      return `<div class="rv-org${ok ? "" : " off"}"><div class="rv-org-top"><div class="rv-org-n">${e(g.name)} ${ok ? (g.low_chance ? rpill("warn", "가능성 낮음") : rpill("safe", "신청 가능")) : rpill(g.status === "blocked" ? "danger" : "warn", g.status === "blocked" ? "신청 불가" : "한도 없음")}</div>
         <div class="rv-org-a">${ok ? htOrgAmt(g, true) : (g.reason ? `<span class="rv-dim">${e(g.reason)}</span>` : "")}</div></div>
         ${subs.map(x => `<div class="rv-org-f">${x}</div>`).join("")}${w ? `<div class="rv-bar"><span style="width:${w}%;"></span></div>` : ""}</div>`; }).join("")}</div>`;
     limHTML += htBasicNote(L, true);
@@ -8610,7 +8611,7 @@ function htResultCardHTML(r, input, full, opts) {
           const ok = g.status === "ok";
           const w = ok && g.high ? Math.max(6, Math.round(g.high / maxHigh * 100)) : 0;
           return `<div class="rv-org${ok ? "" : " off"}">
-            <div class="rv-org-top"><div class="rv-org-n">${e(g.name)} ${ok ? pill("safe", "신청 가능") : pill(g.status === "blocked" ? "danger" : "warn", g.status === "blocked" ? "신청 불가" : "한도 없음")}</div>
+            <div class="rv-org-top"><div class="rv-org-n">${e(g.name)} ${ok ? (g.low_chance ? pill("warn", "가능성 낮음") : pill("safe", "신청 가능")) : pill(g.status === "blocked" ? "danger" : "warn", g.status === "blocked" ? "신청 불가" : "한도 없음")}</div>
               <div class="rv-org-a">${ok ? htOrgAmt(g) : (g.reason ? `<span class="rv-dim">${e(g.reason)}</span>` : "")}</div></div>
             ${ok && htOrgFunds(g) ? `<div class="rv-org-f">${htOrgFundsHtml(g)}</div>` : ""}
             ${ok && w ? `<div class="rv-bar"><span style="width:${w}%;"></span></div>` : ""}
