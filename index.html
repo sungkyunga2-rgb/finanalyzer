@@ -8024,6 +8024,13 @@ function htBasicNote(L, printable) {
     <span style="flex:1 1 220px;">기관별 예상 금액과 해당 자금은 전문가 상담으로 정확하게 확인할 수 있어요.</span>
     ${printable ? "" : `<button type="button" style="${bs}" onclick="htConsultOpen()">상담 신청하기 ›</button>`}</div>`;
 }
+// 보완 포인트의 인증 상담 버튼 — 상담 신청 창을 열고 어떤 상담인지 내용에 적어 둠
+function htCertConsult(label) {
+  htConsultOpen();
+  const m = document.getElementById("contactus-message");
+  const tag = `[${String(label || "").replace(/하기$/, "")} 희망]`;
+  if (m && !m.value.includes(tag)) { m.value = tag + "\n" + (m.value || ""); m.dispatchEvent(new Event("input", { bubbles: true })); }
+}
 function htConsultOpen(general) {
   openContactUs();
   window.__consultMode = true;
@@ -8214,12 +8221,12 @@ function htTipsList(r, input) {
       if (yrs < 3) {
         tips.push(["벤처기업 인증 검토", techInd
           ? "기술·연구개발 기반이면 벤처기업 인증(연구개발·혁신성장 유형)을 준비해 보세요."
-          : "사업 모델에 혁신성이 있으면 벤처기업 인증(혁신성장 유형)을 검토해 보세요."]);
+          : "사업 모델에 혁신성이 있으면 벤처기업 인증(혁신성장 유형)을 검토해 보세요.", "벤처인증 상담하기"]);
         const ba = r.profile.bizAge, left = 36 - ((ba.years || 0) * 12 + (ba.rest || 0));     // 업력 3년까지 남은 개월
-        if (left >= 1 && left <= 6) tips.push([techInd ? "이노비즈 인증 준비" : "메인비즈 인증 준비", `${left}개월 뒤 ${techInd ? "이노비즈" : "메인비즈"} 신청이 가능해요.`]);
+        if (left >= 1 && left <= 6) tips.push([techInd ? "이노비즈 인증 준비" : "메인비즈 인증 준비", `${left}개월 뒤 ${techInd ? "이노비즈" : "메인비즈"} 신청이 가능해요.`, techInd ? "이노비즈인증 상담하기" : "메인비즈인증 상담하기"]);
       }
-      else if (techInd) tips.push(["이노비즈·벤처 인증 검토", "업력 3년 이상 기술 기반 기업이라 이노비즈(기술혁신형) 인증 대상이 될 수 있어요. 연구개발 실적이 있으면 벤처기업 인증도 함께 준비하세요."]);
-      else tips.push(["메인비즈 인증 검토", "업력 3년 이상이라 메인비즈(경영혁신형) 인증을 받을 수 있어요. 서비스업도 대상이라 우대받는 자금이 넓어져요."]);
+      else if (techInd) tips.push(["이노비즈·벤처 인증 검토", "업력 3년 이상 기술 기반 기업이라 이노비즈(기술혁신형) 인증 대상이 될 수 있어요. 연구개발 실적이 있으면 벤처기업 인증도 함께 준비하세요.", "이노비즈·벤처인증 상담하기"]);
+      else tips.push(["메인비즈 인증 검토", "업력 3년 이상이라 메인비즈(경영혁신형) 인증을 받을 수 있어요. 서비스업도 대상이라 우대받는 자금이 넓어져요.", "메인비즈인증 상담하기"]);
     }
     // 고용 — 실제로 필요한 경우만
     const empN = htNum(input.employees);
@@ -9033,8 +9040,9 @@ function htTipsSec(r, input, sec) {
   let tips = [];
   try { tips = htTipsList(r, input).slice(0, 6); } catch (e) { tips = []; }
   if (!tips.length) return "";
-  return sec("🎯", "보완 포인트", `<div class="rv-tips">${tips.map(([t, d], i) =>
-    `<div class="rv-tip"><div class="rv-tip-n">${i + 1}</div><div><div class="rv-tip-t">${escapeHtml(t)}</div><div class="rv-tip-d">${escapeHtml(d)}</div></div></div>`).join("")}</div>`);
+  const bs = "flex:0 0 auto;align-self:center;margin-left:auto;background:#185FA5;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;";
+  return sec("🎯", "보완 포인트", `<div class="rv-tips">${tips.map(([t, d, act], i) =>
+    `<div class="rv-tip" style="flex-wrap:wrap;"><div class="rv-tip-n">${i + 1}</div><div style="flex:1 1 200px;min-width:0;"><div class="rv-tip-t">${escapeHtml(t)}</div><div class="rv-tip-d">${escapeHtml(d)}</div></div>${act ? `<button type="button" class="no-print" style="${bs}" onclick="htCertConsult('${String(act).replace(/['"<>\\]/g, "")}')">${escapeHtml(act)} ›</button>` : ""}</div>`).join("")}</div>`);
 }
 // ── 예시(샘플) — 가상의 기업 정보 ──
 const HT_SAMPLE_INPUT = {
