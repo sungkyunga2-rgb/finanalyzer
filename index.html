@@ -1370,7 +1370,7 @@
         <input type="file" id="allDocInput" accept="image/*,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple style="display:none" />
         <button type="button" class="btn ht-doc-btn ht-doc-all" id="allDocBtn" onclick="document.getElementById('allDocInput').click()">
           <span class="ht-doc-ic">📂</span><b>서류 올리기</b><span>재무제표, 사업자등록증, 부가가치세과세표준증명,<br>4대보험가입자명부 등 업로드</span>
-          <span class="ht-doc-drop">클릭하거나 파일을 끌어다 놓으세요</span></button>
+          <span class="ht-doc-drop">클릭하거나 파일을 끌어다 놓으세요 (여러 개 가능)</span></button>
         <div class="ht-doc-btns" style="display:none;">
           <button type="button" class="btn ht-doc-btn" id="finDocBtn" onclick="document.getElementById('finDocInput').click()">
             <span class="ht-doc-ic">📊</span><b>재무제표</b><span>재무상태표·손익계산서 (최대 10장)<br>→ 회사 정보·매출·재무 수치</span>
@@ -1382,6 +1382,8 @@
             <span class="ht-doc-ic">💳</span><b>신용정보조회서</b><span>올크레딧·나이스지키미·크레딧포유<br>또는 신용점수 앱 화면 캡처<br>→ 신용점수·기대출</span>
             <span class="ht-doc-drop">클릭하거나 파일을 끌어다 놓으세요</span></button>
         </div>
+        <div id="htDocList" class="ht-doc-list" style="display:none;"></div>
+        <button type="button" class="btn ht-doc-go" id="htDocGo" style="display:none;" onclick="htDocRun()">📊 서류로 분석하기</button>
         <div id="incomeDocFileName" style="font-size:12px;color:var(--text2);margin-top:6px;"></div>
         <p style="font-size:12px;color:var(--text3);margin-top:4px;">⚠️ 흐린 이미지는 잘못 읽을 수 있어요. PDF나 선명한 이미지를 올려 주세요.</p>
       </div>
@@ -1542,6 +1544,17 @@
       #hometaxSection #ht-auto-card .ht-auto-btns { justify-content:center; }
       #hometaxSection #ht-auto-card .ht-auto-btns .btn-primary { width:100%; max-width:440px; justify-content:center; font-size:18px !important; font-weight:800; padding:18px 20px !important; border-radius:14px; box-shadow:0 6px 16px rgba(24,95,165,.32); }
       #hometaxSection #ht-auto-card #incomeDocFileName { text-align:center; }
+      .ht-doc-list { margin-top:12px; border:1px solid var(--border); border-radius:12px; background:#fff; text-align:left; overflow:hidden; }
+      .ht-doc-list .hdl-row { display:flex; align-items:center; gap:10px; padding:10px 12px; border-top:1px solid #f0efeb; font-size:14px; }
+      .ht-doc-list .hdl-row:first-child { border-top:none; }
+      .ht-doc-list .hdl-n { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text); }
+      .ht-doc-list .hdl-s { color:var(--text3); font-size:12.5px; white-space:nowrap; }
+      .ht-doc-list .hdl-x { border:none; background:none; color:var(--text3); font-size:20px; line-height:1; cursor:pointer; padding:0 2px; font-family:inherit; }
+      .ht-doc-list .hdl-x:hover { color:#A32D2D; }
+      .ht-doc-list .hdl-head { display:flex; justify-content:space-between; align-items:center; padding:9px 12px; background:#F4F7FB; font-size:13px; font-weight:700; color:#26364a; }
+      .ht-doc-list .hdl-head button { border:none; background:none; color:var(--accent,#185FA5); font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; }
+      .ht-doc-go { width:100%; max-width:440px; margin:12px auto 0; display:block; padding:15px; font-size:16.5px; font-weight:800; border-radius:14px; background:#185FA5; color:#fff; border:none; box-shadow:0 6px 16px rgba(24,95,165,.28); }
+      .ht-doc-go:hover { background:#134e88; }
       #hometaxSection #ht-auto-card .ht-or { display:flex; align-items:center; gap:12px; margin:14px 4px; color:var(--text3); font-size:13.5px; font-weight:700; }
       #hometaxSection #ht-auto-card .ht-or::before, #hometaxSection #ht-auto-card .ht-or::after { content:""; flex:1; height:1px; background:var(--border-strong, #cfd6df); }
       #hometaxSection #ht-auto-card .card-title { font-size:17px; font-weight:800; color:#0d3b7c; }
@@ -3963,8 +3976,37 @@ document.getElementById("finDocInput").addEventListener("change", e => {
 document.getElementById("allDocInput").addEventListener("change", e => {
   const files = Array.from(e.target.files || []);
   e.target.value = "";
-  htHandleAllDocs(files);
+  htDocAdd(files);
 });
+// 올린 서류는 바로 읽지 않고 목록에 모아 두었다가 '서류로 분석하기'를 누르면 한꺼번에 읽음
+let htDocQueue = [];
+function htDocAdd(files) {
+  const isDocx = f => /\.docx$/i.test(f.name) || /wordprocessingml/.test(f.type);
+  const ok = f => f.type.startsWith("image/") || f.type === "application/pdf" || isDocx(f);
+  if ((files || []).some(f => !ok(f))) alertError("JPG, PNG, PDF, 워드(.docx) 파일만 올릴 수 있어요.\n한글(.hwp) 파일은 PDF로 저장해서 올려 주세요.");
+  (files || []).filter(ok).forEach(f => { if (!htDocQueue.some(q => q.name === f.name && q.size === f.size)) htDocQueue.push(f); });
+  if (htDocQueue.length > 15) { htDocQueue = htDocQueue.slice(0, 15); toast("서류는 한 번에 15개까지 올릴 수 있어요."); }
+  htDocQRender();
+}
+function htDocRemove(i) { htDocQueue.splice(i, 1); htDocQRender(); }
+function htDocClear() { htDocQueue = []; htDocQRender(); }
+function htDocQRender() {
+  const box = document.getElementById("htDocList"), go = document.getElementById("htDocGo");
+  if (!box || !go) return;
+  const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + "MB" : Math.max(1, Math.round(n / 1024)) + "KB";
+  if (!htDocQueue.length) { box.style.display = "none"; box.innerHTML = ""; go.style.display = "none"; return; }
+  box.innerHTML = `<div class="hdl-head"><span>올린 서류 ${htDocQueue.length}개</span><button type="button" onclick="htDocClear()">모두 지우기</button></div>` +
+    htDocQueue.map((f, i) => `<div class="hdl-row"><span>${/pdf/i.test(f.type) ? "📄" : /image/.test(f.type) ? "🖼️" : "📝"}</span><span class="hdl-n">${escapeHtml(f.name)}</span><span class="hdl-s">${kb(f.size)}</span><button type="button" class="hdl-x" aria-label="빼기" onclick="htDocRemove(${i})">×</button></div>`).join("");
+  box.style.display = ""; go.style.display = "";
+  go.textContent = `📊 서류 ${htDocQueue.length}개로 분석하기`;
+}
+function htDocRun() {
+  if (!htDocQueue.length) return;
+  if (!token) { showPage("login"); return; }
+  const files = htDocQueue.slice();
+  htDocQueue = []; htDocQRender();
+  htHandleAllDocs(files);
+}
 // ── 서류로 채운 값 확인 ─────────────────────────────────────────
 // 한도를 크게 바꾸는 칸 — 서류로 채워지면 노란색, 이상값이면 빨간색으로 표시하고 확인 목록에 올린다
 const HT_VERIFY = [
@@ -4255,7 +4297,7 @@ function htFillFromIncall(d, generalName) {
   toast("서류 내용으로 입력 칸을 채웠어요. 값을 확인해 주세요.");
 }
 // 드래그해서 놓기
-[["allDocBtn", fs => htHandleAllDocs(fs)], ["finDocBtn", fs => htHandleFinFiles(fs)], ["incomeDocBtn", fs => htHandleIncomeFile(fs)], ["creditDocBtn", fs => htHandleCreditFiles(fs)]].forEach(([id, fn]) => {
+[["allDocBtn", fs => htDocAdd(fs)], ["finDocBtn", fs => htHandleFinFiles(fs)], ["incomeDocBtn", fs => htHandleIncomeFile(fs)], ["creditDocBtn", fs => htHandleCreditFiles(fs)]].forEach(([id, fn]) => {
   const el = document.getElementById(id);
   ["dragenter", "dragover"].forEach(t => el.addEventListener(t, ev => { ev.preventDefault(); el.classList.add("drag"); }));
   ["dragleave", "drop"].forEach(t => el.addEventListener(t, ev => { ev.preventDefault(); el.classList.remove("drag"); }));
@@ -5846,6 +5888,7 @@ function htResetForm() {
   htBasicBizLock();
   ["ht-age-birth"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
   ["ht-age-note", "incomeDocFileName"].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = ""; });
+  if (typeof htDocClear === "function") htDocClear();
   htShowInd2(false);
   htToggleFin(false);
   if (typeof htAuthState === "object") { htAuthState.pending = null; htAuthState.bizChosen = false; }
