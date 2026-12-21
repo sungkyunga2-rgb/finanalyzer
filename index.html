@@ -3152,6 +3152,25 @@ function showPage(name) {
 // 오류·확인이 필요한 안내 — 화면 가운데에 띄우고 [확인]을 눌러야 닫힘
 let htDocCapture = null;      // 서류 올리기 진행 창이 떠 있는 동안 알림·토스트를 창 안에 모음
 // 안내(성공) 알림 — 가운데 창, 확인을 눌러야 닫힘
+// Pro 전용 기능 안내 — [Pro 구독으로 변경하기]는 구독 화면으로, [확인]은 닫기
+function htProOnly(msg) {
+  let bg = document.getElementById("faProOnly");
+  if (!bg) {
+    bg = document.createElement("div");
+    bg.id = "faProOnly";
+    bg.className = "fa-alert-bg";
+    bg.innerHTML = `<div class="fa-alert" role="alertdialog" aria-modal="true">
+      <div class="fa-alert-ic">🔒</div><div class="fa-alert-msg" id="faProOnlyMsg"></div>
+      <button type="button" class="btn btn-primary btn-full" id="faProOnlyGo">Pro 구독으로 변경하기</button>
+      <button type="button" class="btn btn-full" id="faProOnlyOk" style="margin-top:8px;">확인</button></div>`;
+    document.body.appendChild(bg);
+    const close = () => { bg.style.display = "none"; };
+    bg.querySelector("#faProOnlyOk").onclick = close;
+    bg.querySelector("#faProOnlyGo").onclick = () => { close(); showPage("charge"); window.scrollTo({ top: 0 }); };
+  }
+  bg.querySelector("#faProOnlyMsg").textContent = String(msg || "Pro 구독에서만 이용할 수 있어요.");
+  bg.style.display = "flex";
+}
 function alertInfo(msg, ic) { alertError(msg, ic || "🎉"); }
 function alertError(msg, ic) {
   if (htDocCapture && !ic) { htDocCapture.push({ err: true, msg: String(msg || "") }); return; }
@@ -7323,7 +7342,7 @@ function htRtRender() {
   }
   const pro = Array.isArray(rv.checks) && rv.checks.length;
   el.innerHTML = pro ? `<button type="button" class="rt-chip ${rv.status} pro" onclick="htRtOpen()" title="검토 내역 보기">${HT_RT_LABEL[rv.status] || ""} ›</button>`
-                     : `<button type="button" class="rt-chip ${rv.status} pro" onclick="alertInfo('재창업 요건 확인은\\nPro 구독에서만 확인 가능합니다.', '🔒')">${HT_RT_LABEL[rv.status] || ""} ›</button>`;
+                     : `<button type="button" class="rt-chip ${rv.status} pro" onclick="htProOnly('재창업 요건 확인은\\nPro 구독에서만 확인 가능합니다.')">${HT_RT_LABEL[rv.status] || ""} ›</button>`;
 }
 function htRtOpen() {
   const rv = htRestartReview;
