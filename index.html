@@ -4756,7 +4756,7 @@ function renderResults(d) {
     else comments.push(`📌 매출 대비 대출 비율이 ${loanRatio.toFixed(1)}%로 적정 수준입니다. 매출 대비 대출 부담이 낮은 편입니다.`);
   }
 
-  // ── 사업 안정성 종합점수 계산 ──────────────────────────────
+  // ── 재무 점검 항목 계산 ──────────────────────────────
   let scoreTotal = 0, scoreCnt = 0;
   const scoreItems = [];
 
@@ -4791,40 +4791,26 @@ function renderResults(d) {
 
   const maxScore = scoreItems.reduce((a, b) => a + b.max, 0) || 100;
   const scorePct = maxScore > 0 ? Math.round(scoreTotal / maxScore * 100) : 0;
-  const scoreGrade = scorePct >= 80 ? { label: "A (우수)", color: "#0F6E56", bg: "#E1F5EE" }
-                   : scorePct >= 60 ? { label: "B (양호)", color: "#185FA5", bg: "#EBF2FA" }
-                   : scorePct >= 40 ? { label: "C (주의)", color: "#B8860B", bg: "#FEF6D8" }
-                   : { label: "D (위험)", color: "#A32D2D", bg: "#FCEBEB" };
+  const fcs = finCheckSum(scoreItems, scorePct);
+  const FCC = { safe: "#0F6E56", warn: "#B8860B", danger: "#A32D2D" }, FCB = { safe: "#E1F5EE", warn: "#FEF6D8", danger: "#FCEBEB" };
 
-  // 분석 이력 목록에 표시할 사업 안정성 등급 보관
-  window.currentStabilityGrade = {
-    label: scoreGrade.label,
-    score: scoreTotal,
-    max: maxScore,
-  };
+  // 분석 이력 목록에 표시할 재무 점검 상태 보관
+  window.currentStabilityGrade = { label: fcs.mood, score: fcs.met, max: fcs.cnt };
 
   const stabilityHTML = `
-    <div style="background:#fff;border-radius:14px;padding:1.25rem;border:1px solid #e5e4e0;border-top:4px solid ${scoreGrade.color};margin-top:10px;page-break-inside:avoid;break-inside:avoid;">
-      <div style="font-size:13px;color:#6b6a65;font-weight:600;margin-bottom:10px;">🏆 사업 안정성 종합점수</div>
-      <div style="display:flex;align-items:flex-end;gap:12px;margin-bottom:12px;">
-        <div style="font-size:42px;font-weight:700;color:${scoreGrade.color};letter-spacing:-0.03em;line-height:1;">${scoreTotal}<span style="font-size:18px;">/${maxScore}</span></div>
-        <div>
-          <div style="background:${scoreGrade.bg};color:${scoreGrade.color};font-size:15px;font-weight:700;padding:4px 14px;border-radius:20px;display:inline-block;">${scoreGrade.label}</div>
-          <div style="font-size:12px;color:#6b6a65;margin-top:4px;">${maxScore}점 만점 기준${maxScore < 100 ? ` (일부 항목 산정불가로 ${100-maxScore}점 제외)` : ""}</div>
-        </div>
-      </div>
-      <div style="height:8px;background:#e5e4e0;border-radius:20px;overflow:hidden;margin-bottom:14px;">
-        <div style="height:100%;width:${scorePct}%;background:${scoreGrade.color};border-radius:20px;transition:width 1s ease;"></div>
+    <div style="background:#fff;border-radius:14px;padding:1.25rem;border:1px solid #e5e4e0;border-top:4px solid ${FCC[fcs.lvl]};margin-top:10px;page-break-inside:avoid;break-inside:avoid;">
+      <div style="font-size:13px;color:#6b6a65;font-weight:600;margin-bottom:10px;">🏆 재무 점검</div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+        <div style="font-size:24px;font-weight:700;color:#1a1a18;">${fcs.cnt}개 중 <span style="color:${FCC[fcs.lvl]};">${fcs.met}개</span> 충족</div>
+        <div style="background:${FCB[fcs.lvl]};color:${FCC[fcs.lvl]};font-size:15px;font-weight:700;padding:4px 14px;border-radius:20px;display:inline-block;">${fcs.mood}</div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(${scoreItems.length},1fr);gap:8px;">
         ${scoreItems.map(item => {
-          const pct = Math.round(item.score / item.max * 100);
           const c = item.comment === "우수" ? "#0F6E56" : item.comment === "보통" || item.comment === "주의" ? "#B8860B" : "#A32D2D";
           const bg = item.comment === "우수" ? "#E1F5EE" : item.comment === "보통" || item.comment === "주의" ? "#FEF6D8" : "#FCEBEB";
           return `<div style="background:#f9f9f8;border-radius:10px;padding:10px;text-align:center;page-break-inside:avoid;break-inside:avoid;">
-            <div style="font-size:11px;color:#6b6a65;margin-bottom:4px;">${item.label}</div>
-            <div style="font-size:16px;font-weight:700;color:${c};">${item.score}<span style="font-size:11px;color:#6b6a65;">/${item.max}</span></div>
-            <div style="background:${bg};color:${c};font-size:11px;font-weight:600;padding:2px 6px;border-radius:10px;margin-top:4px;display:inline-block;">${item.comment}</div>
+            <div style="font-size:11px;color:#6b6a65;margin-bottom:6px;">${item.label}</div>
+            <div style="background:${bg};color:${c};font-size:12px;font-weight:700;padding:2px 9px;border-radius:10px;display:inline-block;">${finItemSt(item.comment)}</div>
           </div>`;
         }).join("")}
       </div>
@@ -5046,6 +5032,21 @@ function htIsCorp(bizNo, name) {
   return /주식회사|\(주\)|㈜|유한회사|유한책임회사|합자회사|합명회사|법인/.test(String(name || ""));
 }
 
+// 재무 점검 — 항목별 충족 여부와 상태(긍정적·중립·부정적)만 보여줌. 종합 점수·등급은 표시하지 않음
+function finCheckSum(items, pct) {
+  const cnt = items.length, met = items.filter(i => i.comment === "우수").length;
+  const lvl = pct >= 60 ? "safe" : pct >= 40 ? "warn" : "danger";
+  return { met, cnt, lvl, mood: lvl === "safe" ? "긍정적" : lvl === "warn" ? "중립" : "부정적" };
+}
+function finItemSt(c) { return c === "우수" ? "충족" : (c === "보통" || c === "주의") ? "보통" : "미충족"; }
+// 이력 배지용 — 새 값(긍정적·중립·부정적)과 예전 등급(A~D)을 모두 상태로 바꿈
+function finMoodOf(g) {
+  g = String(g || "").trim();
+  if (/^(긍정적|중립|부정적)$/.test(g)) return g;
+  const c = g.charAt(0).toUpperCase();
+  return c === "A" || c === "B" ? "긍정적" : c === "C" ? "중립" : c === "D" ? "부정적" : "";
+}
+
 function calcStability(fin, corp, sales) {
   if (!fin) return null;
   const assets = htNum(fin.assets), liabilities = htNum(fin.liabilities);
@@ -5095,8 +5096,9 @@ function calcStability(fin, corp, sales) {
   const total = items.reduce((a, b) => a + b.score, 0);
   const max = items.reduce((a, b) => a + b.max, 0) || 100;
   const pct = Math.round(total / max * 100);
-  const grade = pct >= 80 ? "A (우수)" : pct >= 60 ? "B (양호)" : pct >= 40 ? "C (주의)" : "D (위험)";
-  return { assets, liabilities, equity, dr, drClass, personal, lr, lrClass, ice, iceClass, noInt, capitalEroded,
+  const cs = finCheckSum(items, pct);
+  const grade = cs.mood;
+  return { met: cs.met, cnt: cs.cnt, lvl: cs.lvl, assets, liabilities, equity, dr, drClass, personal, lr, lrClass, ice, iceClass, noInt, capitalEroded,
            erosionStatus, erosionClass, erosionRate, net, retained, accDeficit, items, total, max, pct, grade };
 }
 
@@ -7565,7 +7567,7 @@ async function doHometaxAnalyze() {
   window.currentHistoryId = null;
   renderHometaxResults(r, input);
   const latestVat = r.vat && r.vat.latest ? r.vat.latest.vat : null;
-  window.currentStabilityGrade = r.financial ? { label: r.financial.grade, score: r.financial.total, max: r.financial.max } : null;
+  window.currentStabilityGrade = r.financial ? { label: r.financial.grade, score: r.financial.met, max: r.financial.cnt } : null;
   const histData = { company_name: input.company_name, rep_name: input.rep_name, business_number: input.business_number, revenue: latestVat, hometax: input };
   if (dr.history_id) {       // 서버가 이미 저장 → 매출·안정성 등급만 채움
     window.currentHistoryId = dr.history_id; window.currentHistoryPrinted = false;
@@ -8095,13 +8097,13 @@ function htReportBody(r, input) {
   {
     const L0 = r.limit || {}, f0 = r.financial, vr = (r.vat && r.vat.rows) || [], la = vr.length ? vr[vr.length - 1] : null;
     const okN = (L0.orgs || []).filter(x => x.status === "ok").length;
-    const lv0 = f0 ? (f0.pct >= 60 ? "safe" : f0.pct >= 40 ? "warn" : "danger") : null;
+    const lv0 = f0 ? f0.lvl : null;
     const LT0 = { safe: "양호", info: "확인", warn: "주의", danger: "위험" };
     const tile = (k, v, s2, main) => `<div class="rv-tile${main ? " rv-tile-main" : ""}"><div class="rv-tile-k">${k}</div><div class="rv-tile-v">${v}</div>${s2 ? `<div class="rv-tile-s">${s2}</div>` : ""}</div>`;
     const miS = '<span class="ht-mi">미입력</span>';
     sumHTML = `<div class="rv-sum">
       ${tile("예상 한도", L0.available && L0.status === "ok" ? `${htKwon(L0.low)} ~ ${htKwon(L0.high)}` : L0.status === "blocked" ? "신청 어려움" : L0.status === "low" ? "한도 여력 부족" : "확인 필요", okN ? `신청 가능 기관 <b>${okN}곳</b>` : "", true)}
-      ${tile("사업 안정성", f0 ? `<span style="color:${RL[lv0]};">${f0.total}</span><small>/${f0.max}</small>` : miS, f0 ? rpill(lv0, e((/\(([^)]+)\)/.exec(String(f0.grade)) || [])[1] || f0.grade)) : "")}
+      ${tile("재무 점검", f0 ? `<span style="color:${RL[lv0]};">${f0.met}</span><small>/${f0.cnt} 충족</small>` : miS, f0 ? rpill(lv0, e(f0.grade)) : "")}
       ${tile("최근 매출", la ? htKwon(la.vat) : miS, la ? `${la.year}년${la.vatYoy !== null && la.vatYoy !== undefined ? " · " + rpill(la.vatYoy < 0 ? "danger" : "safe", htPctText(la.vatYoy)) : ""}` : "")}
       ${tile("종합 평가", `<span style="color:${RL[r.overall.level]};">${HT_LEVEL_ICON[r.overall.level]} ${LT0[r.overall.level]}</span>`, r.flags.length ? `확인할 점 <b>${r.flags.length}건</b>` : "특이사항 없음")}
     </div>`;
@@ -8163,11 +8165,11 @@ function htReportBody(r, input) {
 
   {
     const k = l => (l === "info" ? "safe" : l);
-    const card = (label, value, lvl, hint) => {
+    const card = (label, value, lvl, hint, pt) => {
       label = label.replace(/^\S+\s/, "");          // 앞의 이모지 빼고
       return value === null
         ? `<div class="rv-kpi"><div class="rv-kpi-top"><span class="rv-kpi-k">${label}</span></div><div class="rv-kpi-v" style="color:#8a95a3;font-size:16px;">미입력</div><div class="rv-kpi-h">${hint}</div></div>`
-        : `<div class="rv-kpi"><div class="rv-kpi-top"><span class="rv-kpi-k">${label}</span>${rpill(k(lvl), lvl === "danger" ? "위험" : lvl === "warn" ? "주의" : "양호")}</div><div class="rv-kpi-v" style="color:${RL[k(lvl)]};">${value}</div><div class="rv-kpi-h">${hint}</div></div>`;
+        : `<div class="rv-kpi"><div class="rv-kpi-top"><span class="rv-kpi-k">${label}</span>${rpill(k(lvl), pt || (lvl === "danger" ? "위험" : lvl === "warn" ? "주의" : "양호"))}</div><div class="rv-kpi-v" style="color:${RL[k(lvl)]};">${value}</div><div class="rv-kpi-h">${hint}</div></div>`;
     };
     let cards = "";
     if (f) {
@@ -8176,13 +8178,12 @@ function htReportBody(r, input) {
         : card("📊 부채비율", f.dr !== null ? f.dr.toFixed(1) + "%" : "자본잠식", f.drClass, "자본 대비 부채 규모");
       cards += card("💰 이자보상배수", f.noInt ? "이자비용 없음" : (f.ice !== null ? f.ice.toFixed(2) + "배" : null), f.iceClass, f.ice === null && !f.noInt ? "이자비용 미입력" : "영업이익으로 이자를 감당하는 정도");
       cards += card("🏢 자본잠식", e(f.erosionStatus), f.erosionClass, f.erosionClass === "safe" ? "자본 건전" : "자본 확충 필요");
-      const gl = f.pct >= 60 ? "safe" : f.pct >= 40 ? "warn" : "danger";
-      cards += card("🏆 사업 안정성 종합점수", `${f.total}<span style="font-size:14px;">/${f.max}</span>`, gl, e(f.grade));
+      cards += card("🏆 재무 점검", `${f.met}<span style="font-size:14px;">/${f.cnt} 충족</span>`, f.lvl, "부채·이자·자본·수익 항목", e(f.grade));
     } else {
       cards += card("📊 부채비율", q && has(q.dr) ? q.dr + "%" : null, q ? q.drClass : "info", "자본 대비 부채 규모");
       cards += card("💰 이자보상배수", q && has(q.icr) ? q.icr + "배" : null, q ? q.icrClass : "info", "영업이익으로 이자를 감당하는 정도");
       cards += card("🏢 자본잠식", null, "info", "총자산·총부채 입력 시 판단");
-      cards += card("🏆 사업 안정성 종합점수", null, "info", "재무 수치 입력 시 계산");
+      cards += card("🏆 재무 점검", null, "info", "재무 수치 입력 시 확인");
     }
     html += sh("재무 분석 (Financial Ratios)") + `<div class="rv-kpis">${cards}</div>`;
   }
@@ -8227,23 +8228,19 @@ function htReportBody(r, input) {
         ${strip("부채총계", Lb, "#A32D2D")}<div style="width:1px;background:#e5e4e0;"></div>
         ${strip("자본총계", eq, "#0F6E56")}
       </div>`;
-    // 사업 안정성 종합점수 상세
+    // 재무 점검 상세 — 항목별 충족 여부
     if (f && (f.items || []).length) {
-      const gl = f.pct >= 60 ? "safe" : f.pct >= 40 ? "warn" : "danger";
-      const skipped = 100 - f.max;
+      const gl = f.lvl;
       html += `<div class="rv-score" style="break-inside:avoid;page-break-inside:avoid;border:1px solid #e5e4e0;border-top:4px solid ${CC[gl]};border-radius:12px;padding:14px 16px;margin-bottom:10px;">
-        <div style="font-size:12px;color:#4f5d6e;font-weight:600;margin-bottom:6px;">🏆 사업 안정성 종합점수</div>
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-          <div style="font-size:30px;font-weight:800;color:${CC[gl]};">${f.total}<span style="font-size:15px;">/${f.max}</span></div>
-          <div><span style="display:inline-block;background:${CB[gl]};color:${CC[gl]};font-weight:700;font-size:13px;padding:3px 10px;border-radius:20px;">${e(f.grade)}</span>
-          <div style="font-size:11px;color:#6b6a65;margin-top:3px;">${f.max}점 만점 기준${skipped > 0 ? ` (일부 항목 산정불가로 ${skipped}점 제외)` : ""}</div></div>
+        <div style="font-size:12px;color:#4f5d6e;font-weight:600;margin-bottom:6px;">🏆 재무 점검</div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+          <div style="font-size:24px;font-weight:800;color:#1a1a18;">${f.cnt}개 중 <span style="color:${CC[gl]};">${f.met}개</span> 충족</div>
+          <span style="display:inline-block;background:${CB[gl]};color:${CC[gl]};font-weight:700;font-size:13px;padding:3px 10px;border-radius:20px;">${e(f.grade)}</span>
         </div>
-        <div style="height:7px;background:#e5e4e0;border-radius:20px;overflow:hidden;margin:10px 0;"><div style="height:100%;width:${f.pct}%;background:${CC[gl]};"></div></div>
         <div class="rv-4sc" style="display:grid;grid-template-columns:repeat(${f.items.length},1fr);gap:8px;">${f.items.map(it => {
           const c2 = it.comment === "우수" ? "safe" : it.comment === "보통" || it.comment === "주의" ? "warn" : "danger";
-          return `<div style="background:#fafaf8;border-radius:8px;padding:8px;text-align:center;"><div style="font-size:11px;color:#4f5d6e;">${e(it.label)}</div>
-            <div style="font-size:15px;font-weight:800;color:${CC[c2]};margin:3px 0;">${it.score}<span style="font-size:11px;color:#6b6a65;">/${it.max}</span></div>
-            <span style="font-size:10.5px;font-weight:700;color:${CC[c2]};background:${CB[c2]};padding:1px 7px;border-radius:10px;">${e(it.comment)}</span></div>`;
+          return `<div style="background:#fafaf8;border-radius:8px;padding:8px;text-align:center;"><div style="font-size:11px;color:#4f5d6e;margin-bottom:4px;">${e(it.label)}</div>
+            <span style="font-size:12px;font-weight:700;color:${CC[c2]};background:${CB[c2]};padding:2px 9px;border-radius:10px;">${finItemSt(it.comment)}</span></div>`;
         }).join("")}</div></div>`;
     }
     // 재무 수치
@@ -8329,31 +8326,29 @@ function htReportBody(r, input) {
 
   // 재무안정성 (비율·등급만, 실제 금액은 표시하지 않음) — 재무 수치가 없으면 미입력으로 표시
   {
-    const F = f || { capitalEroded: false, dr: null, ice: null, noInt: false, total: null, max: null, grade: "" };
+    const F = f || { capitalEroded: false, dr: null, ice: null, noInt: false, met: null, cnt: null, grade: "" };
     const fin = input.fin || {};
     const A = htNum(fin.assets), Lb = htNum(fin.liabilities), op = htNum(fin.operating_income);
     const SC = { safe: "#0F6E56", warn: "#B8860B", danger: "#A32D2D", muted: "#9b9a95" };
+    // 부채 수준 — 지표 하나의 구간만 보여줌(종합 판정 아님)
     let cmp = "자료미비", cmpCls = "muted";
-    if (F.capitalEroded) { cmp = "취약"; cmpCls = "danger"; }
+    if (F.capitalEroded) { cmp = "매우 높음"; cmpCls = "danger"; }
     else if (F.personal) {
       if (F.lr !== null) {
-        if (F.lr < 30) { cmp = "우수"; cmpCls = "safe"; } else if (F.lr < 50) { cmp = "양호"; cmpCls = "safe"; }
-        else if (F.lr < 100) { cmp = "보통"; cmpCls = "warn"; } else if (F.lr < 150) { cmp = "열위"; cmpCls = "danger"; } else { cmp = "취약"; cmpCls = "danger"; }
+        if (F.lr < 30) { cmp = "낮음"; cmpCls = "safe"; } else if (F.lr < 50) { cmp = "적정"; cmpCls = "safe"; }
+        else if (F.lr < 100) { cmp = "보통"; cmpCls = "warn"; } else if (F.lr < 150) { cmp = "높음"; cmpCls = "danger"; } else { cmp = "매우 높음"; cmpCls = "danger"; }
       }
     }
     else if (F.dr !== null) {
-      if (F.dr <= 200) { cmp = "우수"; cmpCls = "safe"; } else if (F.dr <= 300) { cmp = "양호"; cmpCls = "safe"; }
-      else if (F.dr <= 400) { cmp = "보통"; cmpCls = "warn"; } else if (F.dr <= 500) { cmp = "열위"; cmpCls = "danger"; } else { cmp = "취약"; cmpCls = "danger"; }
+      if (F.dr <= 200) { cmp = "낮음"; cmpCls = "safe"; } else if (F.dr <= 300) { cmp = "적정"; cmpCls = "safe"; }
+      else if (F.dr <= 400) { cmp = "보통"; cmpCls = "warn"; } else if (F.dr <= 500) { cmp = "높음"; cmpCls = "danger"; } else { cmp = "매우 높음"; cmpCls = "danger"; }
     }
-    let rep = "자료미비", repCls = "muted";
-    if (F.noInt) { rep = "우수"; repCls = "safe"; }
-    else if (F.ice !== null) {
-      if (F.ice >= 3) { rep = "우수"; repCls = "safe"; } else if (F.ice >= 2) { rep = "양호"; repCls = "safe"; }
-      else if (F.ice >= 1) { rep = "보통"; repCls = "warn"; } else { rep = "열위"; repCls = "danger"; }
-    }
+    let repCls = "muted";
+    if (F.noInt) repCls = "safe";
+    else if (F.ice !== null) repCls = F.ice >= 2 ? "safe" : F.ice >= 1 ? "warn" : "danger";
     const row = (opts, active) => opts.map(o2 => {
-      const cl = (o2 === "우수" || o2 === "양호") ? "safe" : o2 === "보통" ? "warn" : "danger";
-      return `<div style="flex:1;text-align:center;padding:8px 4px;font-size:11px;font-weight:700;border-radius:6px;${o2 === active ? `background:${SC[cl]};color:#fff;` : "background:#f4f3ee;color:#6b6a65;"}">${o2}</div>`;
+      const cl = (o2 === "낮음" || o2 === "적정") ? "safe" : o2 === "보통" ? "warn" : "danger";
+      return `<div style="flex:1;text-align:center;padding:8px 2px;font-size:11px;font-weight:700;border-radius:6px;white-space:nowrap;${o2 === active ? `background:${SC[cl]};color:#fff;` : "background:#f4f3ee;color:#6b6a65;"}">${o2}</div>`;
     }).join("");
     const daRatio = A && Lb !== null && A > 0 ? Lb / A * 100 : null;
     const repayYears = op > 0 && Lb > 0 ? Lb / op : null;
@@ -8372,30 +8367,25 @@ function htReportBody(r, input) {
           <div style="text-align:center;font-size:12px;color:#4f5d6e;margin-top:8px;">${F.personal && !F.capitalEroded ? `매출 대비 부채 <strong style="color:${SC[cmpCls]};">${F.lr !== null ? F.lr.toFixed(1) + "%" : "미산정"}</strong> · 부채비율(참고) <strong>${F.dr !== null ? F.dr.toFixed(1) + "%" : "미산정"}</strong>` : `부채비율 <strong style="color:${SC[cmpCls]};">${F.capitalEroded ? "자본잠식" : F.dr !== null ? F.dr.toFixed(1) + "%" : (f ? "미산정" : "미입력")}</strong>`} · 부채자산비율 <strong>${daRatio !== null ? daRatio.toFixed(1) + "%" : (f ? "미산정" : "미입력")}</strong></div>
         </div>
         <div style="${box}display:flex;flex-direction:column;justify-content:center;">
-          <div style="font-size:12px;color:#5b6878;font-weight:600;margin-bottom:8px;">안정성 비교${f ? "" : ' <span style="color:#8f9aa6;">· 미입력</span>'}</div>
-          <div style="display:flex;gap:3px;">${row(["우수", "양호", "보통", "열위", "취약"], cmp)}</div>
+          <div style="font-size:12px;color:#5b6878;font-weight:600;margin-bottom:8px;">부채 수준${f ? "" : ' <span style="color:#8f9aa6;">· 미입력</span>'}</div>
+          <div style="display:flex;gap:3px;">${row(["낮음", "적정", "보통", "높음", "매우 높음"], cmp)}</div>
         </div>
       </div>
-      <div style="font-size:12px;font-weight:700;color:#0d3b7c;margin:4px 0 8px;">■ 차입상환 능력</div>
+      <div style="font-size:12px;font-weight:700;color:#0d3b7c;margin:4px 0 8px;">■ 부채 정보</div>
       <div class="rv-2col" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:10px;">
         <table class="fin-table"><tbody>
-          <tr><td>이자보상배수</td><td class="val">${F.noInt ? "이자비용 없음" : F.ice !== null ? F.ice.toFixed(1) + "배" : (f ? "미산정" : "미입력")}</td></tr>
-          <tr><td>차입상환기간</td><td class="val">${repayYears !== null ? repayYears.toFixed(1) + "년" : (f ? "미산정" : "미입력")}</td></tr>
-          <tr><td>사업 안정성 종합점수</td><td class="val">${f ? `${F.total}/${F.max} · ${e(F.grade)}` : "미입력"}</td></tr>
+          <tr><td>이자보상배수<div style="font-size:10.5px;color:#6b6a65;font-weight:400;margin-top:2px;line-height:1.45;">영업이익이 이자비용의 몇 배인지 보여줘요.<br>1배 미만이면 영업이익보다 이자가 많아요.</div></td><td class="val">${F.noInt ? "이자비용 없음" : F.ice !== null ? F.ice.toFixed(1) + "배" : (f ? "미산정" : "미입력")}</td></tr>
+          <tr><td>차입상환기간<div style="font-size:10.5px;color:#6b6a65;font-weight:400;margin-top:2px;line-height:1.45;">총부채를 영업이익으로 나눈 값이에요.</div></td><td class="val">${repayYears !== null ? repayYears.toFixed(1) + "년" : (f ? "미산정" : "미입력")}</td></tr>
+          <tr><td>재무 점검</td><td class="val">${f ? `${F.cnt}개 중 ${F.met}개 충족 · ${e(F.grade)}` : "미입력"}</td></tr>
         </tbody></table>
-        <div style="${box}">
-          <div style="font-size:11px;color:#6b6a65;font-weight:600;margin-bottom:8px;">차입상환 능력 종합등급${f ? "" : ' <span style="color:#8f9aa6;">· 미입력</span>'}</div>
-          <div style="display:flex;gap:3px;margin-bottom:10px;">${row(["우수", "양호", "보통", "열위"], rep)}</div>
+        <div style="${box}display:flex;flex-direction:column;justify-content:center;">
+          <div style="font-size:11px;color:#6b6a65;font-weight:600;margin-bottom:8px;">이자보상배수${f ? "" : ' <span style="color:#8f9aa6;">· 미입력</span>'}</div>
+          <div style="font-size:20px;font-weight:800;color:${SC[repCls]};margin-bottom:8px;">${F.noInt ? "이자비용 없음" : F.ice !== null ? F.ice.toFixed(1) + "배" : "-"}</div>
           <div style="height:8px;background:#e5e4e0;border-radius:20px;overflow:hidden;"><div style="height:100%;width:${icePct}%;background:${SC[repCls]};border-radius:20px;"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:#8f9aa6;margin-top:3px;"><span>0배</span><span>5배 이상</span></div>
         </div>
       </div>
-      ${f ? "" : '<div class="opinion"><div class="opinion-item" style="color:#4f5d6e;">총자산·총부채·영업이익·이자비용을 입력하거나 재무제표를 올리면 재무안정성과 차입상환 능력을 분석합니다.</div></div>'}
-      <table class="fin-table"><thead><tr><th style="width:16%;">등급</th><th>설명</th></tr></thead><tbody>
-        <tr><td style="font-weight:700;color:#0F6E56;">우수</td><td class="cat">영업이익으로 이자비용을 부담할 능력이 충분하고, 단기간 내 차입상환이 가능한 수준입니다.</td></tr>
-        <tr><td style="font-weight:700;color:#0F6E56;">양호</td><td class="cat">이자비용 부담 능력이 양호하고, 차입상환에 필요한 기간이 적절한 수준입니다.</td></tr>
-        <tr><td style="font-weight:700;color:#B8860B;">보통</td><td class="cat">이자비용 부담 능력이 크지 않으며, 차입상환에 상당한 기간이 걸릴 수 있습니다.</td></tr>
-        <tr><td style="font-weight:700;color:#A32D2D;">열위</td><td class="cat">이자비용 부담 능력이 부족하며, 차입상환에 장기간이 걸릴 것으로 예상됩니다.</td></tr>
-      </tbody></table>`;
+      ${f ? "" : '<div class="opinion"><div class="opinion-item" style="color:#4f5d6e;">총자산·총부채·영업이익·이자비용을 입력하거나 재무제표를 올리면 부채 정보를 보여드려요.</div></div>'}`;
   }
 
   const parts = html.split(/<!--SEC(:BRK)?-->/);
@@ -8707,14 +8697,14 @@ function htResultCardHTML(r, input, full, opts) {
   // ── 핵심 요약 (맨 위 4칸) ──
   const okList = ((L.orgs) || []).filter(x => x.status === "ok");
   const okOrgs = full ? okList.length : (input.__okOrgs || 0);
-  const scoreLvl = f ? (f.pct >= 60 ? "safe" : f.pct >= 40 ? "warn" : "danger") : null;
+  const scoreLvl = f ? f.lvl : null;
   const tile = (label, value, sub, accent) => `<div class="rv-tile${accent ? " rv-tile-main" : ""}"><div class="rv-tile-k">${label}</div><div class="rv-tile-v">${value}</div>${sub ? `<div class="rv-tile-s">${sub}</div>` : ""}</div>`;
   const limVal = !full ? '<span class="fa-mask">■■■■</span>원'
     : L.available && L.status === "ok" ? `${htKwon(L.low)} ~ ${htKwon(L.high)}`
     : L.status === "blocked" ? "신청 어려움" : L.status === "low" ? "한도 여력 부족" : "확인 필요";
   const summary = `<div class="rv-sum">
     ${tile("예상 한도", limVal, okOrgs > 0 ? `신청 가능 기관 <b>${okOrgs}곳</b>` : "", true)}
-    ${!full ? tile("사업 안정성", '<span class="fa-mask">■■</span><small>/100</small>', "") : tile("사업 안정성", f ? `<span style="color:${LC[scoreLvl]};">${f.total}</span><small>/${f.max}</small>` : mi, f ? pill(scoreLvl, e((/\(([^)]+)\)/.exec(String(f.grade)) || [])[1] || f.grade || LT[scoreLvl])) : "")}
+    ${!full ? tile("재무 점검", '<span class="fa-mask">■</span><small>/4 충족</small>', "") : tile("재무 점검", f ? `<span style="color:${LC[scoreLvl]};">${f.met}</span><small>/${f.cnt} 충족</small>` : mi, f ? pill(scoreLvl, e(f.grade)) : "")}
     ${tile("최근 매출", latest ? htKwon(latest.vat) : mi, latest ? `${latest.year}년${latest.vatYoy !== null && latest.vatYoy !== undefined ? " · " + pill(latest.vatYoy < 0 ? "danger" : "safe", htPctText(latest.vatYoy)) : ""}` : "")}
     ${tile("종합 평가", `<span style="color:${LC[r.overall.level]};">${HT_LEVEL_ICON[r.overall.level]} ${e(LT[r.overall.level] === "참고" ? "확인" : LT[r.overall.level])}</span>`, r.flags.length ? `확인할 점 <b>${r.flags.length}건</b>` : "특이사항 없음")}
   </div>`;
@@ -8772,7 +8762,7 @@ function htResultCardHTML(r, input, full, opts) {
   }
 
   // ── 재무 분석 ──
-  const kpi = (label, value, lvl, hint) => `<div class="rv-kpi"><div class="rv-kpi-top"><span class="rv-kpi-k">${label}</span>${lvl && value !== mi ? pill(lvl === "info" ? "info" : lvl, LT[lvl] || "") : ""}</div>
+  const kpi = (label, value, lvl, hint, pt) => `<div class="rv-kpi"><div class="rv-kpi-top"><span class="rv-kpi-k">${label}</span>${lvl && value !== mi ? pill(lvl === "info" ? "info" : lvl, pt || LT[lvl] || "") : ""}</div>
     <div class="rv-kpi-v" style="color:${value === mi ? "#b0b8c4" : (LC[lvl] || "#1a1a18")};">${value}</div>${hint ? `<div class="rv-kpi-h">${hint}</div>` : ""}</div>`;
   const kk = l => (l === "info" ? "safe" : l);
   const finHTML = f
@@ -8780,9 +8770,9 @@ function htResultCardHTML(r, input, full, opts) {
                                        : kpi("부채비율", f.dr !== null ? f.dr.toFixed(1) + "%" : "자본잠식", kk(f.drClass), "자본 대비 부채"))
       + kpi("이자보상배수", f.noInt ? "무차입" : (f.ice !== null ? f.ice.toFixed(2) + "배" : mi), kk(f.iceClass), "영업이익 ÷ 이자비용")
       + kpi("자본잠식", e(f.erosionStatus), kk(f.erosionClass), "")
-      + kpi("사업 안정성", `${f.total}<small>/${f.max}</small>`, scoreLvl, e(f.grade))
+      + kpi("재무 점검", `${f.met}<small>/${f.cnt} 충족</small>`, scoreLvl, "부채·이자·자본·수익 항목", e(f.grade))
     : kpi("부채비율", q && has(q.dr) ? q.dr + "%" : mi, q ? kk(q.drClass) : null, "") + kpi("이자보상배수", q && has(q.icr) ? q.icr + "배" : mi, q ? kk(q.icrClass) : null, "")
-      + kpi("자본잠식", mi, null, "") + kpi("사업 안정성", mi, null, "");
+      + kpi("자본잠식", mi, null, "") + kpi("재무 점검", mi, null, "");
 
   // ── 매출 추이 (가로 막대) ──
   const vmax = Math.max(...vatRows.map(x => x.vat || 0), 1);
@@ -9266,20 +9256,14 @@ async function loadHistoryList() {
   }
 }
 
-// 사업 안정성 등급 배지 (A 우수 / B 양호 / C 주의 / D 위험)
+// 재무 점검 배지 (긍정적 / 중립 / 부정적) — 예전 기록의 A~D 등급도 상태로 바꿔 보여줌
 function histGradeBadge(h) {
-  if (!h.stability_grade) return "";
-  const letter = String(h.stability_grade).trim().charAt(0).toUpperCase();
-  const palette = {
-    A: { color: "#0F6E56", bg: "#E1F5EE" },
-    B: { color: "#185FA5", bg: "#EBF2FA" },
-    C: { color: "#B8860B", bg: "#FEF6D8" },
-    D: { color: "#A32D2D", bg: "#FCEBEB" },
-  };
-  const c = palette[letter] || { color: "var(--text2)", bg: "var(--surface2)" };
-  const score = (h.stability_score !== null && h.stability_score !== undefined && h.stability_max)
-    ? ` ${h.stability_score}/${h.stability_max}점` : "";
-  return `<span class="hist-grade" style="color:${c.color};background:${c.bg};">사업안정성 ${escapeHtml(h.stability_grade)}${score}</span>`;
+  const mood = finMoodOf(h.stability_grade);
+  if (!mood) return "";
+  const c = mood === "긍정적" ? { color: "#0F6E56", bg: "#E1F5EE" } : mood === "중립" ? { color: "#B8860B", bg: "#FEF6D8" } : { color: "#A32D2D", bg: "#FCEBEB" };
+  const isNew = /^(긍정적|중립|부정적)$/.test(String(h.stability_grade || "").trim());
+  const cnt = isNew && h.stability_score !== null && h.stability_score !== undefined && h.stability_max ? ` ${h.stability_score}/${h.stability_max} 충족` : "";
+  return `<span class="hist-grade" style="color:${c.color};background:${c.bg};">재무 점검 ${mood}${cnt}</span>`;
 }
 
 function renderHistoryList() {
@@ -10036,33 +10020,25 @@ function downloadResult() {
   const stabColor = { safe:"#0F6E56", warn:"#B8860B", danger:"#A32D2D", muted:"#9b9a95" };
   const stabBg    = { safe:"#E1F5EE", warn:"#FEF6D8", danger:"#FCEBEB", muted:"#f1f1ee" };
 
-  // 안정성 비교 (재무 기준 대비, 5단계)
+  // 부채 수준 (부채비율 구간, 5단계)
   let compareLabel = "자료미비", compareCls = "muted";
-  if (stabEroded) { compareLabel = "취약"; compareCls = "danger"; }
+  if (stabEroded) { compareLabel = "매우 높음"; compareCls = "danger"; }
   else if (stabDr !== null) {
-    if (stabDr <= 200) { compareLabel = "우수"; compareCls = "safe"; }
-    else if (stabDr <= 300) { compareLabel = "양호"; compareCls = "safe"; }
+    if (stabDr <= 200) { compareLabel = "낮음"; compareCls = "safe"; }
+    else if (stabDr <= 300) { compareLabel = "적정"; compareCls = "safe"; }
     else if (stabDr <= 400) { compareLabel = "보통"; compareCls = "warn"; }
-    else if (stabDr <= 500) { compareLabel = "열위"; compareCls = "danger"; }
-    else { compareLabel = "취약"; compareCls = "danger"; }
+    else if (stabDr <= 500) { compareLabel = "높음"; compareCls = "danger"; }
+    else { compareLabel = "매우 높음"; compareCls = "danger"; }
   }
-  const compareOptions = ["우수","양호","보통","열위","취약"];
+  const compareOptions = ["낮음","적정","보통","높음","매우 높음"];
 
   // 이자비용이 0원인 경우 = 무차입(이자 부담 자체가 없음) → "미산정"이 아니라 "이자비용 없음"으로 별도 표기
   const noInterest = cad.interest_expense === 0 && cad.operating_income !== null && cad.operating_income !== undefined;
 
-  // 차입상환 능력 등급 — 리포트 내 다른 곳(핵심 재무지표 카드)과 동일하게, 이자보상배수 기준으로만 판정해 의견이 서로 어긋나지 않게 함
-  // (이자보상배수: 3배 이상 우수 · 2배 이상 양호 · 1배 이상 보통 · 1배 미만 열위 — 핵심 재무지표 카드의 "양호/주의/위험" 판정 기준과 동일 계열)
-  let repayGrade = "자료미비", repayCls = "muted";
-  if (noInterest) {
-    repayGrade = "우수"; repayCls = "safe"; // 이자비용이 없으면 이자 상환 부담이 없는 것이므로 최우수 등급
-  } else if (stabIce !== null) {
-    if (stabIce >= 3) { repayGrade = "우수"; repayCls = "safe"; }
-    else if (stabIce >= 2) { repayGrade = "양호"; repayCls = "safe"; }
-    else if (stabIce >= 1) { repayGrade = "보통"; repayCls = "warn"; }
-    else { repayGrade = "열위"; repayCls = "danger"; }
-  }
-  const repayOptions = ["우수","양호","보통","열위"];
+  // 이자보상배수 막대 색 (2배 이상 초록 · 1배 이상 노랑 · 1배 미만 빨강)
+  let repayCls = "muted";
+  if (noInterest) repayCls = "safe";
+  else if (stabIce !== null) repayCls = stabIce >= 2 ? "safe" : stabIce >= 1 ? "warn" : "danger";
 
   const period = window.lastCompanyName ? dateStr : dateStr;
   const barMax = Math.max(stabTa, stabTl, 1);
@@ -10072,14 +10048,8 @@ function downloadResult() {
 
   const compareRow = compareOptions.map(opt => {
     const active = opt === compareLabel;
-    const cls = (opt === "우수" || opt === "양호") ? "safe" : opt === "보통" ? "warn" : "danger";
-    return `<div style="flex:1;text-align:center;padding:8px 4px;font-size:11px;font-weight:700;border-radius:6px;${active ? `background:${stabColor[cls]};color:#fff;` : `background:#f4f3ee;color:#6b6a65;`}">${opt}</div>`;
-  }).join("");
-
-  const repayRow = repayOptions.map(opt => {
-    const active = opt === repayGrade;
-    const cls = (opt === "우수" || opt === "양호") ? "safe" : opt === "보통" ? "warn" : "danger";
-    return `<div style="flex:1;text-align:center;padding:8px 4px;font-size:11px;font-weight:700;border-radius:6px;${active ? `background:${stabColor[cls]};color:#fff;` : `background:#f4f3ee;color:#6b6a65;`}">${opt}</div>`;
+    const cls = (opt === "낮음" || opt === "적정") ? "safe" : opt === "보통" ? "warn" : "danger";
+    return `<div style="flex:1;text-align:center;padding:8px 2px;font-size:11px;font-weight:700;border-radius:6px;white-space:nowrap;${active ? `background:${stabColor[cls]};color:#fff;` : `background:#f4f3ee;color:#6b6a65;`}">${opt}</div>`;
   }).join("");
 
   const stabilitySectionHTML = `
@@ -10101,7 +10071,7 @@ function downloadResult() {
         <div style="text-align:center;font-size:12px;color:#4f5d6e;margin-top:8px;">부채비율 <strong style="color:${stabColor[compareCls]};">${stabEroded ? "자본잠식" : (stabDr !== null ? stabDr.toFixed(1)+"%" : "미산정")}</strong></div>
       </div>
       <div style="background:#fff;border:1px solid #e5e4e0;border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:center;">
-        <div style="font-size:12px;color:#5b6878;font-weight:600;margin-bottom:8px;">안정성 비교 <span style="font-weight:400;">(재무 기준 대비)</span></div>
+        <div style="font-size:12px;color:#5b6878;font-weight:600;margin-bottom:8px;">부채 수준 <span style="font-weight:400;">(부채비율 기준)</span></div>
         <div style="display:flex;gap:3px;">${compareRow}</div>
       </div>
     </div>
@@ -10117,7 +10087,7 @@ function downloadResult() {
       </div>
     </div>
 
-    <div style="font-size:12px;font-weight:700;color:#0d3b7c;margin-bottom:8px;">■ 차입상환 능력 분석</div>
+    <div style="font-size:12px;font-weight:700;color:#0d3b7c;margin-bottom:8px;">■ 부채 정보</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:10px;">
       <div>
         <table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:8px;">
@@ -10125,15 +10095,14 @@ function downloadResult() {
           <tbody>
             <tr><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;">이자비용(연)</td><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;text-align:right;font-weight:600;">${fmt(cad.interest_expense)}</td></tr>
             <tr><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;">영업이익</td><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;text-align:right;font-weight:600;">${fmt(cad.operating_income)}</td></tr>
-            <tr><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;">이자보상배수(배)</td><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;text-align:right;font-weight:600;">${noInterest ? '이자비용 없음' : (stabIce !== null ? stabIce.toFixed(1)+"배" : "미산정")}</td></tr>
-            <tr><td style="padding:6px 8px;">차입상환기간(연)</td><td style="padding:6px 8px;text-align:right;font-weight:600;">${repayYears !== null ? repayYears.toFixed(1)+"년" : "미산정"}</td></tr>
+            <tr><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;">이자보상배수(배)<div style="font-size:10px;color:#6b6a65;margin-top:2px;line-height:1.45;">영업이익이 이자비용의 몇 배인지 보여줘요.<br>1배 미만이면 영업이익보다 이자가 많아요.</div></td><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;text-align:right;font-weight:600;">${noInterest ? '이자비용 없음' : (stabIce !== null ? stabIce.toFixed(1)+"배" : "미산정")}</td></tr>
+            <tr><td style="padding:6px 8px;">차입상환기간(연)<div style="font-size:10px;color:#6b6a65;margin-top:2px;line-height:1.45;">총부채를 영업이익으로 나눈 값이에요.</div></td><td style="padding:6px 8px;text-align:right;font-weight:600;">${repayYears !== null ? repayYears.toFixed(1)+"년" : "미산정"}</td></tr>
           </tbody>
         </table>
       </div>
       <div>
         <div style="background:#fff;border:1px solid #e5e4e0;border-radius:10px;padding:12px;margin-bottom:8px;">
-          <div style="font-size:11px;color:#6b6a65;font-weight:600;margin-bottom:8px;">차입상환 능력 종합등급</div>
-          <div style="display:flex;gap:3px;margin-bottom:10px;">${repayRow}</div>
+          <div style="font-size:20px;font-weight:800;color:${stabColor[repayCls]};margin-bottom:8px;">${noInterest ? "이자비용 없음" : (stabIce !== null ? stabIce.toFixed(1) + "배" : "-")}</div>
           <div style="font-size:11px;color:#6b6a65;margin-bottom:4px;">이자보상배수(배)${noInterest ? ' <span style="color:#0F6E56;font-weight:600;">· 이자비용 없음</span>' : ''}</div>
           <div style="height:8px;background:#e5e4e0;border-radius:20px;overflow:hidden;">
             <div style="height:100%;width:${iceBarPct}%;background:${(noInterest || stabIce !== null) ? stabColor[repayCls] : stabColor.muted};border-radius:20px;"></div>
@@ -10142,19 +10111,6 @@ function downloadResult() {
       </div>
     </div>
 
-    <table style="width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:8px;">
-      <thead><tr>
-        <th style="background:#f0f4f8;color:#0d3b7c;padding:6px 8px;text-align:left;width:16%;">차입상환 능력</th>
-        <th style="background:#f0f4f8;color:#0d3b7c;padding:6px 8px;text-align:left;">설명</th>
-      </tr></thead>
-      <tbody>
-        <tr><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;font-weight:700;color:#0F6E56;">우수</td><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;color:#4f5d6e;">영업이익으로 이자비용을 부담할 수 있는 능력이 충분하고, 단기간 내에 차입상환이 가능한 수준으로 채무상환 능력이 우수함.</td></tr>
-        <tr><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;font-weight:700;color:#0F6E56;">양호</td><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;color:#4f5d6e;">영업이익으로 이자비용을 부담할 수 있는 능력이 양호하고, 차입상환에 필요한 기간이 적절한 수준으로 채무상환 능력이 양호함.</td></tr>
-        <tr><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;font-weight:700;color:#B8860B;">보통</td><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;color:#4f5d6e;">영업이익으로 이자비용을 부담할 수 있는 능력이 크지 않으며, 차입상환에 걸리는 기간이 상당히 소요되어 채무상환 능력이 보통임.</td></tr>
-        <tr><td style="padding:6px 8px;font-weight:700;color:#A32D2D;">열위</td><td style="padding:6px 8px;color:#4f5d6e;">영업이익으로 이자비용을 부담할 수 있는 능력이 부족하며, 차입상환에 장기간이 소요될 것으로 예상되어 채무상환 능력이 열위임.</td></tr>
-      </tbody>
-    </table>
-    <div style="font-size:10px;color:#6b6a65;">※ 차입상환 능력은 영업이익으로 이자비용을 충당하는 능력과 총부채를 상환하는 데 걸리는 기간에 따른 위험 수준을 종합해 분석함.</div>
   `;
 
   // 파일명/문서 제목에 기업명을 포함 — 파일 시스템에서 문제가 되는 특수문자는 제거

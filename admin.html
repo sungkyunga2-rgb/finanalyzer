@@ -1140,8 +1140,8 @@ async function searchHistories() {
 }
 
 function gradeTagClass(grade) {
-  const c = String(grade).trim().charAt(0).toUpperCase();
-  return (c === "A" || c === "B") ? "tag-on" : "tag-pct";
+  const g = String(grade).trim(), c = g.charAt(0).toUpperCase();
+  return (g === "긍정적" || c === "A" || c === "B") ? "tag-on" : "tag-pct";
 }
 
 function renderHistCard(rows, q) {
@@ -1169,7 +1169,7 @@ function renderHistCard(rows, q) {
       <button class="btn-primary" onclick="searchHistories()">검색</button>
     </div>
     <div class="table-wrap"><table>
-      <thead><tr><th>분석일시</th><th>회원</th><th>분석 대상</th><th>구분</th><th>매출</th><th>안정성</th><th>출력</th><th></th></tr></thead>
+      <thead><tr><th>분석일시</th><th>회원</th><th>분석 대상</th><th>구분</th><th>매출</th><th>재무 점검</th><th>출력</th><th></th></tr></thead>
       <tbody>${body || '<tr><td colspan="8" style="text-align:center;color:#9aa7b8;">조회된 분석이력이 없습니다.</td></tr>'}</tbody>
     </table></div>`;
 }
