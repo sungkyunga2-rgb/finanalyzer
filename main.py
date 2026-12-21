@@ -3119,12 +3119,21 @@ async def _hy_collect_run(job_id, st, cookie, fill):
     # ② 납세증명 — 발급되면 국세 체납 없음, 체납이면 발급 불가
     prog("납세증명")
     rrn0 = _re2.sub(r"\D", "", str(st.get("_rrn") or ""))
+    q330 = {"cerpUsePupClCd": "B0007", "adrOpYn": "N", "amtOpYn": "Y", "cerplsnRqsQty": "1"}   # 발급수량은 하이픈 가이드상 필수
     if fill.get("biz_type") == "corp":
-        j = await call("/in0076000330", {"cerpUsePupClCd": "B0007", "adrOpYn": "N", "amtOpYn": "Y"})
-    elif len(rrn0) == 13:                       # 개인사업자 납세증명은 사업자번호로 발급 불가 → 대표자 주민번호로 (요청에만 사용)
-        j = await call("/in0076000330", {"cerpUsePupClCd": "B0007", "adrOpYn": "N", "amtOpYn": "Y", "bizNo": rrn0})
+        j = await call("/in0076000330", q330)
     else:
-        j = {"common": {"errYn": "Y", "errMsg": "개인사업자는 주민등록번호가 있어야 발급"}}
+        # 개인사업자도 하이픈 가이드상 회원 로그인이면 사업자번호로 조회 → 먼저 사업자번호로 (주민번호 없이)
+        j = await call("/in0076000330", q330)
+        bad0, msg0 = _hy_err(j)
+        if bad0 and "체납" not in (msg0 or ""):
+            print(f"[hyphen] 330 납세증명(개인·사업자번호) 실패: {msg0}")
+            if len(rrn0) == 13:                 # 시험 기간 동안만: 실패하면 예전처럼 대표자 주민번호로 다시 (요청에만 사용)
+                j = await call("/in0076000330", dict(q330, bizNo=rrn0))
+            else:
+                j = {"common": {"errYn": "Y", "errMsg": msg0 or "개인사업자 납세증명 발급 실패"}}
+        else:
+            print("[hyphen] 330 납세증명(개인·사업자번호) 성공")
     rrn0 = ""
     bad, msg = _hy_err(j)
     if not bad:
@@ -3135,7 +3144,7 @@ async def _hy_collect_run(job_id, st, cookie, fill):
         got.append("납세증명서")
     else:
         print(f"[hyphen] 330 납세증명 실패: {msg} (사업자 구분 {fill.get('biz_type') or '-'}, 주민번호 {'있음' if st.get('_rrn') else '없음'})")
-        failed.append("납세증명서(국세 체납)" + (" — 대표자 주민번호를 못 받음" if "주민등록번호가 있어야" in (msg or "") else ""))
+        failed.append("납세증명서(국세 체납)")
     # ③ 표준재무제표증명 (08~22시) — 최근 연도, 없으면 그 전 해 → PDF → AI 인식
     async def fin_year(yy):
         extra = {"txnrmStrtYm": f"{yy}01", "txnrmEndYm": f"{yy}12", "pdfYn": "Y"}
