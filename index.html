@@ -5069,9 +5069,9 @@ function analyzeHometax(input, opts) {
   if (lv) {
     if (lv.vatYoy === null) vat = { level: "info", rows: vatRows, latest: lv, text: `${lv.year}년 매출 ${Math.round(lv.vat).toLocaleString("ko-KR")}원입니다. 전년도 자료를 함께 입력하면 증감 추이를 볼 수 있습니다.` };
     else if (lv.vatYoy <= -20) { vat = { level: "danger", rows: vatRows, latest: lv, text: `${lv.year}년 매출이 전년 대비 ${Math.abs(lv.vatYoy).toFixed(1)}% 크게 감소했습니다. 매출 감소 사유(일시적 요인인지)를 확인하고 소명 자료를 준비해야 합니다.` };
-      flags.push({ level: "danger", title: "전년 대비 매출 감소", text: `${lv.year}년 매출이 전년 대비 ${Math.abs(lv.vatYoy).toFixed(1)}% 줄었습니다.\n보완: 일시적 감소라면 사유를 설명할 자료(계약 지연·휴업 등)와 최근 매출 회복 자료를 준비해 주세요.` }); }
+      flags.push({ level: "danger", title: "전년 대비 매출 감소", text: `${lv.year}년 매출이 전년 대비 ${Math.abs(lv.vatYoy).toFixed(1)}% 줄었습니다.` }); }
     else if (lv.vatYoy < 0) { vat = { level: "warn", rows: vatRows, latest: lv, text: `${lv.year}년 매출이 전년 대비 ${Math.abs(lv.vatYoy).toFixed(1)}% 감소했습니다.` };
-      flags.push({ level: "warn", title: "전년 대비 매출 감소", text: `${lv.year}년 매출이 전년 대비 ${Math.abs(lv.vatYoy).toFixed(1)}% 줄었습니다.\n보완: 감소 사유(계절·일시적 요인 등)를 설명할 수 있게 준비해 주세요.` }); }
+      flags.push({ level: "warn", title: "전년 대비 매출 감소", text: `${lv.year}년 매출이 전년 대비 ${Math.abs(lv.vatYoy).toFixed(1)}% 줄었습니다.` }); }
     else vat = { level: "safe", rows: vatRows, latest: lv, text: `${lv.year}년 매출이 전년 대비 ${lv.vatYoy.toFixed(1)}% 증가했습니다.` };
   }
   // 매출 3년 연속 감소 — 연이은 세 해(예: 2023→2024→2025) 매출이 해마다 줄었을 때
@@ -5084,7 +5084,7 @@ function analyzeHometax(input, opts) {
         const drop = Math.round((a.vat - c.vat) / a.vat * 100);
         ((opts && opts.limit && opts.limit.orgs) || []).forEach(o => { if (o.key !== "sojin" && o.key !== "miso") o.low_chance = true; });   // 소진공·미소금융 외 기관은 승인 가능성 낮음
         flags.push({ level: "warn", title: "최근 3년 매출 감소",
-          text: `${a.year}년부터 ${c.year}년까지 3년 연속 매출이 줄었습니다(누적 약 ${drop}% 감소).\n보완: 감소 사유와 매출 회복 계획(신규 거래처·판로 확대 등)을 준비해 주세요.` });
+          text: `${a.year}년부터 ${c.year}년까지 3년 연속 매출이 줄었습니다(누적 약 ${drop}% 감소).` });
       }
     }
   }
@@ -5098,7 +5098,7 @@ function analyzeHometax(input, opts) {
     const yoy = prevRow ? htYoy(annual, prevRow.vat) : null;
     vat.ytd = { year: ytYear, month: ytMonth, sales: ytSales, annual, yoy };
     if (yoy !== null && yoy <= -20) flags.push({ level: "warn", title: "올해 매출 감소 추세",
-      text: `${ytYear}년 ${ytMonth}월까지 매출을 1년으로 환산하면 약 ${Math.round(annual).toLocaleString("ko-KR")}원으로, 전년 대비 ${Math.abs(yoy).toFixed(1)}% 적습니다.\n보완: 남은 기간 매출을 늘리면 다음 신고 후 결과가 좋아질 수 있어요. 감소 사유도 함께 정리해 두세요.` });
+      text: `${ytYear}년 ${ytMonth}월까지 매출을 1년으로 환산하면 약 ${Math.round(annual).toLocaleString("ko-KR")}원으로, 전년 대비 ${Math.abs(yoy).toFixed(1)}% 적습니다.` });
   }
 
   // 3) 대표자 소득금액
@@ -5221,9 +5221,9 @@ function analyzeHometax(input, opts) {
     if (ks === "blocked" || ks === "risk") {
       const same = flags.find(f => f.title === "전년 대비 매출 감소");      // 연도별 매출 비교 안내가 이미 있으면 결과만 덧붙임
       const eff = ks === "blocked" ? "자금신청에 제한이 있을 수 있습니다." : "한도가 줄었고, 심사에서도 불리할 수 있습니다.";
-      if (same) { same.text = same.text.replace(/\n보완:/, ` 이로 인해 ${eff}\n보완:`); if (ks === "blocked") same.level = "danger"; }
+      if (same) { same.text += ` 이로 인해 ${eff}`; if (ks === "blocked") same.level = "danger"; }
       else flags.push({ level: ks === "blocked" ? "danger" : "warn", title: "전년 대비 매출 감소",
-        text: (d !== null && d < 0 ? `전년 대비 매출이 약 ${Math.round(-d)}% 줄어 ${eff}` : `전년보다 매출이 크게 줄어 ${eff}`) + "\n보완: 감소 사유를 설명할 자료와 최근 매출 회복 자료를 준비해 주세요." });
+        text: (d !== null && d < 0 ? `전년 대비 매출이 약 ${Math.round(-d)}% 줄어 ${eff}` : `전년보다 매출이 크게 줄어 ${eff}`) });
     }
   }
   if ((opts.limit || {}).est_borrow)
@@ -7910,7 +7910,7 @@ function htReportBody(r, input) {
   let n = 0;
   // 섹션마다 <!--SEC--> 표시를 남겨 두고 마지막에 묶어서, 인쇄할 때 한 섹션이 페이지 중간에서 잘리지 않게 한다
   const RV_IC = { "기업 개요": "🏢", "종합 평가": "🧭", "예상 한도": "💰", "신청 가능 지원금": "🎁", "재무 분석": "📊", "재무건전성 진단": "🩺", "재무 수치": "🧾",
-    "매출 현황": "📈", "기대출 현황": "🏦", "우대": "⭐", "재무건전성 체크리스트": "✅", "재무안정성": "🛡️", "맞춤 관리 포인트": "🎯" };
+    "매출 현황": "📈", "기대출 현황": "🏦", "우대": "⭐", "재무건전성 체크리스트": "✅", "재무안정성": "🛡️", "보완 포인트": "🎯" };
   const sh = (t, newPage) => {
     const m = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(t) || [null, t, ""];
     const ic = Object.keys(RV_IC).find(k => m[1].startsWith(k));
@@ -8020,14 +8020,17 @@ function htReportBody(r, input) {
     if (F2 && F2.net !== null && F2.net !== undefined && F2.net <= 0) tips.push(["결산 전 손익 점검", "당기 적자는 심사에서 감점 요인이 될 수 있어요. 결산 전에 세무사와 비용 처리·매출 인식 시기를 점검하세요."]);
     const vr = (r.vat && r.vat.rows) || [];
     const lastY = vr.length ? vr[vr.length - 1].vatYoy : null;
-    if (lastY !== null && lastY !== undefined && lastY < 0) tips.push(["매출 감소 사유 정리", "최근 매출이 줄었어요. 감소 원인과 회복 계획(신규 거래처, 계약 예정 등)을 자료로 준비하면 심사에서 설명하기 좋아요."]);
+    const ftit = ((r.flags) || []).map(x => x.title);
+    if (ftit.includes("최근 3년 매출 감소")) tips.push(["매출 회복 계획 준비", "최근 3년 동안 매출이 계속 줄었어요. 감소 사유와 회복 계획(신규 거래처·판로 확대·계약 예정 등)을 자료로 정리해 두면 심사에서 설명하기 좋아요."]);
+    else if (lastY !== null && lastY !== undefined && lastY < 0) tips.push(["매출 감소 사유 정리", "최근 매출이 줄었어요. 일시적 감소라면 사유를 설명할 자료(계약 지연·휴업 등)와 최근 매출 회복 자료를 준비하세요."]);
     else if (lastY !== null && lastY !== undefined && lastY > 0) tips.push(["성장세를 사업계획에 강조", "매출이 늘고 있어요. 신청서와 사업계획서에 매출 증가 추이와 그 이유를 구체적으로 적으면 좋은 평가를 받을 수 있어요."]);
+    if (ftit.includes("올해 매출 감소 추세")) tips.push(["올해 매출 관리", "올해 매출이 작년보다 적은 흐름이에요. 남은 기간 매출을 늘리면 다음 신고 후 결과가 좋아질 수 있어요."]);
     const tags = (r.prefs || []).map(x => x.tag);
     if (!tags.includes("기업 인증")) tips.push(["기업 인증 취득 검토", "벤처·이노비즈·메인비즈 같은 기업 인증이 있으면 우대받는 자금이 많아요. 요건에 맞는 인증부터 준비해 보세요."]);
     if (!tags.some(t => /고용/.test(t))) tips.push(["고용 유지·증가 관리", "최근 1년 고용을 유지하거나 늘리면 우대 대상이 되는 경우가 많아요. 4대보험 가입 인원을 꾸준히 관리하세요."]);
     if (!F2) tips.push(["재무제표 준비", "최근 3년 재무제표가 있으면 재무 분석과 예상 한도가 훨씬 정확해져요. 세무사에게 표준재무제표를 받아 두세요."]);
     const pick = tips.slice(0, 6);
-    if (pick.length) tipsHtml = sh("맞춤 관리 포인트 (Action Points)") + `<div class="rv-tips">${pick.map(([t, d], i) =>
+    if (pick.length) tipsHtml = sh("보완 포인트") + `<div class="rv-tips">${pick.map(([t, d], i) =>
       `<div class="rv-tip"><div class="rv-tip-n">${i + 1}</div><div><div class="rv-tip-t">${e(t)}</div><div class="rv-tip-d">${e(d)}</div></div></div>`).join("")}</div>`;
     html = html.replace("<!--TIPS-->", tipsHtml);
   }
