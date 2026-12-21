@@ -11916,7 +11916,7 @@ window.addEventListener("DOMContentLoaded", () => {
     } else {
       const back = faReturnTake();
       if (back) { showPage("dashboard"); setTimeout(() => faReturnRestore(back), 0); }
-      else showPage(isMobileDevice() && !htJobPending() ? "landing" : "dashboard");     // 휴대폰은 처음 켜면 홈 화면부터 (불러오던 홈택스 자료가 있으면 분석 화면)
+      else showPage(htJobPending() ? "dashboard" : "landing");     // 새로고침·처음 켜면 홈 화면부터 (불러오던 홈택스 자료가 있으면 분석 화면)
       retryPendingPayment();
     }
     Promise.resolve(refreshMe()).catch(() => {}).finally(() => { if (htJobPending()) setTimeout(htJobResume, 300); });
