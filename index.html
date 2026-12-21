@@ -234,7 +234,7 @@
 
   /* 결제 팝업 모달 */
   .modal-overlay { position: fixed; inset: 0; background: rgba(20,24,32,0.55); display: flex; align-items: center; justify-content: center; z-index: 999; padding: 20px; }
-  .modal-box { background: #fff; border-radius: 18px; padding: 1.75rem; max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.25); }
+  .modal-box { background: #fff; border-radius: 18px; padding: 1.75rem; max-width: 560px; width: 100%; max-height: 90vh; max-height: calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.25); }
   .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
   .modal-title { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
   .modal-close { background: none; border: none; font-size: 16px; color: var(--text3); cursor: pointer; padding: 4px; line-height: 1; }
@@ -3303,7 +3303,7 @@ function htProfileAsk(d) {
     bg.id = "pfAskBg";
     bg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9550;display:flex;align-items:center;justify-content:center;padding:16px;";
     const f = (id, label, ph, v, type) => `<div class="field" style="margin-bottom:10px;"><label style="font-size:13.5px;">${label}</label><input id="${id}" type="${type || "text"}" placeholder="${ph}" value="${escapeHtml(v || "")}" /></div>`;
-    bg.innerHTML = `<div style="background:#fff;border-radius:16px;padding:22px 20px;max-width:380px;width:100%;color:#1a1a18;max-height:90vh;overflow:auto;">
+    bg.innerHTML = `<div style="background:#fff;border-radius:16px;padding:22px 20px;max-width:380px;width:100%;color:#1a1a18;max-height:90vh; max-height:calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;">
       <div style="font-size:16px;font-weight:700;margin-bottom:6px;">가입 정보 입력</div>
       <div style="font-size:14px;color:#4f5d6e;margin-bottom:14px;line-height:1.6;">분석 리포트와 결제에 쓰이는 정보예요. 처음 한 번만 입력하면 돼요.<br>일정 안내 수신에 동의하면 지원금과 정책자금 일정이 등록된 휴대폰 번호로 발송됩니다.</div>
       ${f("pf-company", "회사명", "예: (주)피나", d.company_name)}${f("pf-rep", "대표자명", "예: 홍길동", d.rep_name)}
@@ -7055,7 +7055,7 @@ function htAskMissingAfterAuth() {
     const bg = document.createElement("div");
     bg.className = "fa-alert-bg"; bg.style.display = "flex"; bg.id = "htMissAsk";
     bg.innerHTML = `<style>
-        #htMissAsk .mq-box { text-align:left; max-width:420px; width:100%; max-height:90vh; overflow:auto; }
+        #htMissAsk .mq-box { text-align:left; max-width:420px; width:100%; max-height:90vh; max-height:calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow:auto; }
         #htMissAsk .mq-sec { padding:14px 0; border-top:1px solid #EEF0F3; }
         #htMissAsk .mq-t { font-size:15.5px; font-weight:700; margin-bottom:8px; }
         #htMissAsk .mq-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
