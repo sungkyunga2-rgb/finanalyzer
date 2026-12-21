@@ -283,6 +283,16 @@ def get_current_user(response: Response, authorization: str = Header(None), db: 
     return user
 
 
+def get_optional_user(response: Response, authorization: str = Header(None), db: Session = Depends(get_db)):
+    """로그인했으면 회원, 아니면 None (비회원도 볼 수 있는 화면용)"""
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    try:
+        return _auth_user(db, authorization.split(" ")[1], response)
+    except Exception:
+        return None
+
+
 # ── 라우터 ───────────────────────────────────────────
 
 # ══════════════════════════════════════════════════════════════
@@ -3368,6 +3378,7 @@ async def _hy_cert_start(body, user):
     biz = _re2.sub(r"\D", "", body.business_number or "")
     hit = _hy_cache_get(user.id, biz, need_banks=bool(body.banks))
     if hit:
+        hit["fill"] = _basic_auth_guard(user, hit.get("fill") or {})      # 오늘 조회해 둔 결과도 Basic 사업자 확인
         return hit
     if len(biz) != 10:
         db = SessionLocal()
@@ -3533,6 +3544,7 @@ async def _hy_start(body, user):
         raise HTTPException(status_code=400, detail="사업자번호를 먼저 입력한 뒤 인증해 주세요.")
     hit = _hy_cache_get(user.id, biz)
     if hit:
+        hit["fill"] = _basic_auth_guard(user, hit.get("fill") or {})
         return hit
     org = HY_ORG.get(body.provider)
     if not org:
@@ -3776,7 +3788,8 @@ async def codef_hometax_cert(body: CodefCertBody, user: models.User = Depends(ge
 
 # ── 공동인증서 PC → 휴대폰 보내기 ──
 #  휴대폰이 12자리 번호를 만들고 그 해시(rid)만 서버에 등록한다. PC는 같은 번호로 브라우저에서 암호화(AES-GCM)해 올린다.
-#  서버는 번호를 모르므로 내용을 풀 수 없고, 3분이 지나거나 휴대폰이 받으면 바로 지운다. 같은 피나 계정끼리만 주고받는다.
+#  서버는 번호를 모르므로 내용을 풀 수 없고, 3분이 지나거나 휴대폰이 받으면 바로 지운다.
+#  로그인 없이도 쓸 수 있다(인증서 가져오기·내보내기) — 12자리 번호를 아는 기기끼리만 주고받고, 틀린 번호 시도는 IP당 횟수를 제한한다.
 CERT_RELAY_TTL = 180
 
 
@@ -3797,28 +3810,44 @@ def _relay_purge(db):
     db.commit()
 
 
+_relay_tries = {}          # IP → 최근 시도 시각들 (틀린 번호·대기 등록 남발 방지)
+
+
+def _relay_limit(request: Request, n=20, sec=600):
+    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "") or "").split(",")[0].strip()
+    now = _time.time()
+    q = [t for t in _relay_tries.get(ip, []) if now - t < sec]
+    if len(q) >= n:
+        raise HTTPException(status_code=429, detail="잠시 후 다시 시도해 주세요.")
+    q.append(now)
+    _relay_tries[ip] = q
+    if len(_relay_tries) > 5000:
+        _relay_tries.clear()
+
+
 @app.post("/codef/cert-relay/open")
-def cert_relay_open(body: CertRelayBody, user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """휴대폰: 받을 준비 (번호 해시 등록)"""
+def cert_relay_open(body: CertRelayBody, request: Request, user: Optional[models.User] = Depends(get_optional_user), db: Session = Depends(get_db)):
+    """휴대폰: 받을 준비 (번호 해시 등록) — 로그인 없이도"""
     rid = _relay_rid(body.rid)
+    _relay_limit(request)
     _relay_purge(db)
-    db.query(models.CertRelay).filter(models.CertRelay.user_id == user.id).delete()   # 이전 대기 건 정리
-    db.add(models.CertRelay(rid=rid, user_id=user.id, expires_at=datetime.utcnow() + timedelta(seconds=CERT_RELAY_TTL)))
+    if user:
+        db.query(models.CertRelay).filter(models.CertRelay.user_id == user.id).delete()   # 이전 대기 건 정리
+    db.add(models.CertRelay(rid=rid, user_id=(user.id if user else 0), expires_at=datetime.utcnow() + timedelta(seconds=CERT_RELAY_TTL)))
     db.commit()
     return {"ok": True, "expires_in": CERT_RELAY_TTL}
 
 
 @app.post("/codef/cert-relay/send")
-def cert_relay_send(body: CertRelayBody, user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """PC: 암호화된 인증서 올리기"""
+def cert_relay_send(body: CertRelayBody, request: Request, db: Session = Depends(get_db)):
+    """PC: 암호화된 인증서 올리기 — 로그인 없이도 (번호를 아는 경우만)"""
     rid = _relay_rid(body.rid)
+    _relay_limit(request)
     if not body.blob or len(body.blob) > 300_000:
         raise HTTPException(status_code=400, detail="인증서 파일을 확인해주세요.")
     row = db.query(models.CertRelay).filter(models.CertRelay.rid == rid).first()
     if not row or row.expires_at < datetime.utcnow():
         raise HTTPException(status_code=404, detail="인증번호가 맞지 않거나 시간이 지났어요. 휴대폰에 표시된 번호를 다시 확인해 주세요.")
-    if row.user_id != user.id:
-        raise HTTPException(status_code=403, detail="휴대폰과 같은 피나 계정으로 로그인해 주세요.")
     if row.blob:
         raise HTTPException(status_code=409, detail="이미 인증서를 보냈어요. 휴대폰을 확인해 주세요.")
     row.blob = body.blob
@@ -3827,10 +3856,10 @@ def cert_relay_send(body: CertRelayBody, user: models.User = Depends(get_current
 
 
 @app.post("/codef/cert-relay/take")
-def cert_relay_take(body: CertRelayBody, user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """휴대폰: 도착했는지 확인 → 받으면 즉시 삭제"""
+def cert_relay_take(body: CertRelayBody, db: Session = Depends(get_db)):
+    """휴대폰: 도착했는지 확인 → 받으면 즉시 삭제 (등록한 기기만 번호를 알고 있음)"""
     rid = _relay_rid(body.rid)
-    row = db.query(models.CertRelay).filter(models.CertRelay.rid == rid, models.CertRelay.user_id == user.id).first()
+    row = db.query(models.CertRelay).filter(models.CertRelay.rid == rid).first()
     if not row or row.expires_at < datetime.utcnow():
         if row:
             db.delete(row); db.commit()
@@ -6866,15 +6895,6 @@ class CommunityPostUpdate(BaseModel):
 
 class CommunityCommentUpdate(BaseModel):
     content: str
-
-def get_optional_user(response: Response, authorization: str = Header(None), db: Session = Depends(get_db)):
-    """로그인했으면 회원, 아니면 None (비회원도 볼 수 있는 화면용)"""
-    if not authorization or not authorization.startswith("Bearer "):
-        return None
-    try:
-        return _auth_user(db, authorization.split(" ")[1], response)
-    except Exception:
-        return None
 
 
 COMMUNITY_PREVIEW_LEN = 60      # 비회원에게 보여주는 글 내용 미리보기 길이 (전체 내용은 로그인 후)

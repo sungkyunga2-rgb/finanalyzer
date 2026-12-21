@@ -1648,8 +1648,8 @@
           </div>
           <div class="ht-line">
             <label class="ht-f"><span>신용회복</span>
-              <select id="ht-rec-faithful"><option value="">없음</option><option value="ing">진행 중</option><option value="yes">진행 중 · 성실 납부 (6회차 이상)</option><option value="no">진행 중 · 연체 있음</option></select></label>
-            <label class="ht-f" style="grid-column:span 2;"><span>신용회복 종류 · 회차</span><input type="text" id="ht-rec-type" placeholder="개인회생 6회차" /></label>
+              <select id="ht-rec-faithful" onchange="htRecToggle()"><option value="">없음</option><option value="ing">진행 중</option><option value="yes">진행 중 · 성실 납부 (6회차 이상)</option><option value="no">진행 중 · 연체 있음</option></select></label>
+            <label class="ht-f" id="ht-rec-type-box" style="grid-column:span 2;display:none;"><span>신용회복 종류 · 회차</span><input type="text" id="ht-rec-type" placeholder="개인회생 6회차" /></label>
           </div>
         </div>
       </div>
@@ -1669,7 +1669,15 @@
           <div class="ht-line" id="ht-arrears-detail" style="display:none;">
             <label class="ht-f" style="grid-column:1 / -1;"><span>세목 · 기간</span><input type="text" id="ht-arrears-note" placeholder="부가세 2025년 1기, 분납 중" /></label>
           </div>
-          <label class="ht-f"><span>기타 연체 · 체납 · 가압류</span><input type="text" id="ht-ar-other" placeholder="카드 연체, 지방세·4대보험 체납 등" /></label>
+          <div class="ht-radios"><span style="font-weight:600;min-width:52px;">기타 연체</span>
+            <label><input type="radio" name="ht-ar-delay" value="none" onchange="htArOtherSync()" /> 없음</label>
+            <label><input type="radio" name="ht-ar-delay" value="has" onchange="htArOtherSync()" /> 있음</label>
+          </div>
+          <div class="ht-radios"><span style="font-weight:600;min-width:52px;">가압류</span>
+            <label><input type="radio" name="ht-ar-seize" value="none" onchange="htArOtherSync()" /> 없음</label>
+            <label><input type="radio" name="ht-ar-seize" value="has" onchange="htArOtherSync()" /> 있음</label>
+          </div>
+          <input type="hidden" id="ht-ar-other" />
         </div>
       </div>
 
@@ -2464,7 +2472,7 @@
       <p>① 회원이 원클릭 분석에서 본인 인증(간편인증·공동인증서)으로 자료 불러오기를 요청한 경우, 회사는 회원 본인의 자료를 조회하기 위해 자료 조회 대행사인 하이픈(HYPHEN)을 통해 국세청 홈택스, 국민건강보험공단(공동인증서로 조회할 때), 회원이 선택한 은행(법인 기업뱅킹)에 조회를 요청합니다. 법인은 법인 공동인증서로만 조회할 수 있습니다. 사업자등록번호로 공개된 기업정보(나이스디앤비 직원 수)를 조회할 수 있습니다.<br/>
       ② 이때 처리하는 정보는 다음과 같습니다. 간편인증: 성명, 생년월일, 휴대폰 번호 / 공동인증서: 인증서 파일, 인증서 비밀번호 / 공통: 조회할 사업장의 사업자등록번호.<br/>
       ③ 회사는 주민등록번호를 비공개로 조회를 요청하며, 자료 조회 대행사의 응답에 포함되어 전달되는 경우 이용하지 않고 즉시 삭제합니다. 주민등록번호로만 발급되는 자료(개인사업자 납세증명 등)는 자동으로 조회하지 않고 회원이 직접 입력합니다. 대표자 나이는 간편인증 때 입력한 생년월일이나 회원이 직접 입력한 값으로 계산하며, 직원 수 확인을 위해 받은 건강보험 가입자 목록은 인원만 세고 저장하지 않습니다.<br/>
-      ④ 인증서 파일·인증서 비밀번호·휴대폰 인증 정보는 조회에만 사용하고 저장하지 않습니다. 다만 회원이 '이 기기에 인증서 보관하기'를 선택한 경우 인증서 파일은 회원의 기기(브라우저)에만 보관되며 회사 서버에는 보관되지 않습니다.<br/>
+      ④ 인증서 파일·인증서 비밀번호·휴대폰 인증 정보는 조회에만 사용하고 저장하지 않습니다. 다만 회원이 '이 기기에 인증서 보관하기'를 선택한 경우 인증서 파일은 회원의 기기(브라우저)에만 보관되며 회사 서버에는 보관되지 않습니다. '인증서 내보내기·가져오기'(로그인 없이 이용 가능)로 PC의 인증서를 휴대폰으로 옮길 때는, 인증서가 보내는 기기에서 12자리 인증번호로 암호화된 상태로만 서버를 거치며, 회사는 이를 풀 수 없고 최대 3분 뒤 또는 받는 즉시 삭제합니다.<br/>
       ⑤ 조회로 받은 결과(상호, 대표자명, 사업자등록번호, 업태·종목, 매출, 체납 여부, 재무수치, 직원 수, 대출 현황 등)는 입력 칸을 채우는 데 사용되며, 회원이 분석을 실행한 경우에 한해 제7조 ②에 따라 분석 결과로 보관됩니다.<br/>
       ⑥ 회원은 자동 조회에 동의하지 않을 수 있으며, 이 경우 각 항목을 직접 입력하거나 서류를 올려 분석을 이용할 수 있습니다.</p>
       <br/>
@@ -2604,6 +2612,7 @@
           <button type="button" class="hp-act" onclick="hpGo('consult')"><span class="hp-ai">📞</span><span><b>전문가 상담 신청</b><small>담당 컨설턴트가 연락드려요</small></span></button>
           <button type="button" class="hp-act" onclick="hpGo('contact')"><span class="hp-ai">✉️</span><span><b>문의 남기기</b><small>카드 변경·세금계산서·요금제 변경 등</small></span></button>
           <button type="button" class="hp-act" onclick="hpGo('bug')"><span class="hp-ai">🐞</span><span><b>오류 신고</b><small>화면이 이상하거나 동작하지 않을 때</small></span></button>
+          <button type="button" class="hp-act" onclick="htRelayEntry()"><span class="hp-ai">🔑</span><span><b>인증서 내보내기·가져오기</b><small>PC의 공동인증서를 휴대폰으로 옮기기 (로그인 없이)</small></span></button>
         </div>
         <div class="hp-sub">자주 찾는 도움말</div>
         <div id="hpTopFaq"></div>
@@ -3102,6 +3111,7 @@ function faTabbarRender(page) {
   document.body.classList.add("has-tabbar");
 }
 function showPage(name) {
+  try { const fw = document.getElementById("fabWrap"); if (fw && fw.classList.contains("open")) htFabToggle(false); } catch (e) {}
   if (name === "register") try { regStep(1); } catch (e) {}     // 가입 화면은 늘 간편 가입부터
   if (!faPopping) {
     try {
@@ -4537,7 +4547,7 @@ function htFillFromFinancial(d) {
     htFillForm(cur);
   }
   const anyFin = Object.values(fin).some(v => v !== null);
-  htToggleFin(true);
+  htToggleFin(false);
   if (anyFin) Object.entries(fin).forEach(([id, v]) => setMoney(id, v));
   htFinAuto();                       // 부채비율·이자보상배수 자동 계산 칸도 바로 채움
   const got = [d.company_name, d.revenue, anyFin].filter(Boolean).length;
@@ -4592,7 +4602,7 @@ async function extractIncomeDoc() {
       if (!d.industry2 && !d.item2) { cur.industry2 = cur.industry2 || ""; cur.item2 = cur.item2 || ""; }
       htFillForm(cur);
     }
-    htToggleFin(true);     // 서류를 넣었으면 재무 칸도 펼쳐서 확인하게
+    htToggleFin(false);
 
     const filled = [];
     if (d.company_name || d.rep_name || d.business_number) filled.push("회사 정보");
@@ -5351,7 +5361,8 @@ function analyzeHometax(input, opts) {
     if (rec.faithful === "no") flags.push({ level: "danger", title: "신용회복 연체", text: `신용회복(${rec.type || "종류 미입력"}) 납부에 연체가 있습니다.` });
     else flags.push({ level: "warn", title: "신용회복 진행 중", text: `신용회복(${rec.type || "종류 미입력"}${rec.round ? ", " + rec.round : ""}) 진행 중입니다. 성실 납부 기간과 기관별 지원 가능 여부를 확인하세요.` });
   }
-  if (arrears && (input.arrears || {}).other) flags.push({ level: "warn", title: "기타 연체·체납·가압류", text: String(input.arrears.other) });
+  if (arrears && (input.arrears || {}).other) flags.push({ level: "warn", title: /압류/.test(input.arrears.other) && !/연체/.test(input.arrears.other) ? "가압류" : /압류/.test(input.arrears.other) ? "기타 연체·가압류" : "기타 연체",
+    text: /압류/.test(input.arrears.other) ? "가압류나 연체가 있으면 자금 승인이 어려울 수 있습니다. 미리 정리해두는 것이 좋습니다." : "연체가 있으면 자금 승인이 어려울 수 있습니다. 미리 정리해두는 것이 좋습니다." });
 
   // 7) 기대출
   const loans = (input.loans || []).filter(l => l && (l.org || l.date || htNum(l.amount) !== null));
@@ -5989,6 +6000,23 @@ function htFinAuto() {
 }
 document.addEventListener("input", e => { if (e.target && ["ht-assets", "ht-debt", "ht-opincome", "ht-interest"].includes(e.target.id)) htFinAuto(); });
 
+// 기타 연체·가압류 (있음/없음) → 분석용 문구(arrears.other)
+function htArOtherSync() {
+  const v = n => (document.querySelector(`input[name="${n}"]:checked`) || {}).value || "";
+  const t = [v("ht-ar-delay") === "has" ? "기타 연체 있음" : "", v("ht-ar-seize") === "has" ? "가압류 있음" : ""].filter(Boolean).join(", ");
+  const el = document.getElementById("ht-ar-other"); if (el) el.value = t;
+}
+function htArOtherFromText() {     // 저장된 문구 → 라디오 (예전 기록·서류 판독 결과 포함)
+  const t = (document.getElementById("ht-ar-other") || {}).value || "";
+  const set = (n, on) => document.querySelectorAll(`input[name="${n}"]`).forEach(x => { x.checked = on === null ? false : x.value === (on ? "has" : "none"); });
+  const ar = window.__htArExplicit || {};
+  set("ht-ar-delay", ar.delay ? ar.delay === "has" : (/연체|체납/.test(t) ? true : null));
+  set("ht-ar-seize", ar.seize ? ar.seize === "has" : (/압류/.test(t) ? true : null));
+}
+function htRecToggle() {     // 신용회복 '없음'이면 종류·회차 칸 숨김
+  const v = (document.getElementById("ht-rec-faithful") || {}).value || "";
+  const b = document.getElementById("ht-rec-type-box"); if (b) b.style.display = v ? "" : "none";
+}
 function htToggleFin(forceOpen) {
   const wrap = document.getElementById("ht-fin-wrap");
   const open = forceOpen === true ? true : forceOpen === false ? false : wrap.classList.contains("hidden");
@@ -6002,7 +6030,9 @@ function htReadForm() {
   HT_FIELDS.forEach(([path, id, type]) => htSet(input, path, htReadField(id, type)));
   input.biz_type = (document.querySelector('input[name="ht-biztype"]:checked') || {}).value || "personal";
   input.arrears.status = (document.querySelector('input[name="ht-arrears"]:checked') || {}).value || "unknown";
-  { const lv = (document.querySelector('input[name="ht-arrears-local"]:checked') || {}).value || htArrearsLocal; if (lv) input.arrears.local = lv; }       // 지방세 체납 (입력 칸 또는 조회 결과)
+  { const lv = (document.querySelector('input[name="ht-arrears-local"]:checked') || {}).value || htArrearsLocal; if (lv) input.arrears.local = lv; }
+  { const dv = (document.querySelector('input[name="ht-ar-delay"]:checked') || {}).value, sv = (document.querySelector('input[name="ht-ar-seize"]:checked') || {}).value;
+    if (dv) input.arrears.delay = dv; if (sv) input.arrears.seize = sv; }       // 지방세 체납 (입력 칸 또는 조회 결과)
   input.years = [];
   for (let i = 0; document.getElementById(`ht-y${i}-year`); i++) {
     input.years.push({
@@ -6061,7 +6091,9 @@ function htFillForm(input) {
     if (input.lab === "dept" && !certs.some(c => c.type === "연구개발전담부서")) certs.push({ type: "연구개발전담부서", count: null });
   }
   htRenderCerts(certs);
-  htToggleFin(!!input.fin);
+  htToggleFin(false);       // 재무 수치는 채워져 있어도 기본은 접어 둠
+  try { window.__htArExplicit = { delay: (input.arrears || {}).delay || "", seize: (input.arrears || {}).seize || "" }; htArOtherFromText(); window.__htArExplicit = null; } catch (e) {}
+  try { htRecToggle(); } catch (e) {}
   htSyncYtdLabel();
   htFoundedToSelects();
   htFinAuto();
@@ -6400,7 +6432,29 @@ function htCertName(b64) {
 
 // 이 기기(브라우저)에 보관하는 인증서 — 계정별, 여러 개
 function htCertStoreKey() { return "fa_saved_certs:" + (userEmail || "").toLowerCase(); }
+// 로그인 없이 받아 둔 인증서는 로그인하면 그 계정 보관함으로 옮김
+function htCertMergeAnon() {
+  if (!userEmail) return;
+  try {
+    const anon = JSON.parse(localStorage.getItem("fa_saved_certs:") || "[]");
+    if (!Array.isArray(anon) || !anon.length) return;
+    const key = htCertStoreKey(), cur = JSON.parse(localStorage.getItem(key) || "[]") || [];
+    const next = cur.concat(anon.filter(a => !cur.some(c => c.cert === a.cert)));
+    localStorage.setItem(key, JSON.stringify(next)); localStorage.removeItem("fa_saved_certs:");
+  } catch (e) {}
+}
+// 문의하기 → 인증서 내보내기·가져오기 (로그인 없이) — 휴대폰은 가져오기, PC는 내보내기
+let htRelayAnon = false;
+function htRelayEntry(mode) {
+  try { htFabToggle(false); } catch (e) {}
+  htRelayAnon = !token;
+  document.getElementById("htAuthModal").style.display = "flex";
+  htAuthTab("cert");
+  const m = mode || (isMobileDevice() ? "get" : "send");
+  if (m === "get") htRelayOpen(); else htRelaySendOpen();
+}
 function htSavedCerts() {
+  htCertMergeAnon();
   let list = [];
   try { list = JSON.parse(localStorage.getItem(htCertStoreKey()) || "[]"); } catch (e) { list = []; }
   if (!Array.isArray(list)) list = [];
@@ -6794,6 +6848,11 @@ async function htRelayOpen() {   // 휴대폰: 번호 만들고 기다리기
           document.getElementById("htCertMain").innerHTML = "✅ PC에서 받은 인증서 (이번만 사용)";
           document.getElementById("htCertDrop").classList.add("ok");
         }
+        if (htRelayAnon || !token) {
+          htRelayAnon = false; htAuthClose();
+          alertInfo(ok ? "인증서를 이 기기에 저장했어요.\n로그인한 뒤 분석하기 → 본인 인증하기 → 공동인증서에서 사용할 수 있어요." : "인증서를 받았지만 이 브라우저에서는 저장할 수 없어요.\n일반 모드(사생활 보호 모드 아님)에서 다시 시도해 주세요.", "✅");
+          return;
+        }
         htAuthTab("cert"); htAuthShow(1);
         toast(ok ? "인증서를 가져왔어요. 비밀번호를 입력하고 불러오기를 눌러주세요." : "인증서를 가져왔어요. (이 브라우저에서는 보관이 안 돼서 이번만 사용돼요)");
         document.getElementById("htCertPw").focus();
@@ -6836,8 +6895,8 @@ async function htRelaySend() {
     const blob = new Uint8Array(12 + ct.length); blob.set(iv); blob.set(ct, 12);
     await api("POST", "/codef/cert-relay/send", { rid, blob: htB64(blob) });
     htRelay.files = null;
-    htAuthShow(1);
-    toast("휴대폰으로 인증서를 보냈어요. 휴대폰 화면을 확인해 주세요.");
+    if (htRelayAnon || !token) { htRelayAnon = false; htAuthClose(); alertInfo("휴대폰으로 인증서를 보냈어요.\n휴대폰 화면을 확인해 주세요.", "✅"); }
+    else { htAuthShow(1); toast("휴대폰으로 인증서를 보냈어요. 휴대폰 화면을 확인해 주세요."); }
   } catch (e) {
     alertError(e.message);
   } finally {
@@ -7168,7 +7227,7 @@ function htAuthApply(res) {
   if ((f.employees === undefined || f.employees === null) && f.employees_default === 0 && htEmpty(htReadForm().employees)) inc.employees = 0;   // 조회 못 했고 칸이 비어 있으면 0명
   if (f.fin) inc.fin = f.fin;
   // 체납은 새로 인증할 때마다 다시 확인 — 이번 조회로 확인되지 않았으면 비워서 팝업에서 다시 묻는다 (다른 사업장으로 다시 인증한 경우 이전 답이 남지 않게)
-  inc.arrears = Object.assign({ status: "unknown" }, inc.arrears || {}, { local: inc.arrears_local || null });
+  inc.arrears = Object.assign({ status: "unknown" }, inc.arrears || {}, { local: inc.arrears_local || null, delay: null, seize: null, other: "" });
   htFillForm(htOverwriteForm(inc));     // 인증으로 받은 값은 이미 입력한 칸도 덮어씀
   // 대표자 나이 — 인증한 사람이 대표자 본인이면 인증할 때 넣은 생년월일로 (주민번호는 쓰지 않음)
   const aName = (document.getElementById("htAuthName") || {}).value || "";
@@ -7177,15 +7236,15 @@ function htAuthApply(res) {
   const ageBirth = document.getElementById("ht-age-birth");
   const repBirth = String(f.rep_birth || "").replace(/\D/g, "");      // 사업자등록증명의 대표자 생년월일 (공동인증서·간편인증 공통)
   if (ageBirth && repBirth.length === 8) {
-    ageBirth.value = repBirth;
+    ageBirth.value = repBirth.slice(0, 4);     // 출생연도만
     if (typeof htAgeCalc === "function") htAgeCalc(ageBirth);
   } else if (ageBirth && aBirth.length === 8 && aName.replace(/\s/g, "") && repNm && repNm === aName.replace(/\s/g, "")) {
-    ageBirth.value = aBirth;
+    ageBirth.value = aBirth.slice(0, 4);     // 출생연도만
     if (typeof htAgeCalc === "function") htAgeCalc(ageBirth);
   }
   htAuthState.pending = null;
   htAuthClose();
-  htToggleFin(true);     // 서류를 가져왔으면 재무 칸은 펼쳐서 보여줌
+  htToggleFin(false);
   const got = (res.got || []).join(", ");
   const miss = (res.pending || []).join(", ");
   // 안내는 못 불러온 것만 (채운 내용은 말하지 않음), 한 번에 모아서
@@ -7232,10 +7291,12 @@ function htAskMissingAfterAuth() {
     emp: !val("ht-employees"),
     arr: !document.querySelector('input[name="ht-arrears"]:checked'),
     arrLocal: !document.querySelector('input[name="ht-arrears-local"]:checked') && !htArrearsLocal,
+    arrDelay: !document.querySelector('input[name="ht-ar-delay"]:checked'),
+    arrSeize: !document.querySelector('input[name="ht-ar-seize"]:checked'),
     // 업체 정보·대표자 정보 중 빈 칸 (다른 칸은 비어 있어도 팝업을 띄우지 않음)
     basic: HT_MQ_BASIC.filter(([id]) => id === "founded" ? !val("ht-founded") : !val(id)),
   };
-  if (!need.score && !need.loan && !need.emp && !need.arr && !need.arrLocal && !need.basic.length) return;
+  if (!need.score && !need.loan && !need.emp && !need.arr && !need.arrLocal && !need.arrDelay && !need.arrSeize && !need.basic.length) return;
   const show = () => {
     const a = document.getElementById("faAlert");
     if (a && a.style.display === "flex") return setTimeout(show, 300);
@@ -7282,6 +7343,8 @@ function htAskMissingAfterAuth() {
         ${need.emp ? sec("직원 수 (4대보험 가입자, 대표자 제외)", `<label class="mq-f"><input type="number" inputmode="numeric" min="0" id="mq-emp" placeholder="예: 5" /></label><div class="mq-note">직원이 없으면 0을 입력하세요.</div>`) : ""}
         ${need.arr ? sec("국세 체납 여부 <span style=\"color:var(--danger);font-size:12px;font-weight:600;\">필수</span>", `<div class="mq-seg"><button type="button" id="mq-arr-no">없음</button><button type="button" id="mq-arr-yes">있음</button></div>`) : ""}
         ${need.arrLocal ? sec("지방세 체납 여부 <span style=\"color:var(--danger);font-size:12px;font-weight:600;\">필수</span>", `<div class="mq-seg"><button type="button" id="mq-arl-no">없음</button><button type="button" id="mq-arl-yes">있음</button></div>`) : ""}
+        ${need.arrDelay ? sec("기타 연체 여부 <span style=\"color:var(--danger);font-size:12px;font-weight:600;\">필수</span>", `<div class="mq-seg"><button type="button" id="mq-ard-no">없음</button><button type="button" id="mq-ard-yes">있음</button></div>`) : ""}
+        ${need.arrSeize ? sec("가압류 여부 <span style=\"color:var(--danger);font-size:12px;font-weight:600;\">필수</span>", `<div class="mq-seg"><button type="button" id="mq-ars-no">없음</button><button type="button" id="mq-ars-yes">있음</button></div>`) : ""}
         ${sec("해당되는 사항에 체크해 주세요", `<div class="mq-chks">${HT_MQ_CHECKS.map(([id, t, ex]) => `<label class="mq-chk"${ex ? ' style="grid-column:span 2;"' : ""}><input type="checkbox" data-to="${id}"${htMqChecked(id) ? " checked" : ""} /> ${t}${ex ? ` <span style="font-size:13.5px;color:var(--text3);">(${ex})</span>` : ""}</label>`).join("")}</div>`)}
         <button type="button" class="btn btn-primary btn-full" style="margin-top:6px;height:48px;font-size:15px;" id="mq-save">저장하고 계속</button>
       </div>`;
@@ -7295,11 +7358,17 @@ function htAskMissingAfterAuth() {
     let arlMode = "";
     const arlSeg = m => { arlMode = m; bg.querySelector("#mq-arl-no").classList.toggle("on", m === "no"); bg.querySelector("#mq-arl-yes").classList.toggle("on", m === "yes"); };
     if (need.arrLocal) { bg.querySelector("#mq-arl-no").onclick = () => arlSeg("no"); bg.querySelector("#mq-arl-yes").onclick = () => arlSeg("yes"); }
+    const two = (pre, cb) => { let v = ""; const set = m => { v = m; bg.querySelector(`#${pre}-no`).classList.toggle("on", m === "no"); bg.querySelector(`#${pre}-yes`).classList.toggle("on", m === "yes"); cb(m); };
+      bg.querySelector(`#${pre}-no`).onclick = () => set("no"); bg.querySelector(`#${pre}-yes`).onclick = () => set("yes"); };
+    let ardMode = "", arsMode = "";
+    if (need.arrDelay) two("mq-ard", m => ardMode = m);
+    if (need.arrSeize) two("mq-ars", m => arsMode = m);
     const setField = (id, v) => { const el = document.getElementById(id); if (!el || v === "" || v == null) return; el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); };
     bg.querySelector("#mq-save").onclick = () => {
       const g = id => ((bg.querySelector("#" + id) || {}).value || "").trim();
       if (need.arr && !arrMode) return alertError("체납 여부는 필수입니다.");
       if (need.arrLocal && !arlMode) return alertError("체납 여부는 필수입니다.");
+      if ((need.arrDelay && !ardMode) || (need.arrSeize && !arsMode)) return alertError("연체·가압류 여부는 필수입니다.");
       if (need.score) {
         for (const [k, lab] of [["mq-kcb", "KCB"], ["mq-nice", "NICE"]]) { const v = g(k); if (v && (Number(v) < 0 || Number(v) > 1000)) return alertError(`${lab} 신용점수는 0~1000 사이로 입력해 주세요.`); }
         setField("ht-kcb", g("mq-kcb")); setField("ht-nice", g("mq-nice"));
@@ -7332,6 +7401,10 @@ function htAskMissingAfterAuth() {
         const r = document.querySelector(`input[name="ht-arrears"][value="${arrMode === "yes" ? "has" : "none"}"]`);
         if (r) { r.checked = true; htToggleArrears(); r.dispatchEvent(new Event("change", { bubbles: true })); }
       }
+      [["ht-ar-delay", need.arrDelay && ardMode], ["ht-ar-seize", need.arrSeize && arsMode]].forEach(([n, m]) => {
+        if (!m) return; const r = document.querySelector(`input[name="${n}"][value="${m === "yes" ? "has" : "none"}"]`); if (r) r.checked = true;
+      });
+      htArOtherSync();
       if (need.arrLocal && arlMode) {
         htArrearsLocal = arlMode === "yes" ? "has" : "none";
         const r = document.querySelector(`input[name="ht-arrears-local"][value="${htArrearsLocal}"]`); if (r) r.checked = true;
@@ -7582,6 +7655,7 @@ function htLoanOpen() {
 async function doHometaxAnalyze() {
   if (!token) { showPage("login"); return; }
   const input = htReadForm();
+  input.__src = htAuthDone ? "auth" : "docs";      // 보완 포인트(재무제표 안내) 구분용
 
   const yrs = input.years.map(y => y.year).filter(Boolean);
   if (new Set(yrs).size !== yrs.length) { alertError("연도가 중복되었습니다. 연도를 확인해 주세요."); return; }
@@ -8131,9 +8205,27 @@ function htTipsList(r, input) {
     else if (lastY !== null && lastY !== undefined && lastY > 0) tips.push(["성장세를 사업계획에 강조", "매출이 늘고 있어요. 신청서와 사업계획서에 매출 증가 추이와 그 이유를 구체적으로 적으면 좋은 평가를 받을 수 있어요."]);
     if (ftit.includes("올해 매출 감소 추세")) tips.push(["올해 매출 관리", "올해 매출이 작년보다 적은 흐름이에요. 남은 기간 매출을 늘리면 다음 신고 후 결과가 좋아질 수 있어요."]);
     const tags = (r.prefs || []).map(x => x.tag);
-    if (!tags.includes("기업 인증")) tips.push(["기업 인증 취득 검토", "벤처·이노비즈·메인비즈 같은 기업 인증이 있으면 우대받는 자금이 많아요. 요건에 맞는 인증부터 준비해 보세요."]);
-    if (!tags.some(t => /고용/.test(t))) tips.push(["고용 유지·증가 관리", "최근 1년 고용을 유지하거나 늘리면 우대 대상이 되는 경우가 많아요. 4대보험 가입 인원을 꾸준히 관리하세요."]);
-    if (!F2) tips.push(["재무제표 준비", "최근 3년 재무제표가 있으면 재무 분석과 예상 한도가 훨씬 정확해져요. 세무사에게 표준재무제표를 받아 두세요."]);
+    // 기업 인증 — 업력·업종에 맞는 인증만 (이노비즈·메인비즈는 업력 3년 이상, 유흥·사행 업종은 벤처 제외)
+    const yrs = (r.profile && r.profile.bizAge) ? r.profile.bizAge.years : null;
+    const indT = [input.industry, input.item, input.industry2, input.item2].filter(Boolean).join(" ");
+    const certExcl = /유흥|주점|사행|무도|카지노|도박/.test(indT);
+    const techInd = /제조|소프트웨어|정보|통신|출판|연구|개발|엔지니어링|과학|기술|디자인|콘텐츠|영상|게임|플랫폼|바이오|의료기기|전자|기계|화학/.test(indT);
+    if (!tags.includes("기업 인증") && !certExcl && yrs !== null) {
+      if (yrs < 3) tips.push(["벤처기업 인증 검토", techInd
+        ? "업력 3년 미만이라 이노비즈·메인비즈는 아직 신청할 수 없어요. 기술·연구개발 기반이면 벤처기업 인증(연구개발·혁신성장 유형)을 먼저 준비하세요."
+        : "업력 3년 미만이라 이노비즈·메인비즈는 아직 신청할 수 없어요. 사업 모델에 혁신성이 있으면 벤처기업 인증(혁신성장 유형)을 검토해 보세요."]);
+      else if (techInd) tips.push(["이노비즈·벤처 인증 검토", "업력 3년 이상 기술 기반 기업이라 이노비즈(기술혁신형) 인증 대상이 될 수 있어요. 연구개발 실적이 있으면 벤처기업 인증도 함께 준비하세요."]);
+      else tips.push(["메인비즈 인증 검토", "업력 3년 이상이라 메인비즈(경영혁신형) 인증을 받을 수 있어요. 서비스업도 대상이라 우대받는 자금이 넓어져요."]);
+    }
+    // 고용 — 실제로 필요한 경우만
+    const empN = htNum(input.employees);
+    if (empN === 0) tips.push(["직원 채용 검토", "4대보험에 가입한 직원이 없어요. 직원을 1명 이상 채용하면 고용 우대를 받을 수 있는 자금이 많아요."]);
+    else if (input.emp_keep === false || input.emp_trend === "down") tips.push(["직원 추가 채용", "최근 1년 고용이 감소했어요. 추가 직원을 채용하는 것이 유리해요."]);
+    // 재무제표 — 인증으로 조회했는데 없으면 없는 것이므로 안내하지 않음 (서류·직접 입력일 때만)
+    if (!F2 && !(input.__src === "auth" || (typeof htAuthDone !== "undefined" && htAuthDone && !input.__src))) {
+      if (yrs !== null && yrs >= 3) tips.push(["재무제표 업로드", "최근 3년치 재무제표를 업로드하면 더 정확하게 검토가 가능해요."]);
+      else if (yrs !== null && yrs >= 1) tips.push(["재무제표 업로드", "결산한 재무제표를 업로드하면 더 정확하게 검토가 가능해요."]);
+    }
   return tips;
 }
 function htReportBody(r, input) {
@@ -8718,7 +8810,7 @@ const RV_CSS = `
   .rv-kpi { border-top:3px solid #E2E8F0; }
   .rv-li-sum .rv-li-v { color:#EA580C; }
   @container (max-width: 640px) {
-    .rv-sum { grid-template-columns:repeat(3,1fr); gap:6px; }
+    .rv-sum { grid-template-columns:repeat(2,1fr); gap:6px; }
     .rv-tile { padding:10px; }
     .rv-tile-v { font-size:16px; }
     .rv-tile-s { font-size:12px; }
@@ -8741,7 +8833,7 @@ const RV_CSS = `
     .rv .rv-body { padding:8px; gap:8px; }
     .rv-sec { padding:12px; border-radius:12px; }
     .rv-sh { margin-bottom:8px; } .rv-sh-t { font-size:15px; } .rv-sh-ic { font-size:15px; } .rv-sh-r { font-size:12px; }
-    .rv-sum { grid-template-columns:repeat(3,1fr); gap:6px; }
+    .rv-sum { grid-template-columns:repeat(2,1fr); gap:6px; }
     .rv-tile { padding:8px; border-radius:10px; }
     .rv-tile-k { font-size:11.5px; margin-bottom:4px; white-space:nowrap; }
     .rv-tile-v { font-size:15px; } .rv-tile-main .rv-tile-v { font-size:18px; }
@@ -12139,7 +12231,7 @@ window.addEventListener("DOMContentLoaded", () => {
             <div id="htNpkiGuide" class="ht-npki-guide" style="display:none;">
               <div class="ht-npki-sub" style="margin:0;">처음 한 번만 — 폴더 선택 창 위 주소창에 <b>Ctrl + V</b> → <b>Enter</b> → <b>폴더 선택</b> (인증서 폴더 위치가 자동으로 복사돼요)</div>
             </div>
-            <code id="htNpkiPath" style="display:none;">%USERPROFILE%\AppData\LocalLow\NPKI</code>
+            <code id="htNpkiPath" style="display:none;">%USERPROFILE%\AppData\LocalLow\NPKI\yessign\USER</code>
           </div>
           <div id="htCertFileBox">
           <div id="htNpkiWhy" style="display:none;background:#FFF8E6;border:1px solid #F2D58A;border-radius:8px;padding:9px 11px;font-size:13px;color:#6b5a1e;line-height:1.55;margin-bottom:10px;"></div>
@@ -12181,19 +12273,18 @@ window.addEventListener("DOMContentLoaded", () => {
       <div class="ht-relay-code" id="htRelayCode">0000-0000-0000</div>
       <div class="ht-relay-timer">남은 시간 <b id="htRelayTimer">3:00</b> · <span id="htRelayStatus">PC에서 보내기를 기다리는 중…</span></div>
       <ol class="ht-relay-steps">
-        <li>PC에서 피나(<b>같은 계정</b>)에 로그인합니다.</li>
-        <li>원클릭 분석 → <b>본인 인증하기</b> → <b>공동인증서</b> 탭을 엽니다.</li>
+        <li>PC에서 피나를 열고 오른쪽 아래 <b>💬 문의하기</b> → <b>인증서 내보내기·가져오기</b>를 누릅니다.<br><small style="color:var(--text3);">(로그인했다면 분석하기 → 본인 인증하기 → 공동인증서 탭에서도 돼요)</small></li>
         <li><b>📤 휴대폰으로 인증서 보내기</b>를 누르고 위 인증번호 12자리를 입력합니다.</li>
         <li>보낼 인증서 파일을 선택하고 <b>보내기</b>를 누르면 이 기기에 저장돼요.</li>
       </ol>
       <div style="display:flex;gap:8px;">
-        <button type="button" class="btn" style="flex:1;" onclick="htRelayStop();htAuthShow(1)">취소</button>
+        <button type="button" class="btn" style="flex:1;" onclick="htRelayStop();if(htRelayAnon||!token){htRelayAnon=false;htAuthClose();}else htAuthShow(1)">취소</button>
         <button type="button" class="btn btn-primary" style="flex:2;" onclick="htRelayOpen()">인증번호 재생성</button>
       </div>
     </div>
     <div id="htAuthStep5" style="display:none;">
       <div class="ht-auth-title">📤 휴대폰으로 인증서 보내기</div>
-      <p class="ht-auth-desc">휴대폰 피나에서 <b>공동인증서 → 📲 PC에서 인증서 가져오기</b>를 누르면 나오는 인증번호 12자리를 입력하세요. 휴대폰과 같은 피나 계정으로 로그인되어 있어야 해요.</p>
+      <p class="ht-auth-desc">휴대폰 피나에서 <b>💬 문의하기 → 인증서 내보내기·가져오기</b>를 누르면 나오는 인증번호 12자리를 입력하세요.</p>
       <div class="ht-auth-label">인증번호</div>
       <div class="ht-relay-in">
         <input id="htRelayIn1" class="ht-auth-input" inputmode="numeric" maxlength="4" placeholder="0000" />
@@ -12206,12 +12297,12 @@ window.addEventListener("DOMContentLoaded", () => {
         <div class="ht-cert-ic">📁</div>
         <div class="ht-cert-main" id="htRelayMain">signCert.der + signPri.key 두 파일<br>또는 .pfx 파일을 선택하거나 끌어다 놓으세요</div>
       </label>
-      <div class="ht-cert-hint" style="margin-top:8px;">인증서 위치 — 복사해서 파일 선택 창 주소창에 붙여넣으세요 (Mac은 <b>⌘ Cmd + Shift + G</b> 후 붙여넣기)</div>
-      <div class="ht-npki-path" style="margin-top:4px;"><span style="font-size:12px;color:var(--text3);width:56px;flex:none;">Windows</span><code>%USERPROFILE%\AppData\LocalLow\NPKI</code><button type="button" onclick="htCopyText('%USERPROFILE%\\AppData\\LocalLow\\NPKI')">경로 복사</button></div>
-      <div class="ht-npki-path" style="margin-top:4px;"><span style="font-size:12px;color:var(--text3);width:56px;flex:none;">Mac</span><code>~/Library/Preferences/NPKI</code><button type="button" onclick="htCopyText('~/Library/Preferences/NPKI')">경로 복사</button></div>
+      <div class="ht-cert-hint" style="margin-top:8px;color:#1f2937;font-weight:600;">인증서 위치 — 복사해서 파일 선택 창 주소창에 붙여넣으세요 (Mac은 <b>⌘ Cmd + Shift + G</b> 후 붙여넣기)</div>
+      <div class="ht-npki-path" style="margin-top:4px;"><span style="font-size:12px;color:var(--text3);width:56px;flex:none;">Windows</span><code>%USERPROFILE%\AppData\LocalLow\NPKI\yessign\USER</code><button type="button" onclick="htCopyText('%USERPROFILE%\\AppData\\LocalLow\\NPKI\\yessign\\USER')">경로 복사</button></div>
+      <div class="ht-npki-path" style="margin-top:4px;"><span style="font-size:12px;color:var(--text3);width:56px;flex:none;">Mac</span><code>~/Library/Preferences/NPKI/yessign/USER</code><button type="button" onclick="htCopyText('~/Library/Preferences/NPKI/yessign/USER')">경로 복사</button></div>
       <p class="ht-cert-hint">인증서는 이 PC에서 인증번호로 잠근 뒤 보내져요. 서버는 내용을 볼 수 없고, 휴대폰이 받으면 바로 지워져요.</p>
       <div style="display:flex;gap:8px;">
-        <button type="button" class="btn" style="flex:1;" onclick="htAuthShow(1)">취소</button>
+        <button type="button" class="btn" style="flex:1;" onclick="if(htRelayAnon||!token){htRelayAnon=false;htAuthClose();}else htAuthShow(1)">취소</button>
         <button type="button" class="btn btn-primary" style="flex:2;" id="htRelaySendBtn" onclick="htRelaySend()">보내기</button>
       </div>
     </div>
