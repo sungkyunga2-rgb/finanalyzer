@@ -691,6 +691,8 @@
   /* 간편인증 2단 창 — 왼쪽 민간 인증서 / 오른쪽 정보 입력·동의 / 아래 취소·인증 요청 */
   .ht-auth.ha2-wide { max-width: 780px; padding: 22px 0 0; overflow: hidden; display: flex; flex-direction: column; }
   .ht-auth.ha2-wide > #htAuthStep1 { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+  /* 진행·결과 단계(2~5)는 넓은 창 안에서도 여백을 두고 스크롤되게 */
+  .ht-auth.ha2-wide > div[id^="htAuthStep"]:not(#htAuthStep1) { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 24px 24px; }
   .ht-auth.ha2-wide #htAuthStep1 > .ht-auth-title, .ht-auth.ha2-wide .ht-auth-tabs { margin-left: 20px !important; margin-right: 20px !important; }
   .ha2 { display: flex; flex-direction: column; min-height: 0; flex: 1; margin-top: 14px; border-top: 1px solid var(--border); }
   .ha2-body { display: grid; grid-template-columns: 300px 1fr; min-height: 0; flex: 1; overflow-y: auto; }
