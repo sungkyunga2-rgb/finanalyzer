@@ -1333,7 +1333,7 @@ operating_income(영업이익), interest_expense(이자비용), net_income(당�
 ━━━ 업체 정보 (표준재무제표증명 상단 납세자 정보란 등) ━━━
 - address: "사업장 소재지"(또는 "사업장소재지", "본점소재지", "주소") 주소 전체. 사업장 소재지가 있으면 그것을 우선.
 - business_type, business_item: "업태", "종목". 여러 개면 쉼표(,)로 구분해 문서 순서대로 모두 적고, 업태와 종목은 같은 순서로 짝을 맞추세요.
-- birth_date: 대표자의 "생년월일"을 "YYYY-MM-DD"로. 생년월일 칸이 없고 주민등록번호만 있으면 앞 6자리(YYMMDD)만 보고 생년월일로 바꾸세요. 주민등록번호 뒷자리는 절대 읽거나 적지 마세요. 법인등록번호는 생년월일이 아닙니다. 없으면 null.
+- birth_date: 대표자의 "생년월일" 칸이 따로 있을 때만 "YYYY-MM-DD"로. 주민등록번호는 읽거나 적지 말고, 주민등록번호로 생년월일을 계산하지도 마세요. 법인등록번호는 생년월일이 아닙니다. 없으면 null.
 
 아래 JSON 형식으로만 응답하세요. 없는 항목은 null:
 {"company_name":문자열또는null,"rep_name":문자열또는null,"business_number":문자열또는null,"address":문자열또는null,"business_type":문자열또는null,"business_item":문자열또는null,"birth_date":문자열또는null,"revenue":숫자또는null,"current_assets":숫자또는null,"noncurrent_assets":숫자또는null,"current_liabilities":숫자또는null,
@@ -2962,29 +2962,6 @@ def _hy_closed_264(d):
     return out
 
 
-def _rrn_woman(rrn):
-    """주민번호 뒷자리 첫 숫자로 여성 여부 (2·4·6·8 여성, 1·3·5·7·9·0 남성). 모르면 None — 번호 자체는 저장·로그 안 함"""
-    d = _re2.sub(r"\D", "", str(rrn or ""))
-    if len(d) < 7:
-        return None
-    return d[6] in "2468"
-
-
-def _rrn_birth(rrn):
-    """주민번호 앞 6자리 + 뒷자리 첫 숫자로 생년월일 YYYYMMDD (나이 계산용). 모르면 "" — 번호 자체는 저장·로그 안 함"""
-    d = _re2.sub(r"\D", "", str(rrn or ""))
-    if len(d) < 7:
-        return ""
-    cent = {"1": 1900, "2": 1900, "5": 1900, "6": 1900, "3": 2000, "4": 2000, "7": 2000, "8": 2000, "9": 1800, "0": 1800}.get(d[6])
-    if not cent:
-        return ""
-    try:
-        b = datetime(cent + int(d[:2]), int(d[2:4]), int(d[4:6]))
-    except ValueError:
-        return ""
-    return b.strftime("%Y%m%d")
-
-
 def _hy_find_rrn(v, depth=0):
     """응답에서 대표자 주민번호(13자리) 찾기 — 키 이름에 resno가 들어간 값만. 요청에만 쓰고 저장·로그 안 함"""
     if depth > 6:
@@ -3081,9 +3058,7 @@ async def _hy_collect_run(job_id, st, cookie, fill):
         if not _hy_err(j)[0]:
             r = _hy_find_rrn(_hy_data(j))
             if r:
-                st["_rrn"] = r
-                if "rep_woman" not in fill and _rrn_woman(r) is not None:
-                    fill["rep_woman"] = _rrn_woman(r)
+                st["_rrn"] = r                      # 조회 요청 전달용 (나이·성별 계산에 쓰지 않음)
             else:
                 print(f"[hyphen] 326 응답 구조(주민번호 못 찾음): {_hy_shape(_hy_data(j))}")
         else:
@@ -3092,13 +3067,12 @@ async def _hy_collect_run(job_id, st, cookie, fill):
                 adr = next((str(x.get(k)) for x in [_hy_data(j)] for k in ("adr", "roadAdr", "ldAdr", "bsplAdr") if isinstance(x, dict) and x.get(k)), "")
                 if adr and _sido(adr):
                     fill["location"] = _sido(adr)
-    # 대표자 생년월일(나이 계산) · 여성 대표 — 대표자 주민번호(245 rprsResno 또는 326)에서. 번호는 돌려주지 않음
-    if st.get("_rrn") and not fill.get("rep_birth"):
-        rb = _rrn_birth(st["_rrn"])
-        if rb:
+    # 대표자 생년월일(나이 계산) — 간편인증 때 입력한 생년월일에서 (주민번호로 계산하지 않음)
+    lg = st.get("login") or {}
+    if not fill.get("rep_birth") and lg.get("loginMethod") == "EASY":
+        rb = _re2.sub(r"\D", "", str(lg.get("resNo") or ""))
+        if len(rb) == 8:
             fill["rep_birth"] = rb
-        if "rep_woman" not in fill and _rrn_woman(st["_rrn"]) is not None:
-            fill["rep_woman"] = _rrn_woman(st["_rrn"])
     # ① 부가가치세과세표준증명 (최근 3년 + 올해) → PDF → AI 인식
     prog("부가세과세표준증명")
     j = await call("/in0076000332", {"txnrmStrtYm": f"{now.year - 3}01", "txnrmEndYm": now.strftime("%Y%m"), "pdfYn": "Y"})
@@ -3396,9 +3370,7 @@ async def _hy_cert_start(body, user):
     st = {"user_id": user.id, "login": login, "biz": biz, "phone": _re2.sub(r"\D", "", user.phone or ""), "t": _time.time(),
           "tries": 0, "cert": True, "banks": banks, "rep_name": fill.get("rep_name") or "", "jungjin_loan": bool(body.jungjin_loan)}
     st["_closed245"] = [r for r in (d.get("bmanBscInfrInqrDVOList") or []) if isinstance(r, dict) and "폐업" in str(r.get("txprStatNm") or "")][:5]
-    st["_rrn"] = str(d.get("rprsResno") or "")
-    if _rrn_woman(st["_rrn"]) is not None:
-        fill["rep_woman"] = _rrn_woman(st["_rrn"])
+    st["_rrn"] = str(d.get("rprsResno") or "")           # 조회 요청 전달용 (나이·성별 계산에 쓰지 않음)
     db = SessionLocal()
     try:
         db.query(models.CodefJob).filter(models.CodefJob.created_at < datetime.utcnow() - timedelta(hours=1)).delete()
@@ -3673,9 +3645,7 @@ async def _hy_complete(body, user):
     if st.get("pre_location") and not fill.get("location"):
         fill["location"] = st["pre_location"]
     st["_closed245"] = [r for r in (d.get("bmanBscInfrInqrDVOList") or []) if isinstance(r, dict) and "폐업" in str(r.get("txprStatNm") or "")][:5]
-    st["_rrn"] = str(d.get("rprsResno") or "")           # 대표자 주민번호 — 국민연금·휴폐업 요청에만 (저장·응답·로그 안 함)
-    if _rrn_woman(st["_rrn"]) is not None:
-        fill["rep_woman"] = _rrn_woman(st["_rrn"])       # 여성 대표 여부만 (번호는 넘기지 않음)
+    st["_rrn"] = str(d.get("rprsResno") or "")           # 대표자 주민번호 — 조회 요청 전달에만 (저장·응답·로그·나이·성별 계산 안 함)
     if len(fill.get("_business_list") or []) > 1:            # 사업장이 여럿 → 서류 받기 전에 고르게 (같은 로그인 세션 그대로 이어서)
         return _hy_await_pick(body.job, st, d, fill)
     _job_save(body.job, result={"got": ["사업자등록사항"] if fill else [], "failed": [], "doing": "부가세과세표준증명", "fill": fill})
@@ -4621,10 +4591,10 @@ GENERAL_DOC_PROMPT = """위에 업체(사업자) 관련 서류가 첨부돼 있�
 - certs: 벤처·이노비즈·메인비즈·기업부설연구소·연구개발전담부서·ISO·HACCP·특허등록·특허출원·사회적기업·스마트공장 등 인증·확인·등록 사실을 쉼표로 (예: "벤처, 특허등록 2건")
 - smart_tech: 키오스크·테이블오더·서빙로봇 등 스마트기술 도입이 서류에 나오면 true
 - woman: 여성기업 확인서면 true
-- id_birth, id_sex: 대표자 신분증(주민등록증·운전면허증)처럼 대표자 본인의 주민등록번호가 보이는 서류일 때만 — id_birth는 주민등록번호 앞 6자리 "YYMMDD", id_sex는 뒷자리의 첫 숫자 한 글자(예: "2"). 뒷자리의 나머지 숫자·이름·주소는 절대 옮기지 마세요. 직원 명부의 주민번호는 해당 없음. 그 외 서류는 null
+- 신분증 등 주민등록번호가 보이는 서류가 있어도 주민등록번호는 읽거나 적지 마세요.
 
 JSON으로만 답하세요:
-{"biz_type":..,"company_name":..,"industry":..,"item":..,"industry2":..,"item2":..,"location":..,"founded":..,"years":..,"ytd":..,"kcb":..,"nice":..,"loans":..,"members":..,"member_periods":..,"employees":..,"export_amount":..,"certs":..,"smart_tech":..,"woman":..,"id_birth":..,"id_sex":..}"""
+{"biz_type":..,"company_name":..,"industry":..,"item":..,"industry2":..,"item2":..,"location":..,"founded":..,"years":..,"ytd":..,"kcb":..,"nice":..,"loans":..,"members":..,"member_periods":..,"employees":..,"export_amount":..,"certs":..,"smart_tech":..,"woman":..}"""
 
 
 _HT_MIN_WAGE = {2023: 9620, 2024: 9860, 2025: 10030, 2026: 10320}       # 시간당 최저임금 (단시간 60시간 미만 추정용)
@@ -4690,20 +4660,7 @@ async def extract_general(body: IncomeDocExtractRequest, user: models.User = Dep
         print(f"[gemini] 실패: {str(err)[:300]}")
         raise HTTPException(status_code=500, detail=_gemini_fail(err))
     data = data if isinstance(data, dict) else {}
-    # 신분증 — 뒷자리 첫 숫자로 여성 여부, 앞자리로 만 나이 (원문 값은 응답에 넣지 않음)
-    id_birth = _re2.sub(r"\D", "", str(data.pop("id_birth", "") or ""))
-    id_sex = _re2.sub(r"\D", "", str(data.pop("id_sex", "") or ""))[:1]
-    if id_sex:
-        data["woman_id"] = id_sex in "2468"         # 신분증 기준 여성 대표 여부
-        if len(id_birth) == 6:
-            cent = {"1": 1900, "2": 1900, "5": 1900, "6": 1900, "3": 2000, "4": 2000, "7": 2000, "8": 2000, "9": 1800, "0": 1800}[id_sex]
-            try:
-                b = datetime(cent + int(id_birth[:2]), int(id_birth[2:4]), int(id_birth[4:6]))
-                age = now.year - b.year - ((now.month, now.day) < (b.month, b.day))
-                if 18 <= age <= 100:
-                    data["age"] = age
-            except ValueError:
-                pass
+    data.pop("id_birth", None); data.pop("id_sex", None)      # 주민번호 관련 값은 쓰지 않음
     members = data.pop("members", None)
     periods = data.pop("member_periods", None)
     if isinstance(members, list) and members:
@@ -9423,7 +9380,7 @@ SUPPORT_HELP = [
         {"q": "해지를 취소할 수 있나요?",
          "a": "이용기간이 남아 있으면 [구독 관리]에서 [해지 취소]를 눌러 구독을 그대로 이어갈 수 있어요."},
         {"q": "환불받을 수 있나요?",
-         "a": "이용약관 제4조에서 정한 경우에 환불돼요. 결제일로부터 7일 이내이면서 결제 후 분석을 한 번도 이용하지 않은 경우와 중복 결제·해지 후 결제 같은 결제 오류는 전액 환불돼요. 분석을 이용했거나 7일이 지났다면 월간 구독은 환불되지 않고, 3개월 구독은 결제 금액에서 이용을 시작한 개월 수만큼 1개월 정가(할인 전 월 요금)를 뺀 금액을 환불해요. 예를 들어 Basic 3개월(89,700원)을 첫 달에 환불하면 49,800원이에요. 부분 환불되면 자동 결제는 해지되고 마지막으로 이용한 달까지 쓸 수 있어요. 신청 후 영업일 기준 3~7일 안에 결과를 안내해 드리고, 승인되면 카드사에 따라 환급까지 3~5영업일이 더 걸릴 수 있어요."},
+         "a": "이용약관 제4조에서 정한 경우에 환불돼요. 결제일로부터 7일 이내이면서 결제 후 분석을 한 번도 이용하지 않은 경우와 중복 결제·해지 후 결제 같은 결제 오류는 전액 환불돼요. 분석을 이용했거나 7일이 지났다면 월간 구독은 환불되지 않고, 3개월 구독은 결제 금액에서 이용을 시작한 개월 수만큼 1개월 정가(할인 전 월 요금)를 뺀 금액을 환불해요. 예를 들어 Basic 3개월(89,700원)을 첫 달에 환불하면 49,800원이에요. 부분 환불되면 자동 결제는 해지되고 마지막으로 이용한 달까지 쓸 수 있어요. 전액 환불은 신청 후 3영업일, 부분 환불은 7영업일 안에 처리해요. 결제 취소 후 실제 환급 시점은 카드사에 따라 달라질 수 있어요."},
         {"q": "환불은 어떻게 요청하나요?",
          "a": "1) 피나에 로그인하세요. 2) 화면 오른쪽 아래 💬 버튼을 눌러 [문의하기]를 여세요. 3) [AI 문의] 탭에서 '환불 요청'이라고 입력하세요. 4) 안내에 따라 환불 정책에 동의하고 환불 사유를 고르세요. 5) 환불 대상 여부를 확인하세요. 6) 대상이면 환불할 결제를 골라 요청하세요. 전액 환불이 승인되면 구독도 함께 종료되고 다음 결제 예약이 취소돼요. 요청만 한 상태이거나 환불 대상이 아니면 구독은 그대로이니, 다음 결제를 막으려면 [구독 관리]에서 해지해 주세요. 가입한 계정에 로그인할 수 없다면 cngpartners123@gmail.com으로 결제자명·결제일·가입 이메일·환불 사유를 보내 주세요."},
     ]},
