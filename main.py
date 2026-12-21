@@ -6873,9 +6873,21 @@ class CommunityPostUpdate(BaseModel):
 class CommunityCommentUpdate(BaseModel):
     content: str
 
+def get_optional_user(response: Response, authorization: str = Header(None), db: Session = Depends(get_db)):
+    """로그인했으면 회원, 아니면 None (비회원도 볼 수 있는 화면용)"""
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    try:
+        return _auth_user(db, authorization.split(" ")[1], response)
+    except Exception:
+        return None
+
+
+COMMUNITY_PREVIEW_LEN = 60      # 비회원에게 보여주는 글 내용 미리보기 길이 (전체 내용은 로그인 후)
+
 @app.get("/community/posts")
 def list_community_posts(
-    user: models.User = Depends(get_current_user),
+    user: Optional[models.User] = Depends(get_optional_user),
     db: Session = Depends(get_db)
 ):
     posts = db.query(models.CommunityPost).order_by(models.CommunityPost.created_at.desc()).limit(200).all()
@@ -6883,12 +6895,15 @@ def list_community_posts(
     for p in posts:
         author = db.query(models.User).filter(models.User.id == p.user_id).first()
         comment_count = db.query(models.CommunityComment).filter(models.CommunityComment.post_id == p.id).count()
+        content = p.content or ""
+        if not user and len(content) > COMMUNITY_PREVIEW_LEN:        # 비회원은 앞부분만
+            content = content[:COMMUNITY_PREVIEW_LEN].rstrip() + "…"
         result.append({
             "id": p.id,
             "title": p.title,
-            "content": p.content,
+            "content": content,
             "author": display_name(author) if author else "(탈퇴한 회원)",
-            "author_email": author.email if author else None,
+            "author_email": (author.email if author else None) if user else None,
             "comment_count": comment_count,
             "created_at": p.created_at.isoformat() if p.created_at else None,
             "updated_at": p.updated_at.isoformat() if p.updated_at else None,

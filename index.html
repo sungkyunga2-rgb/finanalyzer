@@ -3597,6 +3597,9 @@ function faAfterReload() {
   else if (a.page) showPage(a.page);
   if (a.toast) setTimeout(() => toast(a.toast), 200);
   if (a.alert) setTimeout(() => alertError(a.alert[0], a.alert[1]), 200);
+  let cp = null;
+  try { cp = sessionStorage.getItem("fa_comm_post"); sessionStorage.removeItem("fa_comm_post"); } catch (e) {}
+  if (cp && token && !a.newUser) setTimeout(() => openCommunityDetail(+cp), 300);   // 커뮤니티 글을 보려다 로그인 → 그 글로
   if (a.newUser && token) {          // 새 가입 — 가입 정보 입력 창이 닫힌 뒤 알림 받기 안내
     let n = 0;
     const wait = () => { if (document.getElementById("pfAskBg") && n++ < 600) return setTimeout(wait, 500); htPushAskAfterSignup(); };
@@ -9449,10 +9452,14 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
-function goCommunity() {
-  if (!token) { showPage("login"); return; }
+function goCommunity() {          // 목록은 비회원도 볼 수 있음 — 글 전체·글쓰기는 로그인 후
   showPage("community");
   loadCommunityPosts();
+}
+function communityLogin(postId) {
+  try { if (postId) sessionStorage.setItem("fa_comm_post", String(postId)); else sessionStorage.removeItem("fa_comm_post"); } catch (e) {}
+  showPage("login");
+  toast(postId ? "로그인하면 글 전체를 볼 수 있어요." : "로그인하면 글을 쓸 수 있어요.");
 }
 
 async function loadCommunityPosts() {
@@ -9480,6 +9487,7 @@ async function loadCommunityPosts() {
 }
 
 function newCommunityPost() {
+  if (!token) return communityLogin();
   communityEditPostId = null;
   document.getElementById("cw-heading").textContent = "글쓰기";
   document.getElementById("cw-submit-btn").textContent = "등록하기";
@@ -9539,6 +9547,7 @@ async function submitCommunityPost() {
 }
 
 async function openCommunityDetail(id) {
+  if (!token) return communityLogin(id);
   currentCommunityPostId = id;
   editingCommentId = null;
   showPage("communityDetail");
