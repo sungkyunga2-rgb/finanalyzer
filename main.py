@@ -2832,10 +2832,45 @@ async def _hyphen_post_raw(path, body, timeout, test):
     except Exception as e:
         print(f"[hyphen] {path} 호출 오류: {e!r}")
         return {"common": {"errYn": "Y", "errCd": "NETWORK", "errMsg": "연결 오류"}, "data": None}
+    _hy_scrub_rrn(j)                                     # 응답에 섞여 온 주민등록번호는 받자마자 지움 (피나는 주민번호를 처리하지 않음)
     c = j.get("common") or {}
     if c.get("errYn") == "Y":
         print(f"[hyphen] {path} 실패 {c.get('errCd')}: {str(c.get('errMsg'))[:200]}")
     return j
+
+
+_RRN_KEY = None
+_RRN_VAL = None
+
+
+def _hy_scrub_rrn(v, depth=0):
+    """하이픈 응답에서 주민등록번호를 제거 — 키 이름이 주민번호 계열이면 값 삭제, 문자열 속 주민번호 모양(######-#######)은 가림.
+    PDF·쿠키 같은 긴 값은 건드리지 않음"""
+    import re as _rx
+    global _RRN_KEY, _RRN_VAL
+    if _RRN_KEY is None:
+        _RRN_KEY = _rx.compile(r"resno|jumin|rrn|rsdnt", _rx.I)
+    if _RRN_VAL is None:
+        _RRN_VAL = _rx.compile(r"(?<!\d)(\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))-?[1-8]\d{6}(?!\d)")
+    if depth > 12:
+        return v
+    if isinstance(v, dict):
+        for k in list(v.keys()):
+            if _RRN_KEY.search(str(k)) and not str(k).lower().endswith("opyn"):
+                v[k] = ""
+            elif isinstance(v[k], str):
+                if len(v[k]) <= 300 and "pdf" not in str(k).lower() and "cookie" not in str(k).lower():
+                    v[k] = _RRN_VAL.sub(r"\1-*******", v[k])
+            else:
+                _hy_scrub_rrn(v[k], depth + 1)
+    elif isinstance(v, list):
+        for i, x in enumerate(v):
+            if isinstance(x, str):
+                if len(x) <= 300:
+                    v[i] = _RRN_VAL.sub(r"\1-*******", x)
+            else:
+                _hy_scrub_rrn(x, depth + 1)
+    return v
 
 
 def _hy_err(j):
@@ -2962,29 +2997,6 @@ def _hy_closed_264(d):
     return out
 
 
-def _hy_find_rrn(v, depth=0):
-    """응답에서 대표자 주민번호(13자리) 찾기 — 키 이름에 resno가 들어간 값만. 요청에만 쓰고 저장·로그 안 함"""
-    if depth > 6:
-        return ""
-    if isinstance(v, dict):
-        for k, x in v.items():
-            if isinstance(x, (str, int)) and "resno" in str(k).lower():
-                n = _re2.sub(r"\D", "", str(x))
-                if len(n) == 13:
-                    return n
-        for x in v.values():
-            if isinstance(x, (dict, list)):
-                r = _hy_find_rrn(x, depth + 1)
-                if r:
-                    return r
-    elif isinstance(v, list):
-        for x in v:
-            r = _hy_find_rrn(x, depth + 1)
-            if r:
-                return r
-    return ""
-
-
 def _hy_find_biz(v, depth=0):
     """응답 어디에 있든 사업자번호(10자리) 찾기 — 폐업 상태 행은 뒤로"""
     keys = ("txprDscmNo", "txprDscmNoEncCntn", "bsno", "bmanNo", "bizNo", "bsnoEncCntn")
@@ -3027,7 +3039,6 @@ async def _hy_collect(job_id, st, cookie, fill):
         await _hy_collect_run(job_id, st, cookie, fill)
     except Exception as e:
         print(f"[hyphen] 조회 중 오류: {e!r}")
-        st.pop("_rrn", None)
         _hy_live.pop(job_id, None)
         _job_save(job_id, "done", {"got": ["사업자등록사항"] if fill else [], "failed": ["일부 서류"], "pending": ["일부 서류"], "doing": "", "fill": fill})
 
@@ -3051,22 +3062,6 @@ async def _hy_collect_run(job_id, st, cookie, fill):
             state["cookie"] = ck
         return j
 
-    # ⓪ 개인사업자: 납세증명·국민연금·휴폐업은 대표자 주민번호가 필요 — 사용자에게 묻지 않고 사업자등록증명(주민번호 공개)에서 받음 (요청에만 사용)
-    if fill.get("biz_type") != "corp" and len(_re2.sub(r"\D", "", str(st.get("_rrn") or ""))) != 13:
-        prog("사업자등록증명")
-        j = await call("/in0076000326", {"resnoOpYn": "Y", "adrOpYn": "Y"})
-        if not _hy_err(j)[0]:
-            r = _hy_find_rrn(_hy_data(j))
-            if r:
-                st["_rrn"] = r                      # 조회 요청 전달용 (나이·성별 계산에 쓰지 않음)
-            else:
-                print(f"[hyphen] 326 응답 구조(주민번호 못 찾음): {_hy_shape(_hy_data(j))}")
-        else:
-            print(f"[hyphen] 326 사업자등록증명 실패: {_hy_err(j)[1]}")
-            if not fill.get("location"):
-                adr = next((str(x.get(k)) for x in [_hy_data(j)] for k in ("adr", "roadAdr", "ldAdr", "bsplAdr") if isinstance(x, dict) and x.get(k)), "")
-                if adr and _sido(adr):
-                    fill["location"] = _sido(adr)
     # 대표자 생년월일(나이 계산) — 간편인증 때 입력한 생년월일에서 (주민번호로 계산하지 않음)
     lg = st.get("login") or {}
     if not fill.get("rep_birth") and lg.get("loginMethod") == "EASY":
@@ -3118,32 +3113,20 @@ async def _hy_collect_run(job_id, st, cookie, fill):
             got.append("면세사업자 수입금액증명")
     # ② 납세증명 — 발급되면 국세 체납 없음, 체납이면 발급 불가
     prog("납세증명")
-    rrn0 = _re2.sub(r"\D", "", str(st.get("_rrn") or ""))
     q330 = {"cerpUsePupClCd": "B0007", "adrOpYn": "N", "amtOpYn": "Y", "cerplsnRqsQty": "1"}   # 발급수량은 하이픈 가이드상 필수
-    if fill.get("biz_type") == "corp":
-        j = await call("/in0076000330", q330)
-    else:
-        # 개인사업자도 하이픈 가이드상 회원 로그인이면 사업자번호로 조회 → 먼저 사업자번호로 (주민번호 없이)
-        j = await call("/in0076000330", q330)
-        bad0, msg0 = _hy_err(j)
-        if bad0 and "체납" not in (msg0 or ""):
-            print(f"[hyphen] 330 납세증명(개인·사업자번호) 실패: {msg0}")
-            if len(rrn0) == 13:                 # 시험 기간 동안만: 실패하면 예전처럼 대표자 주민번호로 다시 (요청에만 사용)
-                j = await call("/in0076000330", dict(q330, bizNo=rrn0))
-            else:
-                j = {"common": {"errYn": "Y", "errMsg": msg0 or "개인사업자 납세증명 발급 실패"}}
-        else:
-            print("[hyphen] 330 납세증명(개인·사업자번호) 성공")
-    rrn0 = ""
-    bad, msg = _hy_err(j)
-    if not bad:
+    # 개인사업자 납세증명은 홈택스상 주민등록번호로만 발급 → 피나는 주민번호를 처리하지 않으므로 자동 확인하지 않음 (추가 정보 팝업에서 체납 여부 선택)
+    j = await call("/in0076000330", q330) if fill.get("biz_type") == "corp" else None
+    bad, msg = _hy_err(j) if j is not None else (False, "")
+    if j is None:
+        pass
+    elif not bad:
         fill["arrears"] = {"status": "none"}
         got.append("납세증명서")
     elif "체납" in msg:
         fill["arrears"] = {"status": "has"}
         got.append("납세증명서")
     else:
-        print(f"[hyphen] 330 납세증명 실패: {msg} (사업자 구분 {fill.get('biz_type') or '-'}, 주민번호 {'있음' if st.get('_rrn') else '없음'})")
+        print(f"[hyphen] 330 납세증명 실패: {msg} (사업자 구분 {fill.get('biz_type') or '-'})")
         failed.append("납세증명서(국세 체납)")
     # ③ 표준재무제표증명 (08~22시) — 최근 연도, 없으면 그 전 해 → PDF → AI 인식
     async def fin_year(yy):
@@ -3212,7 +3195,6 @@ async def _hy_collect_run(job_id, st, cookie, fill):
         if ec >= 0:
             st["empl_cnt"] = ec
     # ⑤ 대표자 주민번호가 있으면(요청에만 쓰고 저장·로그 안 함): 휴폐업 조회(264, 같은 세션) → 응답 구조 로그 / 국민연금 인원(463, 승인 1번 더)
-    rrn = _re2.sub(r"\D", "", str(st.pop("_rrn", "") or ""))
     closed245 = st.pop("_closed245", None) or []
     # ⑤ 재창업 이력: 사업자등록사항(245)의 폐업 사업장 + 사업자상태조회(264, 대표자 주민번호)의 사업자번호 전부
     #    → 사업자상태조회(263, 사업자번호)로 폐업 여부·폐업일 → 재창업 요건 검토. 개업일은 245에 있을 때만(없으면 '영업 60일 확인 필요')
@@ -3222,19 +3204,6 @@ async def _hy_collect_run(job_id, st, cookie, fill):
         if len(bn) == 10 and bn != biz:
             cand[bn] = {"resCompanyNm": str(r.get("txprNm") or "").strip(), "resOpenDate": _re2.sub(r"\D", "", str(r.get("txprDscmDt") or "")),
                         "resBusinessTypes": str(r.get("bcNm") or "").strip(), "resBusinessItems": str(r.get("itmNm") or "").strip()}
-    rows264 = None
-    if len(rrn) == 13:
-        prog("휴·폐업 조회")
-        j = await call("/in0076000264", {"bizNo": rrn})
-        if not _hy_err(j)[0]:
-            rows264 = _hy_closed_264(_hy_data(j))
-            if rows264 is None:
-                print(f"[hyphen] 264 응답 구조: {_hy_shape(_hy_data(j))}")
-            for v in _hy_regnos_264(_hy_data(j)):
-                if v != biz and v not in cand:
-                    cand[v] = {}
-        else:
-            print(f"[hyphen] 264 실패: {_hy_err(j)[1]}")
     rows = []
     if cand:
         prog("폐업 사업장 확인")
@@ -3244,8 +3213,6 @@ async def _hy_collect_run(job_id, st, cookie, fill):
             cd = _re2.sub(r"\D", "", str(dd.get("closeDt") or ""))
             if str(dd.get("taxSt") or "") not in ("01", "1") and len(cd) != 8:
                 continue                                       # 운영 중·휴업 — 폐업 아님
-            if len(cd) != 8:                                   # 263에 폐업일이 없으면 264 결과 문구의 날짜
-                cd = next((x.get("resClosingDate") for x in (rows264 or []) if x.get("resCompanyIdentityNo") == bn and x.get("resClosingDate")), "")
             if len(cd) != 8:
                 print(f"[hyphen] 263 폐업일 못 받음: {_hy_err(j)[1] or _hy_shape(dd)}")
                 continue
@@ -3258,10 +3225,8 @@ async def _hy_collect_run(job_id, st, cookie, fill):
         if chk and chk.get("s") == "check" and fill.get("biz_type") != "corp":
             # 폐업기업 업력 3년 미만(또는 모름) → 폐업 사업장 부가세과세표준증명으로 매출실적 확인 (개인 대표자 로그인일 때만)
             await _hy_closed_sales(call, rv, chk, prog)
-    if len(rrn) == 13 and HY_NPS:        # 국민연금 462·463 모두 하이픈에서 '사이트 개편으로 지원 종료'(LOGIN-000) → 대체 상품 확인 전까지 호출 안 함
-        await _hy_pension(job_id, st, rrn, fill, got, failed, prog)
     if st.get("cert") and fill.get("employees") is None:
-        await _hy_health_employees(st, biz, fill, got, prog, rrn)
+        await _hy_health_employees(st, biz, fill, got, prog)
     if fill.get("employees") is None and st.get("empl_cnt") is None and os.getenv("HYPHEN_NICE_DNB", "").upper() == "Y":
         # 나이스디앤비 기업신용정보(종합) — 사업자번호만으로 직원 수(empCnt)·기준일(empAccYm). 등록 안 된 업체는 없음
         prog("직원 수(나이스디앤비)")
@@ -3290,7 +3255,6 @@ async def _hy_collect_run(job_id, st, cookie, fill):
         fill["emp_note"] = "신고 종업원수"
     if fill.get("employees") is None:
         fill["employees_default"] = 0
-    rrn = ""
     extra = {}
     if st.get("cert") and st.get("banks"):
         extra["banks"] = True
@@ -3379,7 +3343,6 @@ async def _hy_cert_start(body, user):
     st = {"user_id": user.id, "login": login, "biz": biz, "phone": _re2.sub(r"\D", "", user.phone or ""), "t": _time.time(),
           "tries": 0, "cert": True, "banks": banks, "rep_name": fill.get("rep_name") or "", "jungjin_loan": bool(body.jungjin_loan)}
     st["_closed245"] = [r for r in (d.get("bmanBscInfrInqrDVOList") or []) if isinstance(r, dict) and "폐업" in str(r.get("txprStatNm") or "")][:5]
-    st["_rrn"] = str(d.get("rprsResno") or "")           # 조회 요청 전달용 (나이·성별 계산에 쓰지 않음)
     db = SessionLocal()
     try:
         db.query(models.CodefJob).filter(models.CodefJob.created_at < datetime.utcnow() - timedelta(hours=1)).delete()
@@ -3394,7 +3357,7 @@ async def _hy_cert_start(body, user):
     return {"status": "collecting", "job": job_id, "fill": fill}
 
 
-async def _hy_health_employees(st, biz, fill, got, prog, rrn=""):
+async def _hy_health_employees(st, biz, fill, got, prog):
     """공동인증서: 건강보험 개인별 산출내역(441) 최근 달 가입자 → 직원 수 (대표자 제외). 이름·주민번호는 세기만 하고 버림"""
     prog("직원 수(건강보험)")
     now = datetime.utcnow() + timedelta(hours=9)
@@ -3406,14 +3369,14 @@ async def _hy_health_employees(st, biz, fill, got, prog, rrn=""):
     corp = fill.get("biz_type") == "corp"
     base = dict(st["login"], schYyyyMm=",".join(yms))
     # 법인 인증서: 사업자번호. 개인사업자(대표자 개인인증서): 사업자번호로 '주민등록번호(사업자등록번호) 불일치'가 나와 주민번호로도 시도 (요청에만 쓰고 저장·로그 안 함)
-    tries = [("N", biz), ("Y", biz)] if corp else [("Y", biz), ("N", biz)] + ([("N", rrn), ("Y", rrn)] if len(rrn) == 13 else [])
+    tries = [("N", biz), ("Y", biz)] if corp else [("Y", biz), ("N", biz)]          # 사업자번호로만 (주민번호로 조회하지 않음)
     j, msgs = None, []
     for rep, no in tries:
         j = await _hyphen_post("/in0002000441", dict(base, bizNo=no, representYn=rep))
         bad, msg = _hy_err(j)
         if not bad:
             break
-        msgs.append(f"{rep}/{'주민' if no == rrn and rrn else '사업자'}: {msg}")
+        msgs.append(f"{rep}/사업자: {msg}")
     bad, msg = _hy_err(j)
     if bad:
         print(f"[hyphen] 441 건강보험 직원 수 실패: {' | '.join(msgs)}")
@@ -3470,49 +3433,6 @@ async def _hy_bank_loans(st, biz, banks):
 
 
 HY_NPS = ""      # 예전 "/in0089000462" — 사업장 국민연금 월별 납부확인서 — bizNum=현재가입자수 (사업장보험료결정내역 463은 '사이트 개편으로 지원 종료')
-
-
-async def _hy_pension(job_id, st, rrn, fill, got, failed, prog):
-    """국민연금 월별 납부확인서(462) — 간편인증 승인을 한 번 더 받아 현재 가입자 수 = 직원 수"""
-    now = datetime.utcnow() + timedelta(hours=9)
-    pm = (now.replace(day=1) - timedelta(days=1)).strftime("%Y%m")       # 지난달
-    fm = (now.replace(day=1) - timedelta(days=360)).strftime("%Y%m")     # 1년 전부터
-    login = dict(st["login"])
-    j = await _hyphen_post(HY_NPS, dict(login, bizNo=rrn, stepMode="step", step="init", fromDate=fm, toDate=pm))
-    bad, msg = _hy_err(j)
-    sd = _hy_data(j).get("step_data") or _hy_data(j).get("stepData")
-    if bad or not sd:
-        print(f"[hyphen] 462 국민연금 시작 실패: {msg or '-'} / 응답 구조: {_hy_shape(_hy_data(j))}")
-        failed.append(f"직원 수(국민연금: {(msg or '승인 요청이 만들어지지 않음')[:50]})")
-        return
-    ev = asyncio.Event()
-    st["np"] = {"event": ev, "action": None, "res": None, "body": dict(login, bizNo=rrn, stepMode="step", step="sign", step_data=sd, fromDate=fm, toDate=pm)}
-    _job_save(job_id, result={"got": list(got), "failed": list(failed), "doing": "직원 수(국민연금)", "fill": fill, "approve": "국민연금공단"})
-    try:
-        await asyncio.wait_for(ev.wait(), timeout=280)
-    except asyncio.TimeoutError:
-        pass
-    np = st.pop("np", None) or {}
-    j = np.get("res")
-    if not j:
-        print("[hyphen] 462 국민연금 승인 안 됨(시간 초과 또는 3번 실패)")
-        failed.append("직원 수(국민연금)")
-        return
-    d = _hy_data(j)
-    rows = [r for r in (d.get("list1") or []) if isinstance(r, dict)]
-    try:
-        n = int(_re2.sub(r"\D", "", str(d.get("bizNum") or "")) or -1)
-    except ValueError:
-        n = -1
-    if n < 0 and rows:
-        n = len(rows)
-    if n >= 0:
-        fill["employees"] = n
-        got.append("직원 수(국민연금)")
-        fill["emp_note"] = "국민연금 가입 인원"
-    else:
-        print(f"[hyphen] 462 응답 구조: {_hy_shape(d)}")
-        failed.append("직원 수(국민연금)")
 
 
 async def _hy_np_confirm(body, st):
@@ -3654,7 +3574,6 @@ async def _hy_complete(body, user):
     if st.get("pre_location") and not fill.get("location"):
         fill["location"] = st["pre_location"]
     st["_closed245"] = [r for r in (d.get("bmanBscInfrInqrDVOList") or []) if isinstance(r, dict) and "폐업" in str(r.get("txprStatNm") or "")][:5]
-    st["_rrn"] = str(d.get("rprsResno") or "")           # 대표자 주민번호 — 조회 요청 전달에만 (저장·응답·로그·나이·성별 계산 안 함)
     if len(fill.get("_business_list") or []) > 1:            # 사업장이 여럿 → 서류 받기 전에 고르게 (같은 로그인 세션 그대로 이어서)
         return _hy_await_pick(body.job, st, d, fill)
     _job_save(body.job, result={"got": ["사업자등록사항"] if fill else [], "failed": [], "doing": "부가세과세표준증명", "fill": fill})
@@ -9299,7 +9218,7 @@ SUPPORT_HELP = [
         {"q": "신용점수·카드론은 왜 자동으로 안 채워지나요?",
          "a": "신용점수와 카드론·현금서비스는 인증으로 불러올 수 없어요. 크레딧포유(신용정보원, 무료)에서 대출정보를 PDF로 저장하거나 캡처해 기대출 칸의 [PDF·이미지 파일 올리기]로 올리면 기관별로 채워져요. 신용점수는 직접 입력하거나 신용정보 화면 캡처를 올려 주세요."},
         {"q": "인증 정보는 저장되나요?",
-         "a": "아니요. 인증서·비밀번호·주민등록번호는 조회하는 동안에만 쓰고 저장하지 않아요. 불러온 사업장 정보만 분석에 사용돼요."},
+         "a": "아니요. 인증서·비밀번호는 조회하는 동안에만 쓰고 저장하지 않아요. 주민등록번호는 받지 않아요. 불러온 사업장 정보만 분석에 사용돼요."},
     ]},
     {"id": "docs", "title": "서류로 입력하기", "desc": "인증 대신 서류를 올리거나 직접 입력해 분석하는 방법.", "articles": [
         {"q": "어떤 서류를 올릴 수 있나요?",
