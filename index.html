@@ -7129,6 +7129,8 @@ function htAuthApply(res) {
   inc.restart_review = f.restart_review || null;                    // 재창업 요건 검토 (새로 인증하면 새 결과로)
   if ((f.employees === undefined || f.employees === null) && f.employees_default === 0 && htEmpty(htReadForm().employees)) inc.employees = 0;   // 조회 못 했고 칸이 비어 있으면 0명
   if (f.fin) inc.fin = f.fin;
+  // 체납은 새로 인증할 때마다 다시 확인 — 이번 조회로 확인되지 않았으면 비워서 팝업에서 다시 묻는다 (다른 사업장으로 다시 인증한 경우 이전 답이 남지 않게)
+  inc.arrears = Object.assign({ status: "unknown" }, inc.arrears || {}, { local: inc.arrears_local || null });
   htFillForm(htOverwriteForm(inc));     // 인증으로 받은 값은 이미 입력한 칸도 덮어씀
   // 대표자 나이 — 인증한 사람이 대표자 본인이면 인증할 때 넣은 생년월일로 (주민번호는 쓰지 않음)
   const aName = (document.getElementById("htAuthName") || {}).value || "";
