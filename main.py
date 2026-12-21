@@ -6009,6 +6009,37 @@ def _refund_end_sub(db: Session, payment, reason: str) -> bool:
         return False
 
 
+def _refund_partial_sub(db: Session, payment):
+    """3개월 구독 결제를 부분 환불했을 때 (약관 제4조 ④의2): 자동 결제를 해지하고,
+    남긴 금액(1개월 정가 × 개월 수)에 해당하는 마지막 달이 끝나는 날 구독이 끝나게 한다. 반환: 종료일 문자열 또는 ''"""
+    try:
+        pk = str(payment.package_id or "")
+        if not pk.startswith("sub_") or not payment.created_at:
+            return ""
+        price = int((SUBSCRIPTION_PLANS.get(pk[4:]) or {}).get("price") or 0)
+        kept = int(payment.amount or 0) - int(payment.cancelled_amount or 0)
+        if not price or kept <= 0 or int(payment.amount or 0) <= price:
+            return ""
+        n = max(1, min(3, round(kept / price)))
+        end = payment.created_at
+        for _ in range(n):
+            end = sub_add_month(end, payment.created_at.day)
+        sub = db.query(models.Subscription).filter(models.Subscription.user_id == payment.user_id).first()
+        if not sub or sub.status not in SUB_LIVE_STATUSES:
+            return ""
+        _sub_revoke_schedules(sub)
+        sub.status = "cancel_scheduled"
+        sub.cancel_requested_at = sub.cancel_requested_at or datetime.utcnow()
+        sub.next_payment_id = ""
+        if not sub.period_end or end < sub.period_end:
+            sub.period_end = end
+        db.commit()
+        return (sub.period_end + timedelta(hours=9) - timedelta(days=1)).strftime("%Y.%m.%d")
+    except Exception as e:
+        print(f"[sub] 부분 환불 후 구독 정리 실패: {e!r}")
+        return ""
+
+
 @app.post("/admin/refund-requests/{req_id}/refund")
 async def admin_process_refund(
     req_id: int,
@@ -6101,6 +6132,11 @@ async def admin_process_refund(
     if sub_ended:
         r.admin_note = (r.admin_note or "") + " · 구독 즉시 종료"
         db.commit()
+    else:
+        until = _refund_partial_sub(db, payment)
+        if until:
+            r.admin_note = (r.admin_note or "") + f" · 자동 결제 해지, {until}까지 이용 후 종료"
+            db.commit()
 
     shortfall = 0
     if user and body.deduct_credits is None:
@@ -9387,7 +9423,7 @@ SUPPORT_HELP = [
         {"q": "해지를 취소할 수 있나요?",
          "a": "이용기간이 남아 있으면 [구독 관리]에서 [해지 취소]를 눌러 구독을 그대로 이어갈 수 있어요."},
         {"q": "환불받을 수 있나요?",
-         "a": "이용약관 제4조에서 정한 경우를 제외하고 결제는 환불되지 않아요. 결제일로부터 7일 이내이면서 결제 후 분석을 한 번도 이용하지 않은 경우, 그리고 중복 결제·해지 후 결제 같은 결제 오류만 환불 대상이에요. 분석을 1회 이상 이용했다면 환불·부분환불은 어려워요. 신청 후 영업일 기준 3~7일 안에 결과를 안내해 드리고, 승인되면 카드사에 따라 환급까지 3~5영업일이 더 걸릴 수 있어요."},
+         "a": "이용약관 제4조에서 정한 경우에 환불돼요. 결제일로부터 7일 이내이면서 결제 후 분석을 한 번도 이용하지 않은 경우와 중복 결제·해지 후 결제 같은 결제 오류는 전액 환불돼요. 분석을 이용했거나 7일이 지났다면 월간 구독은 환불되지 않고, 3개월 구독은 결제 금액에서 이용을 시작한 개월 수만큼 1개월 정가(할인 전 월 요금)를 뺀 금액을 환불해요. 예를 들어 Basic 3개월(89,700원)을 첫 달에 환불하면 49,800원이에요. 부분 환불되면 자동 결제는 해지되고 마지막으로 이용한 달까지 쓸 수 있어요. 신청 후 영업일 기준 3~7일 안에 결과를 안내해 드리고, 승인되면 카드사에 따라 환급까지 3~5영업일이 더 걸릴 수 있어요."},
         {"q": "환불은 어떻게 요청하나요?",
          "a": "1) 피나에 로그인하세요. 2) 화면 오른쪽 아래 💬 버튼을 눌러 [문의하기]를 여세요. 3) [AI 문의] 탭에서 '환불 요청'이라고 입력하세요. 4) 안내에 따라 환불 정책에 동의하고 환불 사유를 고르세요. 5) 환불 대상 여부를 확인하세요. 6) 대상이면 환불할 결제를 골라 요청하세요. 전액 환불이 승인되면 구독도 함께 종료되고 다음 결제 예약이 취소돼요. 요청만 한 상태이거나 환불 대상이 아니면 구독은 그대로이니, 다음 결제를 막으려면 [구독 관리]에서 해지해 주세요. 가입한 계정에 로그인할 수 없다면 cngpartners123@gmail.com으로 결제자명·결제일·가입 이메일·환불 사유를 보내 주세요."},
     ]},
@@ -9418,8 +9454,28 @@ def _pay_label(p):
     return (CREDIT_PACKAGES.get(pk) or {}).get("label", pk) or "결제"
 
 
+def _sub_quarter_refund(p, now=None):
+    """3개월 구독 결제의 부분 환불 (약관 제4조 ③): 결제액 − 이용을 시작한 개월 수 × 1개월 정가.
+    월간 결제(또는 요금제 전환 차액)는 None. 반환: (환불액, 이용 시작 개월 수, 마지막 이용 월이 끝나는 시각)"""
+    pk = str(p.package_id or "")
+    if not pk.startswith("sub_") or not p.created_at:
+        return None
+    price = int((SUBSCRIPTION_PLANS.get(pk[4:]) or {}).get("price") or 0)
+    paid = int(p.amount or 0)
+    if not price or paid <= price:
+        return None
+    now = now or datetime.utcnow()
+    end, n = p.created_at, 0
+    while n < 3 and (n == 0 or end <= now):
+        end = sub_add_month(end, p.created_at.day)
+        n += 1
+    left = paid - int(p.cancelled_amount or 0)
+    return (max(0, min(left, paid - n * price)), n, end)
+
+
 def _refund_check(db, user):
-    """최근 결제별 환불 가능 여부 (약관 제4조): 7일 이내 + 결제 후 분석 미이용 → 가능 / 중복 결제(같은 금액 10분 안) → 가능"""
+    """최근 결제별 환불 가능 여부 (약관 제4조): 7일 이내 + 결제 후 분석 미이용 → 전액 / 중복 결제(같은 금액 10분 안) → 전액
+    그 밖에 3개월 구독 → 이용을 시작한 개월 수 × 1개월 정가를 뺀 금액 (부분 환불)"""
     now = datetime.utcnow()
     pays = (db.query(models.Payment).filter(models.Payment.user_id == user.id)
               .order_by(models.Payment.created_at.desc()).limit(10).all())
@@ -9437,15 +9493,24 @@ def _refund_check(db, user):
             it["why"] = "이미 환불된 결제예요"
         elif dup:
             it.update(eligible=True, why="같은 금액이 10분 안에 두 번 결제돼 중복 결제로 보여요", kind="duplicate")
-        elif now - p.created_at > timedelta(days=7):
-            it["why"] = "결제일로부터 7일이 지났어요"
         else:
-            used = (db.query(models.AnalysisLog).filter(models.AnalysisLog.user_id.in_(uids), models.AnalysisLog.created_at >= p.created_at).count()
+            late = now - p.created_at > timedelta(days=7)
+            used = 0 if late else (db.query(models.AnalysisLog).filter(models.AnalysisLog.user_id.in_(uids), models.AnalysisLog.created_at >= p.created_at).count()
                     + db.query(models.AnalysisHistory).filter(models.AnalysisHistory.user_id.in_(uids), models.AnalysisHistory.created_at >= p.created_at).count())
-            if used:
-                it["why"] = "결제 후 분석을 이용하셔서 환불이 어려워요"
-            else:
+            if not late and not used:
                 it.update(eligible=True, why="결제 7일 이내이고 분석을 이용하지 않았어요", kind="withdraw")
+            else:
+                q = _sub_quarter_refund(p, now)
+                if q and q[0] > 0:
+                    until = (q[2] + timedelta(hours=9) - timedelta(days=1)).strftime("%Y.%m.%d")
+                    it.update(eligible=True, amount=q[0], kind="partial", paid=left,
+                              why=f"3개월 구독 중 {q[1]}개월 이용분(1개월 정가 기준)을 빼고 환불돼요. {until}까지 이용 후 종료돼요")
+                elif q:
+                    it["why"] = "3개월 구독 기간을 모두 이용해 환불 금액이 없어요"
+                elif late:
+                    it["why"] = "결제일로부터 7일이 지났어요"
+                else:
+                    it["why"] = "결제 후 분석을 이용해서 이용한 달은 환불되지 않아요"
         items.append(it)
         if len(items) >= 5:
             break

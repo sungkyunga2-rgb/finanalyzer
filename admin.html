@@ -471,6 +471,9 @@ function renderRefundList(d) {
       </div>` : "";
 
     // 환불 실행 폼 — 처리 대기는 바로, 이미 처리된 건은 "추가 환불"로 구분
+    // 3개월 구독 부분 환불 신청이면 계산된 환불액을 미리 채움 (약관 제4조 ③)
+    const pm = /([\d,]+)원 \([^)]+\) · 3개월 구독 중/.exec(String(r.reason || ""));
+    const preAmt = pm && isPending ? pm[1].replace(/,/g, "") : "";
     const formBox = canRefund ? `
       <div class="warn-box">
         ${isPending
@@ -481,7 +484,7 @@ function renderRefundList(d) {
       </div>
       <div class="field"><label>취소할 결제건</label><select id="rf-order-${r.id}">${options}</select></div>
       <div class="form-grid">
-        <div class="field"><label>환불 금액 (비우면 전액)</label><input type="number" id="rf-amount-${r.id}" min="1" placeholder="전액"/></div>
+        <div class="field"><label>환불 금액 (비우면 전액)</label><input type="number" id="rf-amount-${r.id}" min="1" placeholder="전액" value="${preAmt}"/>${preAmt ? `<div class="muted" style="margin-top:4px;">3개월 구독 부분 환불 — 계산된 금액이에요</div>` : ""}</div>
         <div class="field"><label>회수 크레딧 (비우면 자동)</label><input type="number" id="rf-credits-${r.id}" min="0" placeholder="자동"/></div>
         <div class="field"><label>취소 사유 (포트원 기록)</label><input type="text" id="rf-reason-${r.id}" value="고객 환불 요청"/></div>
         <div class="field"><label>처리 메모 (내부용)</label><input type="text" id="rf-note-${r.id}" placeholder="예: 약관 제2조 미사용분"/></div>
