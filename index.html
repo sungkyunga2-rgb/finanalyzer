@@ -5189,7 +5189,7 @@ function analyzeHometax(input, opts) {
     arrears = { level: "warn", label: "미확인", amount: null, note: "", text: "체납 여부를 아직 확인하지 않았습니다. 납세증명서 발급 가능 여부를 먼저 확인해 주세요." };
     flags.push({ level: "warn", title: "체납 여부 미확인", text: arrears.text });
   }
-  if (ar.local === "has") flags.push({ level: "warn", title: "지방세 체납", text: "지방세 체납이 있습니다. 지방세 종류에 따라 신청할 수 있는 경우도 있지만, 신청 전에 정리해 두는 것이 안전합니다." });
+  if (ar.local === "has") flags.push({ level: "warn", title: "지방세 체납", text: "지방세 체납이 있는 경우 자금 승인이 어려울 수 있습니다. 미리 정리해두는 것이 좋습니다." });
 
   // 2) 매출(부가세 과세표준)
   const vatRows = rows.filter(r => r.vat !== null);
@@ -7258,8 +7258,8 @@ function htAskMissingAfterAuth() {
     const setField = (id, v) => { const el = document.getElementById(id); if (!el || v === "" || v == null) return; el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); };
     bg.querySelector("#mq-save").onclick = () => {
       const g = id => ((bg.querySelector("#" + id) || {}).value || "").trim();
-      if (need.arr && !arrMode) return alertError("국세 체납 여부를 골라 주세요.\n국세 체납이 있으면 정책자금을 신청할 수 없어 꼭 필요해요.");
-      if (need.arrLocal && !arlMode) return alertError("지방세 체납 여부를 골라 주세요.");
+      if (need.arr && !arrMode) return alertError("체납 여부는 필수입니다.");
+      if (need.arrLocal && !arlMode) return alertError("체납 여부는 필수입니다.");
       if (need.score) {
         for (const [k, lab] of [["mq-kcb", "KCB"], ["mq-nice", "NICE"]]) { const v = g(k); if (v && (Number(v) < 0 || Number(v) > 1000)) return alertError(`${lab} 신용점수는 0~1000 사이로 입력해 주세요.`); }
         setField("ht-kcb", g("mq-kcb")); setField("ht-nice", g("mq-nice"));
