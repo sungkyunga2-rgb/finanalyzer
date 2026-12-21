@@ -7890,6 +7890,13 @@ function htOrgFunds(o) {
   return o && o.funds && o.funds.length ? [...new Set(o.funds)].join("\n") : "";   // 해당 유형·사유마다 한 줄
 }
 // Basic 안내 — 기관별 금액·자금은 상담으로
+// 상담 신청 버튼 상자 — 신청이 어렵거나 한도 여력이 부족할 때도 (Basic·Pro 공통, 화면에서만)
+function htConsultBox() {
+  const bs = "flex:0 0 auto;display:inline-block;background:#185FA5;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;font-family:inherit;white-space:nowrap;";
+  return `<div style="margin-top:10px;background:#F4F7FB;border:1px solid #dbe4ef;border-radius:10px;padding:10px 12px;font-size:13.5px;color:#3d4b5c;line-height:1.6;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+    <span style="flex:1 1 220px;font-weight:600;">전문가의 도움이 필요하다면?</span>
+    <button type="button" style="${bs}" onclick="htConsultOpen()">상담 신청하기 ›</button></div>`;
+}
 function htBasicNote(L, printable) {
   if (!L) return "";
   const bs = "flex:0 0 auto;display:inline-block;background:#185FA5;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;font-family:inherit;white-space:nowrap;";
@@ -8793,7 +8800,7 @@ function htResultCardHTML(r, input, full, opts) {
       const lv = L.status === "blocked" ? "danger" : L.status === "low" ? "warn" : "info";
       limHTML = `<div class="rv-eval" style="background:${LB[lv]};border-color:${LC[lv]}33;">
         ${L.status === "blocked" || L.status === "low" ? `<div class="rv-eval-t" style="color:${LC[lv]};">${L.status === "blocked" ? "현재 신청 어려움" : "추가 한도 여력 부족"}</div>` : ""}
-        <div class="rv-eval-d">${e(L.text || "")}</div></div>`;
+        <div class="rv-eval-d">${e(L.text || "")}</div></div>${opts.sample ? "" : htConsultBox()}`;
     }
     if (L.hope_return || L.youth_job) limHTML += htHopeHtml(L, false);
     if (!opts.sample) { window.__htLastInput = input; limHTML += htWatchHtml(input); }
