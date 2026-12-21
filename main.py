@@ -500,6 +500,13 @@ def _need_profile(user):
     return not all(str(getattr(user, k) or "").strip() for k in ("company_name", "rep_name", "phone", "business_number"))
 
 
+def _can_incall(user) -> bool:
+    """인콜일지 저장은 운영자 계정만 — Render 환경변수 INCALL_EMAILS(쉼표로 여러 개), 없으면 ADMIN_EMAIL·피나 대표 메일"""
+    raw = os.getenv("INCALL_EMAILS") or os.getenv("ADMIN_EMAIL") or "cngpartners123@gmail.com"
+    allow = {e.strip().lower() for e in raw.split(",") if e.strip()}
+    return bool(user and (user.email or "").strip().lower() in allow)
+
+
 def _login_payload(db, user):
     return {
         "token": _issue_session(db, user), "email": user.email, "credits": user.credits,
@@ -512,7 +519,7 @@ def _login_payload(db, user):
         "phone": user.phone or "",
         "marketing_agreed": bool(getattr(user, "marketing_agreed_at", None)),
         # 가입 정보(회사명·대표자명·휴대폰·사업자번호)가 비어 있으면 로그인 직후 입력 창 (소셜 가입 등)
-        "need_profile": _need_profile(user),
+        "need_profile": _need_profile(user), "can_incall": _can_incall(user),
     }
 
 
@@ -754,7 +761,7 @@ def me(user: models.User = Depends(get_current_user), db: Session = Depends(get_
     _maybe_run_alerts()
     return {"email": user.email, "credits": user.credits, "subscribed": bool(tier), "tier": tier, "basic_biz": _basic_biz_of(db, user), "basic_biz_next": _basic_biz_next(db, user), "has_password": _has_password(user), "marketing_agreed": bool(user.marketing_agreed_at),
             "company_name": user.company_name or "", "rep_name": user.rep_name or "", "phone": user.phone or "",
-            "business_number": user.business_number or "", "need_profile": _need_profile(user),
+            "business_number": user.business_number or "", "need_profile": _need_profile(user), "can_incall": _can_incall(user),
             "nickname": user.nickname or "", "login_provider": (str(user.password_hash or "")[1:].split(":")[0] if str(user.password_hash or "").startswith("!") else "email")}
 
 # 비밀번호 재확인 후 상세 정보 조회
@@ -8455,11 +8462,11 @@ class IncallExportBody(BaseModel):
 
 @app.post("/export/incall")
 def export_incall(body: IncallExportBody, user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """원클릭 분석 내용으로 인콜일지(.docx) 만들기 — Pro 전용. 파일은 저장하지 않고 바로 돌려준다"""
+    """원클릭 분석 내용으로 인콜일지(.docx) 만들기 — 운영자 계정 전용(일반 회원은 상담 신청 시 노션에만 자동 첨부). 파일은 저장하지 않고 바로 돌려준다"""
     from fastapi.responses import Response
     from urllib.parse import quote
-    if user_plan_tier(db, user) != "pro":
-        raise HTTPException(status_code=403, detail="인콜일지 저장은 Pro 요금제에서 이용할 수 있어요.")
+    if not _can_incall(user):
+        raise HTTPException(status_code=403, detail="이용할 수 없는 기능이에요.")
     inp = body.input or {}
     try:
         L = _ht_clean(ht_estimate_limit(dict(inp)))
