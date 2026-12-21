@@ -5204,7 +5204,7 @@ function analyzeHometax(input, opts) {
       }
       if (!ks && !L0.available && d !== null) ks = d <= -40 ? "blocked" : d <= -25 ? "risk" : null;   // 한도 결과가 없을 때(무료 등)
     }
-    if (ks === "blocked") flags.push({ level: "danger", title: "신용보증기금 신청 어려움", text: "전년보다 매출이 크게 줄어 신용보증기금은 현재 신청이 어렵습니다." });
+    if (ks === "blocked") flags.push({ level: "danger", title: "신용보증기금 신청 어려움", text: "전년보다 매출이 크게 줄어 자금신청에 제한이 있을 수 있습니다." });
     else if (ks === "risk") flags.push({ level: "warn", title: "매출 감소 주의", text: d !== null && d < 0 ? `전년보다 매출이 ${Math.round(-d)}% 줄어 한도가 줄었고, 심사에서도 불리할 수 있습니다.` : "전년보다 매출이 많이 줄어 한도가 줄었고, 심사에서도 불리할 수 있습니다." });
   }
   if ((opts.limit || {}).est_borrow)
