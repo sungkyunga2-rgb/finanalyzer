@@ -3308,6 +3308,11 @@ def _hy_cert_login(b):
     return {"loginMethod": "CERT", "signCert": sc, "signPri": sp, "signPw": b.password}
 
 
+def _basic_only_msg(reg):
+    d = _re2.sub(r"\D", "", str(reg or ""))
+    return "Basic 요금제는 등록된 사업자\n(" + _biz_fmt(d) + ")만 분석할 수 있어요.\n\n다른 업체를 분석하시려면\nPro 요금제를 이용해 주세요."
+
+
 def _basic_auth_guard(user, fill):
     """Basic은 등록된 사업자 1곳만 — 인증으로 불러온 사업장이 등록된 사업자와 다르면 조회를 멈춘다
     (입력 칸의 사업자번호는 Basic이면 고정돼 있어, 다른 사업장 자료가 등록된 번호로 분석되는 일을 막음)"""
@@ -3322,7 +3327,7 @@ def _basic_auth_guard(user, fill):
     finally:
         db.close()
     if len(reg) == 10 and reg != got:
-        raise HTTPException(status_code=403, detail=f"Basic 요금제는 등록된 사업자({_biz_fmt(reg)})만 분석할 수 있어요.\n인증한 사업장({_biz_fmt(got)})이 등록된 사업자와 달라요.\n여러 업체를 분석하시려면 Pro 요금제를 이용해 주세요.")
+        raise HTTPException(status_code=403, detail=_basic_only_msg(reg))
 
 
 async def _hy_cert_start(body, user):
@@ -7438,7 +7443,7 @@ def _basic_bind_check(db: Session, user, business_number):
         team.basic_biz_set_at = datetime.utcnow()
         db.commit()
     elif team.basic_biz != biz:
-        raise HTTPException(status_code=403, detail=f"Basic 요금제는 등록된 사업자({_biz_fmt(team.basic_biz)})만 분석할 수 있어요. 여러 업체를 분석하시려면 Pro 요금제를 이용해 주세요.")
+        raise HTTPException(status_code=403, detail=_basic_only_msg(team.basic_biz))
 
 
 BASIC_BIZ_CHANGE_DAYS = 30       # Basic 회원이 직접 분석 사업자를 바꿀 수 있는 간격

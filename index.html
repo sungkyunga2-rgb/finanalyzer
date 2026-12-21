@@ -3173,6 +3173,7 @@ function htProOnly(msg) {
 }
 function alertInfo(msg, ic) { alertError(msg, ic || "🎉"); }
 function alertError(msg, ic) {
+  if (/^Basic 요금제는 등록된 사업자/.test(String(msg || ""))) return htProOnly(msg);      // Basic 사업자 제한 → Pro 전환 버튼이 있는 안내
   if (htDocCapture && !ic) { htDocCapture.push({ err: true, msg: String(msg || "") }); return; }
   let bg = document.getElementById("faAlert");
   if (!bg) {
