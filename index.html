@@ -63,7 +63,7 @@
     --radius: 10px;
   }
 
-  body { font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 16px; line-height: 1.6; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 16px; line-height: 1.6; word-break: keep-all; overflow-wrap: break-word; }
 
   /* ── 레이아웃 ── */
   .page { display: none; min-height: 100vh; }
@@ -4095,7 +4095,7 @@ function htDocRender(rows, done) {
   if (done) {
     const bad = rows.filter(r => r.st === "fail").length, good = rows.filter(r => r.st === "ok" && r.key !== "kind").length;
     document.getElementById("htDocIc").textContent = good ? "✅" : "⚠️";
-    document.getElementById("htDocTitle").textContent = good ? "서류 검토가 끝났어요!" : "채운 내용이 없어요";
+    document.getElementById("htDocTitle").textContent = "서류 검토가 끝났어요!";
     const wz = htWizOn();      // Basic 3단계 화면 — 1단계엔 입력 칸이 없으니 '확인해 주세요' 안내 안 함
     document.getElementById("htDocDesc").textContent = good ? (bad ? "일부 서류는 읽지 못했어요." + (wz ? "" : " 채워진 값을 한 번 확인해 주세요.") : (wz ? "" : "채워진 값을 한 번 확인해 주세요.")) : "서류가 선명하게 보이는 PDF나 이미지로 다시 올려 주세요.";
     document.getElementById("htDocOk").style.display = "";
@@ -7117,7 +7117,7 @@ function htAskMissingAfterAuth() {
       </style>
       <div class="fa-alert mq-box" role="dialog" aria-modal="true">
         <div style="font-size:17px;font-weight:800;margin-bottom:4px;">추가 정보를 입력해 주세요</div>
-        <div style="font-size:14px;color:var(--text2);line-height:1.6;margin-bottom:4px;">아직 확인되지 않은 정보예요. 입력하면 예상 한도와 신청 가능 기관이 더 정확해져요.</div>
+        <div style="font-size:14px;color:var(--text2);line-height:1.6;margin-bottom:4px;">아직 확인되지 않은 정보예요.<br>입력하면 예상 한도와 신청 가능 기관이 더 정확해져요.</div>
         ${need.basic.length ? sec("업체 · 대표자 정보", `<div class="mq-row">${need.basic.map(([id, lab, kind, ph]) => {
             const esc = v => String(v || "").replace(/"/g, "&quot;");
             if (kind === "select") return `<label class="mq-f">${lab}<select id="mq-b-${id}">${document.getElementById(id).innerHTML}</select></label>`;
@@ -10079,7 +10079,7 @@ function downloadResult() {
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Nanum+Pen+Script&display=swap');
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: #1a2332; background: #fff; font-size: 12px; }
+  body { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: #1a2332; background: #fff; font-size: 12px; word-break: keep-all; overflow-wrap: break-word; }
   /* 아이폰이 긴 문단만 글자를 멋대로 키우지 않게 (크기·비율이 들쭉날쭉해지는 원인) */
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   /* 휴대폰 — 화면보다 넓은 내용이 없게(축소돼 잘려 보이지 않게). 확대는 그대로 가능 */
