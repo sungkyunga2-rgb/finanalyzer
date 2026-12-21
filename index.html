@@ -8374,7 +8374,7 @@ function htReportBody(r, input) {
       <div style="font-size:12px;font-weight:700;color:#0d3b7c;margin:4px 0 8px;">■ 부채 정보</div>
       <div class="rv-2col" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:10px;">
         <table class="fin-table"><tbody>
-          <tr><td>이자보상배수<div style="font-size:10.5px;color:#6b6a65;font-weight:400;margin-top:2px;line-height:1.45;">영업이익이 이자비용의 몇 배인지 보여줘요.<br>1배 미만이면 영업이익보다 이자가 많아요.</div></td><td class="val">${F.noInt ? "이자비용 없음" : F.ice !== null ? F.ice.toFixed(1) + "배" : (f ? "미산정" : "미입력")}</td></tr>
+          <tr><td>이자보상배수<div style="font-size:10.5px;color:#6b6a65;font-weight:400;margin-top:2px;line-height:1.45;">영업이익이 이자비용의 몇 배인지 보여줘요.<br>1 미만이면 영업이익보다 이자가 많아요.</div></td><td class="val">${F.noInt ? "이자비용 없음" : F.ice !== null ? F.ice.toFixed(1) + "배" : (f ? "미산정" : "미입력")}</td></tr>
           <tr><td>차입상환기간<div style="font-size:10.5px;color:#6b6a65;font-weight:400;margin-top:2px;line-height:1.45;">총부채를 영업이익으로 나눈 값이에요.</div></td><td class="val">${repayYears !== null ? repayYears.toFixed(1) + "년" : (f ? "미산정" : "미입력")}</td></tr>
           <tr><td>재무 점검</td><td class="val">${f ? `${F.cnt}개 중 ${F.met}개 충족 · ${e(F.grade)}` : "미입력"}</td></tr>
         </tbody></table>
@@ -10095,7 +10095,7 @@ function downloadResult() {
           <tbody>
             <tr><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;">이자비용(연)</td><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;text-align:right;font-weight:600;">${fmt(cad.interest_expense)}</td></tr>
             <tr><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;">영업이익</td><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;text-align:right;font-weight:600;">${fmt(cad.operating_income)}</td></tr>
-            <tr><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;">이자보상배수(배)<div style="font-size:10px;color:#6b6a65;margin-top:2px;line-height:1.45;">영업이익이 이자비용의 몇 배인지 보여줘요.<br>1배 미만이면 영업이익보다 이자가 많아요.</div></td><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;text-align:right;font-weight:600;">${noInterest ? '이자비용 없음' : (stabIce !== null ? stabIce.toFixed(1)+"배" : "미산정")}</td></tr>
+            <tr><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;">이자보상배수(배)<div style="font-size:10px;color:#6b6a65;margin-top:2px;line-height:1.45;">영업이익이 이자비용의 몇 배인지 보여줘요.<br>1 미만이면 영업이익보다 이자가 많아요.</div></td><td style="padding:6px 8px;border-bottom:1px solid #eef2f7;text-align:right;font-weight:600;">${noInterest ? '이자비용 없음' : (stabIce !== null ? stabIce.toFixed(1)+"배" : "미산정")}</td></tr>
             <tr><td style="padding:6px 8px;">차입상환기간(연)<div style="font-size:10px;color:#6b6a65;margin-top:2px;line-height:1.45;">총부채를 영업이익으로 나눈 값이에요.</div></td><td style="padding:6px 8px;text-align:right;font-weight:600;">${repayYears !== null ? repayYears.toFixed(1)+"년" : "미산정"}</td></tr>
           </tbody>
         </table>
