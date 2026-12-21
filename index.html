@@ -7970,6 +7970,35 @@ function htInfoCard(r, input) {
 }
 
 // ── 원클릭 분석 리포트 (재무제표 분석 리포트와 같은 양식, 기업분석·평가 항목 추가) ──
+// 보완 포인트 — 이 회사 결과에 맞춘 보완 사항 목록 [[제목, 설명], ...] (리포트·결과 화면 공용, 판단 기준·수치는 쓰지 않음)
+function htTipsList(r, input) {
+  const has = v => v !== null && v !== undefined && v !== "" && v !== false;
+  const f = r.financial, q = r.ratios, c = r.credit || {}, ar = (input && input.arrears) || {};
+  const tips = [];
+    const F2 = f || null, Q2 = q || null;
+    const drBad = F2 ? (!F2.capitalEroded && (F2.personal ? (F2.lr !== null && F2.lr >= 100) : (F2.dr !== null && F2.dr > 400))) : (Q2 && has(Q2.dr) ? Q2.dr > 400 : false);
+    if (ar.status === "has") tips.push(["국세 체납 먼저 정리", "체납이 있으면 납세증명서를 발급받을 수 없어 대부분의 정책자금 신청이 막혀요. 완납하거나 분납 계획을 세워 먼저 정리하세요."]);
+    if (c.repLevel === "danger" || c.repLevel === "warn") tips.push(["대표자 신용 관리", "연체가 있다면 먼저 해소하고, 카드 대금은 결제일에 맞춰 내세요. 신용점수가 오르면 신청할 수 있는 기관과 금액이 넓어질 수 있어요."]);
+    else if (!c.repLevel) tips.push(["신용점수 확인·입력", "대표자 신용점수(NICE·KCB)를 입력하면 결과가 더 정확해져요. 나이스지키미·올크레딧에서 무료로 확인할 수 있어요."]);
+    const lst = (r.loans && r.loans.list) || [];
+    if (lst.some(l => /카드|현금서비스|캐피탈|대부|저축은행/.test(String(l.org || "")))) tips.push(["고금리 대출부터 상환", "카드론·현금서비스·대부업 대출은 심사에 불리하게 작용할 수 있어요. 금리가 높은 대출부터 줄이거나 정책자금으로 대환을 검토하세요."]);
+    if (F2 && F2.capitalEroded) tips.push(["자본 확충 검토", "자본이 잠식된 상태는 여러 기관에서 신청이 제한돼요. 증자나 가수금의 자본 전환 등으로 자본을 보강하는 방안을 세무사와 상의해 보세요."]);
+    else if (drBad) tips.push(["부채 구조 개선", "부채 부담이 큰 편이에요. 단기·고금리 차입을 먼저 갚고, 장기·저금리 자금으로 바꾸면 재무 지표가 좋아져요."]);
+    if (F2 && !F2.noInt && F2.ice !== null && F2.ice < 1) tips.push(["이자 부담 줄이기", "영업이익에 비해 이자 부담이 커요. 금리 인하 요구권 활용, 저금리 정책자금 대환으로 이자 비용을 낮춰 보세요."]);
+    if (F2 && F2.net !== null && F2.net !== undefined && F2.net <= 0) tips.push(["결산 전 손익 점검", "당기 적자는 심사에서 감점 요인이 될 수 있어요. 결산 전에 세무사와 비용 처리·매출 인식 시기를 점검하세요."]);
+    const vr = (r.vat && r.vat.rows) || [];
+    const lastY = vr.length ? vr[vr.length - 1].vatYoy : null;
+    const ftit = ((r.flags) || []).map(x => x.title);
+    if (ftit.includes("최근 3년 매출 감소")) tips.push(["매출 회복 계획 준비", "최근 3년 동안 매출이 계속 줄었어요. 감소 사유와 회복 계획(신규 거래처·판로 확대·계약 예정 등)을 자료로 정리해 두면 심사에서 설명하기 좋아요."]);
+    else if (lastY !== null && lastY !== undefined && lastY < 0) tips.push(["매출 감소 사유 정리", "최근 매출이 줄었어요. 일시적 감소라면 사유를 설명할 자료(계약 지연·휴업 등)와 최근 매출 회복 자료를 준비하세요."]);
+    else if (lastY !== null && lastY !== undefined && lastY > 0) tips.push(["성장세를 사업계획에 강조", "매출이 늘고 있어요. 신청서와 사업계획서에 매출 증가 추이와 그 이유를 구체적으로 적으면 좋은 평가를 받을 수 있어요."]);
+    if (ftit.includes("올해 매출 감소 추세")) tips.push(["올해 매출 관리", "올해 매출이 작년보다 적은 흐름이에요. 남은 기간 매출을 늘리면 다음 신고 후 결과가 좋아질 수 있어요."]);
+    const tags = (r.prefs || []).map(x => x.tag);
+    if (!tags.includes("기업 인증")) tips.push(["기업 인증 취득 검토", "벤처·이노비즈·메인비즈 같은 기업 인증이 있으면 우대받는 자금이 많아요. 요건에 맞는 인증부터 준비해 보세요."]);
+    if (!tags.some(t => /고용/.test(t))) tips.push(["고용 유지·증가 관리", "최근 1년 고용을 유지하거나 늘리면 우대 대상이 되는 경우가 많아요. 4대보험 가입 인원을 꾸준히 관리하세요."]);
+    if (!F2) tips.push(["재무제표 준비", "최근 3년 재무제표가 있으면 재무 분석과 예상 한도가 훨씬 정확해져요. 세무사에게 표준재무제표를 받아 두세요."]);
+  return tips;
+}
 function htReportBody(r, input) {
   const e = v => escapeHtml(String(v));
   const has = v => v !== null && v !== undefined && v !== "" && v !== false;
@@ -8012,6 +8041,7 @@ function htReportBody(r, input) {
     const a = ov[i], b = ov[i + 1];
     ovRows.push(`<tr><td class="cat" style="width:18%;">${a[0]}</td><td style="width:32%;font-weight:600;">${cell(a[1])}</td>${b ? `<td class="cat" style="width:18%;">${b[0]}</td><td style="width:32%;font-weight:600;">${cell(b[1])}</td>` : "<td></td><td></td>"}</tr>`);
   }
+  let sumHTML = "";
   {
     const L0 = r.limit || {}, f0 = r.financial, vr = (r.vat && r.vat.rows) || [], la = vr.length ? vr[vr.length - 1] : null;
     const okN = (L0.orgs || []).filter(x => x.status === "ok").length;
@@ -8019,14 +8049,14 @@ function htReportBody(r, input) {
     const LT0 = { safe: "양호", info: "확인", warn: "주의", danger: "위험" };
     const tile = (k, v, s2, main) => `<div class="rv-tile${main ? " rv-tile-main" : ""}"><div class="rv-tile-k">${k}</div><div class="rv-tile-v">${v}</div>${s2 ? `<div class="rv-tile-s">${s2}</div>` : ""}</div>`;
     const miS = '<span class="ht-mi">미입력</span>';
-    html += `<div class="rv-sum">
+    sumHTML = `<div class="rv-sum">
       ${tile("예상 한도", L0.available && L0.status === "ok" ? `${htKwon(L0.low)} ~ ${htKwon(L0.high)}` : L0.status === "blocked" ? "신청 어려움" : L0.status === "low" ? "한도 여력 부족" : "확인 필요", okN ? `신청 가능 기관 <b>${okN}곳</b>` : "", true)}
       ${tile("사업 안정성", f0 ? `<span style="color:${RL[lv0]};">${f0.total}</span><small>/${f0.max}</small>` : miS, f0 ? rpill(lv0, e((/\(([^)]+)\)/.exec(String(f0.grade)) || [])[1] || f0.grade)) : "")}
       ${tile("최근 매출", la ? htKwon(la.vat) : miS, la ? `${la.year}년${la.vatYoy !== null && la.vatYoy !== undefined ? " · " + rpill(la.vatYoy < 0 ? "danger" : "safe", htPctText(la.vatYoy)) : ""}` : "")}
       ${tile("종합 평가", `<span style="color:${RL[r.overall.level]};">${HT_LEVEL_ICON[r.overall.level]} ${LT0[r.overall.level]}</span>`, r.flags.length ? `확인할 점 <b>${r.flags.length}건</b>` : "특이사항 없음")}
     </div>`;
   }
-  html += sh("기업 개요 (Company Overview)") + `<table class="fin-table rv-kv4"><tbody>${ovRows.join("")}</tbody></table>`;
+  html += sh("기업 개요 (Company Overview)") + `<table class="fin-table rv-kv4"><tbody>${ovRows.join("")}</tbody></table>` + `<div style="margin-top:10px;">${sumHTML}</div>`;
 
   // 종합 평가
   const o = r.overall;
@@ -8074,29 +8104,7 @@ function htReportBody(r, input) {
   // 종합 평가 바로 다음(<!--TIPS--> 자리)에 넣음 — 예상 한도는 새 페이지에서 시작하므로 그 앞 빈자리를 채움
   {
     let tipsHtml = "";
-    const tips = [];
-    const F2 = f || null, Q2 = q || null;
-    const drBad = F2 ? (!F2.capitalEroded && (F2.personal ? (F2.lr !== null && F2.lr >= 100) : (F2.dr !== null && F2.dr > 400))) : (Q2 && has(Q2.dr) ? Q2.dr > 400 : false);
-    if (ar.status === "has") tips.push(["국세 체납 먼저 정리", "체납이 있으면 납세증명서를 발급받을 수 없어 대부분의 정책자금 신청이 막혀요. 완납하거나 분납 계획을 세워 먼저 정리하세요."]);
-    if (c.repLevel === "danger" || c.repLevel === "warn") tips.push(["대표자 신용 관리", "연체가 있다면 먼저 해소하고, 카드 대금은 결제일에 맞춰 내세요. 신용점수가 오르면 신청할 수 있는 기관과 금액이 넓어질 수 있어요."]);
-    else if (!c.repLevel) tips.push(["신용점수 확인·입력", "대표자 신용점수(NICE·KCB)를 입력하면 결과가 더 정확해져요. 나이스지키미·올크레딧에서 무료로 확인할 수 있어요."]);
-    const lst = (r.loans && r.loans.list) || [];
-    if (lst.some(l => /카드|현금서비스|캐피탈|대부|저축은행/.test(String(l.org || "")))) tips.push(["고금리 대출부터 상환", "카드론·현금서비스·대부업 대출은 심사에 불리하게 작용할 수 있어요. 금리가 높은 대출부터 줄이거나 정책자금으로 대환을 검토하세요."]);
-    if (F2 && F2.capitalEroded) tips.push(["자본 확충 검토", "자본이 잠식된 상태는 여러 기관에서 신청이 제한돼요. 증자나 가수금의 자본 전환 등으로 자본을 보강하는 방안을 세무사와 상의해 보세요."]);
-    else if (drBad) tips.push(["부채 구조 개선", "부채 부담이 큰 편이에요. 단기·고금리 차입을 먼저 갚고, 장기·저금리 자금으로 바꾸면 재무 지표가 좋아져요."]);
-    if (F2 && !F2.noInt && F2.ice !== null && F2.ice < 1) tips.push(["이자 부담 줄이기", "영업이익에 비해 이자 부담이 커요. 금리 인하 요구권 활용, 저금리 정책자금 대환으로 이자 비용을 낮춰 보세요."]);
-    if (F2 && F2.net !== null && F2.net !== undefined && F2.net <= 0) tips.push(["결산 전 손익 점검", "당기 적자는 심사에서 감점 요인이 될 수 있어요. 결산 전에 세무사와 비용 처리·매출 인식 시기를 점검하세요."]);
-    const vr = (r.vat && r.vat.rows) || [];
-    const lastY = vr.length ? vr[vr.length - 1].vatYoy : null;
-    const ftit = ((r.flags) || []).map(x => x.title);
-    if (ftit.includes("최근 3년 매출 감소")) tips.push(["매출 회복 계획 준비", "최근 3년 동안 매출이 계속 줄었어요. 감소 사유와 회복 계획(신규 거래처·판로 확대·계약 예정 등)을 자료로 정리해 두면 심사에서 설명하기 좋아요."]);
-    else if (lastY !== null && lastY !== undefined && lastY < 0) tips.push(["매출 감소 사유 정리", "최근 매출이 줄었어요. 일시적 감소라면 사유를 설명할 자료(계약 지연·휴업 등)와 최근 매출 회복 자료를 준비하세요."]);
-    else if (lastY !== null && lastY !== undefined && lastY > 0) tips.push(["성장세를 사업계획에 강조", "매출이 늘고 있어요. 신청서와 사업계획서에 매출 증가 추이와 그 이유를 구체적으로 적으면 좋은 평가를 받을 수 있어요."]);
-    if (ftit.includes("올해 매출 감소 추세")) tips.push(["올해 매출 관리", "올해 매출이 작년보다 적은 흐름이에요. 남은 기간 매출을 늘리면 다음 신고 후 결과가 좋아질 수 있어요."]);
-    const tags = (r.prefs || []).map(x => x.tag);
-    if (!tags.includes("기업 인증")) tips.push(["기업 인증 취득 검토", "벤처·이노비즈·메인비즈 같은 기업 인증이 있으면 우대받는 자금이 많아요. 요건에 맞는 인증부터 준비해 보세요."]);
-    if (!tags.some(t => /고용/.test(t))) tips.push(["고용 유지·증가 관리", "최근 1년 고용을 유지하거나 늘리면 우대 대상이 되는 경우가 많아요. 4대보험 가입 인원을 꾸준히 관리하세요."]);
-    if (!F2) tips.push(["재무제표 준비", "최근 3년 재무제표가 있으면 재무 분석과 예상 한도가 훨씬 정확해져요. 세무사에게 표준재무제표를 받아 두세요."]);
+    const tips = htTipsList(r, input);
     const pick = tips.slice(0, 6);
     if (pick.length) tipsHtml = sh("보완 포인트") + `<div class="rv-tips">${pick.map(([t, d], i) =>
       `<div class="rv-tip"><div class="rv-tip-n">${i + 1}</div><div><div class="rv-tip-t">${e(t)}</div><div class="rv-tip-d">${e(d)}</div></div></div>`).join("")}</div>`;
@@ -8471,6 +8479,11 @@ const RV_CSS = `
   .rv .rv-body { background:#F5F7FA; padding:14px; display:flex; flex-direction:column; gap:12px; }
   .rv .srp-title { font-size:21px; }
   .rv-sum { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .rv .rv-tips { display:flex; flex-direction:column; gap:8px; }
+  .rv .rv-tip { display:flex; gap:10px; align-items:flex-start; background:#F7FAFE; border:1px solid #E1EAF5; border-radius:10px; padding:11px 13px; }
+  .rv .rv-tip-n { width:24px; height:24px; border-radius:50%; background:#185FA5; color:#fff; font-size:12.5px; font-weight:800; display:flex; align-items:center; justify-content:center; flex:none; margin-top:1px; }
+  .rv .rv-tip-t { font-size:15px; font-weight:800; color:#0d3b7c; margin-bottom:3px; }
+  .rv .rv-tip-d { font-size:14px; color:#3d4b5c; line-height:1.6; }
   .rv-tile { background:#fff; border:1px solid #E6EAF0; border-radius:12px; padding:12px 13px; min-width:0; }
   .rv-tile-k { font-size:13px; color:#4f5d6e; font-weight:600; margin-bottom:6px; }
   .rv-tile-v { font-size:18px; font-weight:800; color:#1a1a18; letter-spacing:-.02em; line-height:1.25; word-break:keep-all; }
@@ -8784,15 +8797,24 @@ function htResultCardHTML(r, input, full, opts) {
         <div class="srp-sub">기업분석·평가 결과 · ${dateStr}</div>
       </div>
       <div class="rv-body">
+        ${partial ? "" : sec("🏢", "기업 개요", ovHTML)}
         ${summary}
         ${sec("🧭", "종합 평가", evalHTML)}
-        ${partial ? "" : sec("🏢", "기업 개요", ovHTML)}
+        ${full ? htTipsSec(r, input, sec) : ""}
         ${full ? lockedInner : `<div class="ht-rp-locked"><div class="ht-rp-blur" aria-hidden="true">${lockedInner}</div><div class="ht-rp-fade"></div></div>`}
         <div class="ht-rp-cta${full ? " open" : ""}">${cta}</div>
       </div>
     </div>`;
 }
 
+// 결과 화면의 '보완 포인트' 섹션 (리포트와 같은 목록, 최대 6개)
+function htTipsSec(r, input, sec) {
+  let tips = [];
+  try { tips = htTipsList(r, input).slice(0, 6); } catch (e) { tips = []; }
+  if (!tips.length) return "";
+  return sec("🎯", "보완 포인트", `<div class="rv-tips">${tips.map(([t, d], i) =>
+    `<div class="rv-tip"><div class="rv-tip-n">${i + 1}</div><div><div class="rv-tip-t">${escapeHtml(t)}</div><div class="rv-tip-d">${escapeHtml(d)}</div></div></div>`).join("")}</div>`);
+}
 // ── 예시(샘플) — 가상의 기업 정보 ──
 const HT_SAMPLE_INPUT = {
   company_name: "(주)한빛테크", rep_name: "김한빛", business_number: "123-45-67890", biz_type: "corp",
