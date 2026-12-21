@@ -432,10 +432,8 @@ def register(body: UserCreate, db: Session = Depends(get_db)):
     existing = db.query(models.User).filter(_email_eq(body.email)).first()
     if existing:
         raise HTTPException(status_code=400, detail="이미 사용 중인 이메일입니다.")
-    import hashlib
-    pw_hash = hashlib.sha256(body.password.encode()).hexdigest()
     user = models.User(
-        email=body.email, password_hash=pw_hash, token=str(uuid.uuid4()), credits=0,
+        email=body.email, password_hash=_pw_hash(body.password), token=str(uuid.uuid4()), credits=0,
         company_name=body.company_name, rep_name=body.rep_name, nickname=body.nickname.strip(), phone=body.phone,
         business_number=body.business_number, terms_agreed_at=datetime.utcnow(),
         marketing_agreed_at=datetime.utcnow() if body.marketing_agreed else None
@@ -453,14 +451,19 @@ def register(body: UserCreate, db: Session = Depends(get_db)):
 # 로그인
 @app.post("/auth/login")
 def login(body: UserLogin, db: Session = Depends(get_db)):
-    import hashlib
-    pw_hash = hashlib.sha256(body.password.encode()).hexdigest()
-    user = db.query(models.User).filter(
-        _email_eq(body.email),
-        models.User.password_hash == pw_hash
-    ).first()
+    user = None
+    for u in db.query(models.User).filter(_email_eq(body.email)).all():
+        if _pw_check(body.password, u.password_hash):
+            user = u
+            break
     if not user:
         raise HTTPException(status_code=401, detail="이메일 또는 비밀번호가 틀렸습니다.")
+    if _pw_is_legacy(user.password_hash):          # 예전 방식으로 저장된 비밀번호는 로그인할 때 새 방식으로 바꿔 저장
+        try:
+            user.password_hash = _pw_hash(body.password)
+            db.commit()
+        except Exception:
+            db.rollback()
     return {
         "token": _issue_session(db, user), "email": user.email, "credits": user.credits,
         "company_name": user.company_name, "rep_name": user.rep_name, "nickname": user.nickname,
@@ -473,16 +476,44 @@ def login(body: UserLogin, db: Session = Depends(get_db)):
 NO_PW_PREFIX = "!google:"          # 구글로 가입해 비밀번호가 없는 계정 표시 (sha256 값과 겹치지 않음)
 
 
+def _pw_hash(pw):
+    """비밀번호 저장값 — scrypt(무작위 솔트). 형식: scrypt$<salt hex>$<hash hex>"""
+    import hashlib, secrets
+    salt = secrets.token_bytes(16)
+    h = hashlib.scrypt((pw or "").encode(), salt=salt, n=2**14, r=8, p=1, dklen=32)
+    return f"scrypt${salt.hex()}${h.hex()}"
+
+
+def _pw_check(pw, stored):
+    """저장값과 비교 — 예전 방식(sha256)도 확인해 기존 회원이 그대로 로그인되게 함"""
+    import hashlib, hmac
+    stored = str(stored or "")
+    if stored.startswith("scrypt$"):
+        try:
+            _, salt, h = stored.split("$")
+            calc = hashlib.scrypt((pw or "").encode(), salt=bytes.fromhex(salt), n=2**14, r=8, p=1, dklen=32)
+            return hmac.compare_digest(calc.hex(), h)
+        except Exception:
+            return False
+    if stored.startswith("!") or not stored:
+        return False
+    return hmac.compare_digest(hashlib.sha256((pw or "").encode()).hexdigest(), stored)
+
+
+def _pw_is_legacy(stored):
+    stored = str(stored or "")
+    return bool(stored) and not stored.startswith("!") and not stored.startswith("scrypt$")
+
+
 def _has_password(user):
     return not str(user.password_hash or "").startswith("!")      # "!google:" / "!kakao:" / "!naver:" — 소셜 가입(비밀번호 없음)
 
 
 def _pw_ok(user, pw):
     """비밀번호 확인 — 비밀번호가 없는 구글 가입 계정은 로그인 상태 자체로 본인 확인"""
-    import hashlib
     if not _has_password(user):
         return True
-    return hashlib.sha256((pw or "").encode()).hexdigest() == user.password_hash
+    return _pw_check(pw, user.password_hash)
 
 
 # 구글 로그인 — 처음이면 약관 동의 후 자동 가입, 같은 이메일 계정이 있으면 그 계정으로 로그인
@@ -854,7 +885,7 @@ def change_password(
         raise HTTPException(status_code=401, detail="현재 비밀번호가 일치하지 않습니다.")
     if len(body.new_password) < 4:
         raise HTTPException(status_code=400, detail="새 비밀번호는 4자 이상이어야 합니다.")
-    user.password_hash = hashlib.sha256(body.new_password.encode()).hexdigest()
+    user.password_hash = _pw_hash(body.new_password)
     db.commit()
     _end_sessions(db, user, keep_token=_cur_token.get())          # 다른 기기는 로그아웃
     return {"message": "비밀번호가 변경되었습니다. 다른 기기에서는 다시 로그인해야 해요."}
@@ -5320,7 +5351,7 @@ def admin_update_user(body: AdminUpdateUserBody, _: bool = Depends(check_admin),
     if body.new_password:
         if len(body.new_password) < 4:
             raise HTTPException(status_code=400, detail="비밀번호는 4자 이상이어야 합니다.")
-        user.password_hash = hashlib.sha256(body.new_password.encode()).hexdigest()
+        user.password_hash = _pw_hash(body.new_password)
         db.commit()
         _end_sessions(db, user, keep_token=_cur_token.get())      # 비밀번호를 바꾸면 다른 기기는 로그아웃
 
@@ -7135,7 +7166,7 @@ def reset_password(body: ResetPasswordBody, db: Session = Depends(get_db)):
 
     alphabet = string.ascii_letters + string.digits
     temp_password = "".join(secrets.choice(alphabet) for _ in range(10))
-    user.password_hash = hashlib.sha256(temp_password.encode()).hexdigest()
+    user.password_hash = _pw_hash(temp_password)
     db.commit()
     _end_sessions(db, user)                                    # 임시 비밀번호 발급 → 모든 기기 로그아웃
 
