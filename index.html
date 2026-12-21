@@ -4095,7 +4095,7 @@ function htDocRender(rows, done) {
   if (done) {
     const bad = rows.filter(r => r.st === "fail").length, good = rows.filter(r => r.st === "ok" && r.key !== "kind").length;
     document.getElementById("htDocIc").textContent = good ? "✅" : "⚠️";
-    document.getElementById("htDocTitle").textContent = good ? "서류를 다 읽었어요" : "채운 내용이 없어요";
+    document.getElementById("htDocTitle").textContent = good ? "서류 검토가 끝났어요!" : "채운 내용이 없어요";
     const wz = htWizOn();      // Basic 3단계 화면 — 1단계엔 입력 칸이 없으니 '확인해 주세요' 안내 안 함
     document.getElementById("htDocDesc").textContent = good ? (bad ? "일부 서류는 읽지 못했어요." + (wz ? "" : " 채워진 값을 한 번 확인해 주세요.") : (wz ? "" : "채워진 값을 한 번 확인해 주세요.")) : "서류가 선명하게 보이는 PDF나 이미지로 다시 올려 주세요.";
     document.getElementById("htDocOk").style.display = "";
