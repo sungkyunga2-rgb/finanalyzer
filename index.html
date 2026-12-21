@@ -672,7 +672,7 @@
   .ht-auth-title { font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
   .ht-auth-desc { font-size: 14px; color: var(--text2); line-height: 1.6; margin-bottom: 12px; }
   .ht-auth-label { font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 6px; }
-  .ht-auth-providers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .ht-auth-providers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .ht-auth-providers button { border: 1px solid var(--border-strong); background: var(--surface); border-radius: 10px; padding: 9px 4px; font-size: 13.5px; font-weight: 600; cursor: pointer; color: var(--text); font-family: inherit; }
   .ht-auth-providers button.on { border-color: #185FA5; background: #EBF2FA; color: #185FA5; }
   .ht-auth-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 8px; }
@@ -700,7 +700,7 @@
   .ha2-lt { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 700; color: #26364a; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid #dfe5ec; }
   .ha2-lt svg { color: #2a9fd6; flex: none; }
   .ha2-lt small { font-size: 12.5px; font-weight: 500; color: var(--text3); margin-left: auto; }
-  .ha2 .ht-auth-providers { grid-template-columns: repeat(3, 1fr) !important; gap: 14px 6px !important; }
+  .ha2 .ht-auth-providers { grid-template-columns: repeat(4, 1fr) !important; gap: 14px 6px !important; }
   .ha2 .ht-auth-providers button { flex-direction: column !important; gap: 6px !important; padding: 0 !important; border: none !important; background: none !important; box-shadow: none !important; min-height: 0 !important; color: var(--text2) !important; }
   .ha2-ic { width: 50px; height: 50px; border-radius: 13px; background: #fff; border: 1px solid #dfe5ec; display: flex; align-items: center; justify-content: center; overflow: hidden; transition: box-shadow .15s, border-color .15s; }
   .ha2-ic img { max-width: 30px; max-height: 30px; }
@@ -755,7 +755,7 @@
     .ha2-body { grid-template-columns: 1fr; }
     .ha2-left { border-right: none; border-bottom: 1px solid var(--border); padding: 14px 16px 16px; }
     .ha2-right { padding: 16px; }
-    .ha2 .ht-auth-providers { grid-template-columns: repeat(3, 1fr) !important; gap: 10px 4px !important; }
+    .ha2 .ht-auth-providers { grid-template-columns: repeat(4, 1fr) !important; gap: 10px 4px !important; }
     .ha2-ic { width: 44px; height: 44px; border-radius: 12px; }
     .ha2-ic img { max-width: 26px; max-height: 26px; }
     .ha2-ic img.ha2-nv { max-width: 34px; }
@@ -6110,7 +6110,7 @@ function htMarkMissing(miss) {
 }
 
 // 홈택스 자동 수집 — 하이픈 간편인증·공동인증서 (서버: /codef/hometax/start → 휴대폰 승인 → /codef/hometax/complete)
-const HT_AUTH_PROVIDERS = [["1", "카카오톡"], ["6", "네이버"], ["8", "토스"], ["5", "PASS"], ["4", "KB모바일"], ["7", "신한인증서"]];
+const HT_AUTH_PROVIDERS = [["1", "카카오톡"], ["6", "네이버"], ["4", "KB모바일"], ["7", "신한인증서"]];   // 토스·PASS는 뺌
 let htAuthState = { provider: "1", pending: null, timer: null };
 
 function htAuthOpen() {
