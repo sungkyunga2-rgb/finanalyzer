@@ -8286,21 +8286,20 @@ async function htExportIncall(btn) {
   if (!last || !token) return;
   const notes = ((last.r && last.r.flags) || []).filter(f => f.level === "warn" || f.level === "danger").map(f => `${f.title} — ${f.text}`);
   const old = btn ? btn.innerHTML : "";
-  if (btn) { btn.disabled = true; btn.textContent = "인콜일지 만드는 중..."; }
+  if (btn) { btn.disabled = true; btn.textContent = "워드파일 만드는 중..."; }
   try {
     const res = await fetch(API_BASE + "/export/incall", {
       method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ input: last.input, notes }),
     });
     if (!res.ok) {
-      let msg = "인콜일지를 만들지 못했어요.";
+      let msg = "워드파일을 만들지 못했어요.";
       try { const j = await res.json(); if (j.detail) msg = j.detail; } catch (e) {}
       throw new Error(msg);
     }
     const blob = await res.blob();
-    const cd = res.headers.get("Content-Disposition") || "";
-    const m = cd.match(/filename\*=UTF-8''([^;]+)/);
-    const name = m ? decodeURIComponent(m[1]) : `인콜일지_${(last.input.company_name || "업체").replace(/[\\/:*?"<>|\s]+/g, "")}.docx`;
+    const kd = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10).replace(/-/g, "");
+    const name = `피나_기업분석_${(last.input.company_name || "업체").replace(/[\\/:*?"<>|\s]+/g, "")}_${kd}.docx`;
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url; a.download = name;
@@ -8700,7 +8699,7 @@ function htResultCardHTML(r, input, full, opts) {
     : full
     ? `<button class="btn ht-rp-btn" onclick="showHometaxReport()">📄 분석결과 전체 확인하기</button>
        <div class="ht-rp-cta-sub">저장·인쇄할 수 있는 리포트로 확인하세요</div>
-       ${userTier === "pro" && !isMobileDevice() ? `<button class="btn ht-rp-btn2" onclick="htExportIncall(this)">📝 인콜일지로 저장 (.docx)</button>`
+       ${userTier === "pro" && !isMobileDevice() ? `<button class="btn ht-rp-btn2" onclick="htExportIncall(this)">📝 워드파일로 저장하기</button>`
          : ""}`
     : `<div style="font-size:22px;">🔒</div>
        <div class="ht-rp-cta-title">예상 한도와 신청 가능 기관은 구독 후 확인할 수 있어요</div>
