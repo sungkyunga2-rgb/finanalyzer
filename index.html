@@ -1690,7 +1690,7 @@
         <div class="ht-head"><span class="ht-head-ic">👤</span><span class="ht-head-t">대표자</span></div>
         <div class="ht-body">
           <div class="ht-line">
-            <label class="ht-f"><span>나이 (만)</span><span class="ht-age-wrap" style="display:flex;gap:6px;align-items:center;"><input type="text" inputmode="numeric" id="ht-age-birth" placeholder="출생연도" maxlength="10" oninput="htAgeCalc(this)" style="flex:1.7;min-width:0;padding-left:9px;padding-right:6px;" /><span style="color:var(--text3);font-size:13px;">→</span><input type="number" inputmode="numeric" id="ht-age" placeholder="38" style="flex:1;min-width:0;" /></span><small id="ht-age-note" style="font-size:12px;color:var(--text3);font-weight:400;"></small></label>
+            <label class="ht-f"><span>나이 (만) · 출생연도</span><span class="ht-age-wrap" style="display:flex;gap:6px;align-items:center;"><input type="number" inputmode="numeric" id="ht-age" placeholder="나이" oninput="htBirthFromAge(this)" style="flex:1;min-width:0;" /><span style="color:var(--text3);font-size:13px;">↔</span><input type="text" inputmode="numeric" id="ht-age-birth" placeholder="출생연도" maxlength="10" oninput="this.dataset.auto='';htAgeCalc(this)" style="flex:1;min-width:0;" /></span><small id="ht-age-note" style="font-size:12px;color:var(--text3);font-weight:400;"></small></label>
             <label class="ht-f"><span>보유 자산 (본인 명의 집, 차량)</span><input oninput="htCommaText(this)" type="text" id="ht-rep-assets" placeholder="아파트 1채, 차량 1대" /></label>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center;">
@@ -5812,7 +5812,27 @@ function htAgeCalc(el) {
   let a = ty - y;
   if (m !== null) { if (tm < m || (tm === m && td < dd)) a -= 1; if (note) note.textContent = ""; }
   else if (note) note.textContent = `생일 전 > 만 ${a - 1}세`;
-  age.value = a; age.dispatchEvent(new Event("input", { bubbles: true }));
+  age.value = a; age.dataset.fromBirth = "1"; age.dispatchEvent(new Event("change", { bubbles: true }));
+}
+// 나이만 알 때 → 출생연도를 역산해서 채움 (직접 입력한 출생연도는 덮어쓰지 않음)
+function htBirthFromAge(el) {
+  const b = document.getElementById("ht-age-birth"), note = document.getElementById("ht-age-note");
+  if (!b) return;
+  el.dataset.fromBirth = "";
+  const a = parseInt(el.value, 10);
+  if (!(a >= 15 && a <= 100)) { if (b.dataset.auto === "1") b.value = ""; return; }
+  const ty = new Date(Date.now() + 9 * 3600 * 1000).getUTCFullYear();
+  const by = (d => d.length >= 4 ? +d.slice(0, 4) : d.length === 2 || d.length === 6 ? (+d.slice(0, 2) > ty % 100 ? 1900 : 2000) + +d.slice(0, 2) : 0)(String(b.value).replace(/\D/g, ""));
+  if (by && (ty - by === a || ty - by - 1 === a)) return;      // 입력한 출생연도와 맞으면 그대로 둠
+  b.value = String(ty - a); b.dataset.auto = "1";
+  if (note) note.textContent = "";
+}
+// 자료를 불러온 뒤 — 나이·출생연도 중 하나만 있으면 다른 하나를 채움
+function htAgeSync() {
+  const a = document.getElementById("ht-age"), b = document.getElementById("ht-age-birth");
+  if (!a || !b) return;
+  if (b.value && !a.value) htAgeCalc(b);
+  else if (a.value && !b.value) htBirthFromAge(a);
 }
 
 // 글자 칸 안의 숫자에 천 단위 콤마 (예: "차량 8000000" → "차량 8,000,000")
@@ -5926,6 +5946,7 @@ function htFillForm(input) {
   if (!document.getElementById("ht-ytd-year").value) document.getElementById("ht-ytd-year").value = new Date().getFullYear();
   htRtRender();
   htBizTypeFromNum();
+  htAgeSync();
 }
 // 신용점수 칸 — 숫자만, 1000점까지 (넘으면 마지막 입력을 지움)
 function htScoreInput(el) {
@@ -7077,6 +7098,7 @@ function htMqApply(id, on) {
 }
 // 인증·서류로 확인되지 않은 정보(업체·대표자 정보 빈 칸, 신용점수·기대출·직원 수·세금 체납)가 비어 있으면 팝업에서 바로 입력 — 안내창(불러오지 못한 항목)이 떠 있으면 닫힌 뒤에
 function htAskMissingAfterAuth() {
+  try { htAgeSync(); } catch (e) {}
   const val = id => ((document.getElementById(id) || {}).value || "").trim();
   const none = document.getElementById("ht-loans-none");
   let loans = []; try { loans = htReadLoans() || []; } catch (e) {}
