@@ -2158,8 +2158,8 @@ def _ht_hope_return(inp, today=None):
         common = "비영리 사업자는 대상이 아니에요"
     elif not _ht_small_biz(inp):
         common = "소상공인(상시근로자 5인 미만, 제조·건설·운수 10인 미만)만 신청할 수 있어요"
-    elif ar.get("status") == "has" or ar.get("local") == "has":
-        common = "국세·지방세 체납을 해소해야 신청할 수 있어요"
+    elif ar.get("status") == "has":                 # 국세 체납은 신청 불가 (지방세는 종류에 따라 가능 → 막지 않고 화면에서 안내)
+        common = "국세 체납을 해소해야 신청할 수 있어요"
     restricted = bool(_HT_IND["restricted"].search(ind)) if ind else False
     debt = bool(_ht_s(ar.get("other")))
     mk = lambda s, note: {"s": s, "note": note}

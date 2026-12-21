@@ -804,7 +804,8 @@
   .ht-auth-input { padding: 11px 12px !important; font-size: 15px !important; border-radius: 10px !important; }
   .ht-auth-input:focus { outline: none; border-color: #185FA5; box-shadow: 0 0 0 3px rgba(24,95,165,.15); }
   .ha-agree { background: var(--surface2, #f5f7fa); border-radius: 10px; padding: 10px 12px; margin: 16px 0 12px !important; font-size: 12.5px !important; color: var(--text3) !important; }
-  .ha-agree input { width: 17px; height: 17px; flex: 0 0 auto; accent-color: #185FA5; }
+  .ha-agree input { width: 22px; height: 22px; flex: 0 0 auto; accent-color: #185FA5; margin-top: 0 !important; cursor: pointer; }
+  .ha-agree { align-items: center !important; gap: 10px !important; font-size: 13px !important; cursor: pointer; }
   #htAuthStartBtn, #htCertBtn { padding: 14px; font-size: 16px; font-weight: 800; border-radius: 12px; }
   #htBizSlotSimple .ht-auth-biz { grid-column: 1 / -1; }
   .ht-auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--surface2, #f1f4f8); border-radius: 10px; padding: 4px; margin: 6px 0 12px; }
@@ -1652,15 +1653,18 @@
 
       <!-- 국세 체납 -->
       <div class="ht-row" id="ht-arrears-card">
-        <div class="ht-head"><span class="ht-head-ic">🧾</span><span class="ht-head-t">국세 체납</span></div>
+        <div class="ht-head"><span class="ht-head-ic">🧾</span><span class="ht-head-t">세금 체납</span></div>
         <div class="ht-body">
-          <div class="ht-radios">
+          <div class="ht-radios"><span style="font-weight:600;min-width:52px;">국세</span>
             <label><input type="radio" name="ht-arrears" value="none" onchange="htToggleArrears()" /> 없음</label>
             <label><input type="radio" name="ht-arrears" value="has" onchange="htToggleArrears()" /> 있음</label>
           </div>
+          <div class="ht-radios"><span style="font-weight:600;min-width:52px;">지방세</span>
+            <label><input type="radio" name="ht-arrears-local" value="none" onchange="htArrearsLocal = this.value" /> 없음</label>
+            <label><input type="radio" name="ht-arrears-local" value="has" onchange="htArrearsLocal = this.value" /> 있음</label>
+          </div>
           <div class="ht-line" id="ht-arrears-detail" style="display:none;">
-            <label class="ht-f"><span>체납액 (원)</span><input type="text" inputmode="numeric" id="ht-arrears-amount" placeholder="3,500,000" oninput="formatMoneyInput(this)" /></label>
-            <label class="ht-f" style="grid-column:span 2;"><span>세목 · 기간</span><input type="text" id="ht-arrears-note" placeholder="부가세 2025년 1기, 분납 중" /></label>
+            <label class="ht-f" style="grid-column:1 / -1;"><span>세목 · 기간</span><input type="text" id="ht-arrears-note" placeholder="부가세 2025년 1기, 분납 중" /></label>
           </div>
           <label class="ht-f"><span>기타 연체 · 체납 · 가압류</span><input type="text" id="ht-ar-other" placeholder="카드 연체, 지방세·4대보험 체납 등" /></label>
         </div>
@@ -5175,7 +5179,7 @@ function analyzeHometax(input, opts) {
   let arrears;
   if (ar.status === "has") {
     arrears = { level: "danger", label: "체납 있음", amount: arAmount, note: ar.note || "", items: arItems, periods: ar.periods || {},
-      text: `${ar.local === "has" && !arAmount && !Object.keys(arItems).length ? "지방세" : "국세"} 체납${arAmount ? " " + Math.round(arAmount).toLocaleString("ko-KR") + "원" : ""}이 확인됩니다. 체납이 있으면 납세증명서 발급이 되지 않아 대부분의 정책자금 신청이 어렵습니다. 완납 또는 분납 승인 후 진행해야 합니다.` };
+      text: `국세 체납${arAmount ? " " + Math.round(arAmount).toLocaleString("ko-KR") + "원" : ""}이 확인됩니다. 체납이 있으면 납세증명서 발급이 되지 않아 대부분의 정책자금 신청이 어렵습니다. 완납 또는 분납 승인 후 진행해야 합니다.` };
     flags.push({ level: "danger", title: "국세 체납", text: arrears.text });
   } else if (ar.status === "none") {
     arrears = { level: "safe", label: "체납 없음", amount: null, note: "", text: ar.local === "none"
@@ -5185,6 +5189,7 @@ function analyzeHometax(input, opts) {
     arrears = { level: "warn", label: "미확인", amount: null, note: "", text: "체납 여부를 아직 확인하지 않았습니다. 납세증명서 발급 가능 여부를 먼저 확인해 주세요." };
     flags.push({ level: "warn", title: "체납 여부 미확인", text: arrears.text });
   }
+  if (ar.local === "has") flags.push({ level: "warn", title: "지방세 체납", text: "지방세 체납이 있습니다. 지방세 종류에 따라 신청할 수 있는 경우도 있지만, 신청 전에 정리해 두는 것이 안전합니다." });
 
   // 2) 매출(부가세 과세표준)
   const vatRows = rows.filter(r => r.vat !== null);
@@ -5442,7 +5447,7 @@ const HT_FIELDS = [
   ["ytd.year", "ht-ytd-year", "int"], ["ytd.month", "ht-ytd-month", "int"], ["ytd.sales", "ht-ytd-sales", "money"], ["export_amount", "ht-export-amount", "money"],
   ["credit.kcb", "ht-kcb", "int"], ["credit.nice", "ht-nice", "int"], ["credit.co_kcb", "ht-co-kcb", "int"], ["credit.co_nice", "ht-co-nice", "int"],
   ["credit.recovery.faithful", "ht-rec-faithful", "text"], ["credit.recovery.type", "ht-rec-type", "text"],
-  ["arrears.amount", "ht-arrears-amount", "money"], ["arrears.note", "ht-arrears-note", "text"], ["arrears.other", "ht-ar-other", "text"],
+  ["arrears.note", "ht-arrears-note", "text"], ["arrears.other", "ht-ar-other", "text"],
   ["loans_none", "ht-loans-none", "check"],
 
   ["rep.age", "ht-age", "int"], ["rep.assets_note", "ht-rep-assets", "text"],
@@ -5959,7 +5964,7 @@ function htReadForm() {
   HT_FIELDS.forEach(([path, id, type]) => htSet(input, path, htReadField(id, type)));
   input.biz_type = (document.querySelector('input[name="ht-biztype"]:checked') || {}).value || "personal";
   input.arrears.status = (document.querySelector('input[name="ht-arrears"]:checked') || {}).value || "unknown";
-  if (htArrearsLocal) input.arrears.local = htArrearsLocal;       // 지방세 납세증명 결과 (화면 칸 없음)
+  { const lv = (document.querySelector('input[name="ht-arrears-local"]:checked') || {}).value || htArrearsLocal; if (lv) input.arrears.local = lv; }       // 지방세 체납 (입력 칸 또는 조회 결과)
   input.years = [];
   for (let i = 0; document.getElementById(`ht-y${i}-year`); i++) {
     input.years.push({
@@ -6001,6 +6006,7 @@ function htFillForm(input) {
   setTimeout(htBasicBizLock, 0);     // 서류·인증으로 다른 번호가 와도 Basic 고정 사업자 유지
   htRestartReview = input.restart_review || null;
   htArrearsLocal = (input.arrears || {}).local || null;
+  document.querySelectorAll('input[name="ht-arrears-local"]').forEach(x => { x.checked = x.value === htArrearsLocal; });
   HT_FIELDS.forEach(([path, id, type]) => htWriteField(id, type, htGet(input, path)));
   const bt = document.querySelector(`input[name="ht-biztype"][value="${input.biz_type === "corp" ? "corp" : "personal"}"]`);
   if (bt) bt.checked = true;
@@ -7185,10 +7191,11 @@ function htAskMissingAfterAuth() {
     loan: !(none && none.checked) && !loans.length,
     emp: !val("ht-employees"),
     arr: !document.querySelector('input[name="ht-arrears"]:checked'),
+    arrLocal: !document.querySelector('input[name="ht-arrears-local"]:checked') && !htArrearsLocal,
     // 업체 정보·대표자 정보 중 빈 칸 (다른 칸은 비어 있어도 팝업을 띄우지 않음)
     basic: HT_MQ_BASIC.filter(([id]) => id === "founded" ? !val("ht-founded") : !val(id)),
   };
-  if (!need.score && !need.loan && !need.emp && !need.arr && !need.basic.length) return;
+  if (!need.score && !need.loan && !need.emp && !need.arr && !need.arrLocal && !need.basic.length) return;
   const show = () => {
     const a = document.getElementById("faAlert");
     if (a && a.style.display === "flex") return setTimeout(show, 300);
@@ -7233,8 +7240,8 @@ function htAskMissingAfterAuth() {
               <label>신용대출${money("mq-l-personal")}</label><label>사업자대출${money("mq-l-business")}</label><label>정책자금${money("mq-l-policy")}</label>
               <div class="mq-note">금액(원)만 넣어 주세요. 기관별 자세한 내역은 다음 화면에서 고칠 수 있어요.</div></div>`) : ""}
         ${need.emp ? sec("직원 수 (4대보험 가입자, 대표자 제외)", `<label class="mq-f"><input type="number" inputmode="numeric" min="0" id="mq-emp" placeholder="예: 5" /></label><div class="mq-note">직원이 없으면 0을 입력하세요.</div>`) : ""}
-        ${need.arr ? sec("세금 체납 여부 <span style=\"color:var(--danger);font-size:12px;font-weight:600;\">필수</span>", `<div class="mq-seg"><button type="button" id="mq-arr-no">없음</button><button type="button" id="mq-arr-yes">있음</button></div>
-            <div id="mq-arr-box" style="display:none;"><label class="mq-f">체납액 (원)${money("mq-arr-amt")}</label></div>`) : ""}
+        ${need.arr ? sec("국세 체납 여부 <span style=\"color:var(--danger);font-size:12px;font-weight:600;\">필수</span>", `<div class="mq-seg"><button type="button" id="mq-arr-no">없음</button><button type="button" id="mq-arr-yes">있음</button></div>`) : ""}
+        ${need.arrLocal ? sec("지방세 체납 여부 <span style=\"color:var(--danger);font-size:12px;font-weight:600;\">필수</span>", `<div class="mq-seg"><button type="button" id="mq-arl-no">없음</button><button type="button" id="mq-arl-yes">있음</button></div>`) : ""}
         ${sec("해당되는 사항에 체크해 주세요", `<div class="mq-chks">${HT_MQ_CHECKS.map(([id, t, ex]) => `<label class="mq-chk"${ex ? ' style="grid-column:span 2;"' : ""}><input type="checkbox" data-to="${id}"${htMqChecked(id) ? " checked" : ""} /> ${t}${ex ? ` <span style="font-size:13.5px;color:var(--text3);">(${ex})</span>` : ""}</label>`).join("")}</div>`)}
         <button type="button" class="btn btn-primary btn-full" style="margin-top:6px;height:48px;font-size:15px;" id="mq-save">저장하고 계속</button>
       </div>`;
@@ -7243,12 +7250,16 @@ function htAskMissingAfterAuth() {
     const seg = m => { loanMode = m; bg.querySelector("#mq-loan-no").classList.toggle("on", m === "no"); bg.querySelector("#mq-loan-yes").classList.toggle("on", m === "yes"); bg.querySelector("#mq-loan-box").style.display = m === "yes" ? "grid" : "none"; };
     if (need.loan) { bg.querySelector("#mq-loan-no").onclick = () => seg("no"); bg.querySelector("#mq-loan-yes").onclick = () => seg("yes"); }
     let arrMode = "";
-    const arrSeg = m => { arrMode = m; bg.querySelector("#mq-arr-no").classList.toggle("on", m === "no"); bg.querySelector("#mq-arr-yes").classList.toggle("on", m === "yes"); bg.querySelector("#mq-arr-box").style.display = m === "yes" ? "block" : "none"; };
+    const arrSeg = m => { arrMode = m; bg.querySelector("#mq-arr-no").classList.toggle("on", m === "no"); bg.querySelector("#mq-arr-yes").classList.toggle("on", m === "yes"); };
     if (need.arr) { bg.querySelector("#mq-arr-no").onclick = () => arrSeg("no"); bg.querySelector("#mq-arr-yes").onclick = () => arrSeg("yes"); }
+    let arlMode = "";
+    const arlSeg = m => { arlMode = m; bg.querySelector("#mq-arl-no").classList.toggle("on", m === "no"); bg.querySelector("#mq-arl-yes").classList.toggle("on", m === "yes"); };
+    if (need.arrLocal) { bg.querySelector("#mq-arl-no").onclick = () => arlSeg("no"); bg.querySelector("#mq-arl-yes").onclick = () => arlSeg("yes"); }
     const setField = (id, v) => { const el = document.getElementById(id); if (!el || v === "" || v == null) return; el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); };
     bg.querySelector("#mq-save").onclick = () => {
       const g = id => ((bg.querySelector("#" + id) || {}).value || "").trim();
-      if (need.arr && !arrMode) return alertError("세금 체납 여부를 골라 주세요.\n체납이 있으면 대부분의 정책자금을 신청할 수 없어 꼭 필요해요.");
+      if (need.arr && !arrMode) return alertError("국세 체납 여부를 골라 주세요.\n국세 체납이 있으면 정책자금을 신청할 수 없어 꼭 필요해요.");
+      if (need.arrLocal && !arlMode) return alertError("지방세 체납 여부를 골라 주세요.");
       if (need.score) {
         for (const [k, lab] of [["mq-kcb", "KCB"], ["mq-nice", "NICE"]]) { const v = g(k); if (v && (Number(v) < 0 || Number(v) > 1000)) return alertError(`${lab} 신용점수는 0~1000 사이로 입력해 주세요.`); }
         setField("ht-kcb", g("mq-kcb")); setField("ht-nice", g("mq-nice"));
@@ -7280,7 +7291,10 @@ function htAskMissingAfterAuth() {
       if (need.arr && arrMode) {
         const r = document.querySelector(`input[name="ht-arrears"][value="${arrMode === "yes" ? "has" : "none"}"]`);
         if (r) { r.checked = true; htToggleArrears(); r.dispatchEvent(new Event("change", { bubbles: true })); }
-        if (arrMode === "yes") setField("ht-arrears-amount", g("mq-arr-amt"));
+      }
+      if (need.arrLocal && arlMode) {
+        htArrearsLocal = arlMode === "yes" ? "has" : "none";
+        const r = document.querySelector(`input[name="ht-arrears-local"][value="${htArrearsLocal}"]`); if (r) r.checked = true;
       }
       bg.querySelectorAll(".mq-chk input").forEach(c => htMqApply(c.dataset.to, c.checked));   // 체크 항목 → 추가 정보 칸
       bg.remove();
@@ -7470,10 +7484,7 @@ function htOverwriteForm(inc) {
   if (inc.arrears_local) {                      // 지방세 체납 — 있으면 체납 있음으로, 없으면 표시용으로만
     cur.arrears = cur.arrears || {};
     cur.arrears.local = inc.arrears_local;
-    if (inc.arrears_local === "has") {
-      cur.arrears.status = "has";
-      if (!/지방세/.test(cur.arrears.note || "")) cur.arrears.note = [cur.arrears.note, "지방세 체납"].filter(Boolean).join(", ");
-    }
+    // 지방세 체납은 국세 체납과 따로 봄 (지방세는 종류에 따라 신청 가능한 경우가 있음)
   }
   if (inc.restart === true) { cur.retry = cur.retry || {}; cur.retry.restart = true; }
   if ("restart_review" in inc) cur.restart_review = inc.restart_review;
