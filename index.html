@@ -5074,6 +5074,19 @@ function analyzeHometax(input, opts) {
       flags.push({ level: "warn", title: "매출 감소", text: vat.text }); }
     else vat = { level: "safe", rows: vatRows, latest: lv, text: `${lv.year}년 매출이 전년 대비 ${lv.vatYoy.toFixed(1)}% 증가했습니다.` };
   }
+  // 매출 3년 연속 감소 — 연이은 세 해(예: 2023→2024→2025) 매출이 해마다 줄었을 때
+  {
+    const vr = vatRows.filter(r => r.vat > 0).sort((a, b) => a.year - b.year);
+    const n = vr.length;
+    if (n >= 3) {
+      const [a, b, c] = vr.slice(n - 3);
+      if (b.year === a.year + 1 && c.year === b.year + 1 && a.vat > b.vat && b.vat > c.vat) {
+        const drop = Math.round((a.vat - c.vat) / a.vat * 100);
+        flags.push({ level: "warn", title: "매출 3년 연속 감소",
+          text: `${a.year}년부터 ${c.year}년까지 3년 연속 매출이 줄었습니다(누적 약 ${drop}% 감소). 심사에서 사업 지속성을 확인할 수 있으니 감소 사유와 회복 계획을 준비해 주세요.` });
+      }
+    }
+  }
 
   // 2-1) 올해 누적 매출 → 연 환산
   const yt = input.ytd || {};
