@@ -4112,7 +4112,7 @@ async function htHandleAllDocs(all) {
   btn.disabled = true; btn.innerHTML = `<b>⏳ 서류를 읽는 중...</b><span>진행 상황은 안내 창에서 볼 수 있어요</span>`;
   document.getElementById("incomeDocFileName").textContent = "📎 " + files.map(f => f.name).join(", ");
   // 진행 창
-  ["htDocIc", "htDocTitle", "htDocDesc"].forEach((id, k) => { document.getElementById(id).textContent = ["⏳", "서류를 읽는 중이에요", "서류마다 차례로 읽어서 입력 칸을 채워요. 최대 1~2분 걸릴 수 있어요."][k]; });
+  ["htDocIc", "htDocTitle", "htDocDesc"].forEach((id, k) => { document.getElementById(id).textContent = ["⏳", "서류를 읽는 중이에요", "현재 서류를 검토중이에요. 최대 1~2분 정도 소요될 수 있어요."][k]; });
   document.getElementById("htDocOk").style.display = "none";
   document.getElementById("htDocModal").style.display = "flex";
   const rows = [{ key: "kind", label: "서류 종류 확인", files: files.map(f => f.name).join(", "), st: "now" }];
@@ -11915,7 +11915,7 @@ window.addEventListener("DOMContentLoaded", () => {
     <div style="text-align:center;">
       <div id="htDocIc" style="font-size:36px;margin:8px 0;">⏳</div>
       <div class="ht-auth-title" id="htDocTitle">서류를 읽는 중이에요</div>
-      <p class="ht-auth-desc" id="htDocDesc">서류마다 차례로 읽어서 입력 칸을 채워요. 최대 1~2분 걸릴 수 있어요.</p>
+      <p class="ht-auth-desc" id="htDocDesc">현재 서류를 검토중이에요. 최대 1~2분 정도 소요될 수 있어요.</p>
     </div>
     <div id="htDocProg" class="ht-doc-prog"></div>
     <div id="htDocVerify" class="ht-doc-verify" style="display:none;"></div>
