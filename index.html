@@ -804,6 +804,9 @@
   .ht-auth-input { padding: 11px 12px !important; font-size: 15px !important; border-radius: 10px !important; }
   .ht-auth-input:focus { outline: none; border-color: #185FA5; box-shadow: 0 0 0 3px rgba(24,95,165,.15); }
   .ha-agree { background: var(--surface2, #f5f7fa); border-radius: 10px; padding: 10px 12px; margin: 16px 0 12px !important; font-size: 12.5px !important; color: var(--text3) !important; }
+  .fa-pro-go { background: linear-gradient(135deg, #FBE7A1 0%, #EFC75E 45%, #D9A23A 100%) !important; color: #2B2111 !important; border: 1px solid #C9952F !important;
+    font-weight: 800 !important; letter-spacing: -0.01em; box-shadow: 0 6px 16px rgba(201,149,47,.35), inset 0 1px 0 rgba(255,255,255,.6); }
+  .fa-pro-go:hover { filter: brightness(1.04); box-shadow: 0 8px 20px rgba(201,149,47,.45), inset 0 1px 0 rgba(255,255,255,.6); }
   .ha-agree input { width: 22px; height: 22px; flex: 0 0 auto; accent-color: #185FA5; margin-top: 0 !important; cursor: pointer; }
   .ha-agree { align-items: center !important; gap: 10px !important; font-size: 13px !important; cursor: pointer; }
   #htAuthStartBtn, #htCertBtn { padding: 14px; font-size: 16px; font-weight: 800; border-radius: 12px; }
@@ -3161,12 +3164,20 @@ function htProOnly(msg) {
     bg.className = "fa-alert-bg";
     bg.innerHTML = `<div class="fa-alert" role="alertdialog" aria-modal="true">
       <div class="fa-alert-ic">🔒</div><div class="fa-alert-msg" id="faProOnlyMsg"></div>
-      <button type="button" class="btn btn-primary btn-full" id="faProOnlyGo">Pro 구독으로 변경하기</button>
+      <button type="button" class="btn btn-full fa-pro-go" id="faProOnlyGo">Pro 구독으로 변경하기</button>
       <button type="button" class="btn btn-full" id="faProOnlyOk" style="margin-top:8px;">확인</button></div>`;
     document.body.appendChild(bg);
     const close = () => { bg.style.display = "none"; };
     bg.querySelector("#faProOnlyOk").onclick = close;
-    bg.querySelector("#faProOnlyGo").onclick = () => { close(); showPage("charge"); window.scrollTo({ top: 0 }); };
+    bg.querySelector("#faProOnlyGo").onclick = () => {
+      close();
+      // 열려 있는 인증·서류·추가 정보 창도 닫고 구독 화면으로
+      try { if ((document.getElementById("htAuthModal") || {}).style && document.getElementById("htAuthModal").style.display !== "none") htAuthClose(); } catch (e) {}
+      ["htDocModal"].forEach(id => { const m = document.getElementById(id); if (m) m.style.display = "none"; });
+      { const m = document.getElementById("htMissAsk"); if (m) m.remove(); }
+      { const m = document.getElementById("faAlert"); if (m) m.style.display = "none"; }
+      showPage("charge"); window.scrollTo({ top: 0 });
+    };
   }
   bg.querySelector("#faProOnlyMsg").textContent = String(msg || "Pro 구독에서만 이용할 수 있어요.");
   bg.style.display = "flex";
