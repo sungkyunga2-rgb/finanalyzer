@@ -5179,7 +5179,7 @@ function analyzeHometax(input, opts) {
       const [a, b, c] = vr.slice(n - 3);
       if (b.year === a.year + 1 && c.year === b.year + 1 && a.vat > b.vat && b.vat > c.vat) {
         const drop = Math.round((a.vat - c.vat) / a.vat * 100);
-        ((opts && opts.limit && opts.limit.orgs) || []).forEach(o => { if (o.key !== "sojin" && o.key !== "miso") o.low_chance = true; });   // 소진공·미소금융 외 기관은 승인 가능성 낮음
+        ((opts && opts.limit && opts.limit.orgs) || []).forEach(o => { if (o.key !== "sojin" && o.key !== "miso") o.low_chance = true; });   // 소진공·미소금융 외 기관은 보완 필요
         flags.push({ level: "warn", title: "최근 3년 매출 감소",
           text: `${a.year}년부터 ${c.year}년까지 3년 연속 매출이 줄었습니다(누적 약 ${drop}% 감소).` });
       }
@@ -5326,7 +5326,7 @@ function analyzeHometax(input, opts) {
   if ((opts.limit || {}).est_borrow)
     flags.push({ level: "warn", title: "기대출 추정 반영", text: `재무제표에 차입금 항목이 없어 이자비용으로 기대출을 약 ${(opts.limit.est_borrow / 100000000).toFixed(1)}억원으로 추정해 한도에 반영했습니다. 실제 대출 내역을 입력하면 더 정확해집니다.` });
   if ((opts.limit || {}).jungjin_sales === "low")
-    flags.push({ level: "warn", title: "중진공 승인 가능성", text: "매출 규모가 중진공 주요 지원 기업보다 작아 중진공은 승인 가능성이 낮을 수 있습니다." });
+    flags.push({ level: "warn", title: "중진공 매출 규모", text: "매출 규모가 중진공 주요 지원 기업보다 작아 중진공은 보완이 필요할 수 있습니다." });
   if (loans.filter(l => /카드|현금\s*서비스|대부|러시앤캐시|산와|리드코프/.test(l.org || "")).length >= 3)
     flags.push({ level: "danger", title: "카드론·현금서비스·대부업 이용", text: "카드론·현금서비스·대부업 이용이 많아 정책자금 신청이 어렵습니다." });
   const loansTotal = loans.reduce((a, l) => a + (htNum(l.amount) || 0), 0);
@@ -7832,19 +7832,19 @@ function htHopeHtml(L, small, noHead) {
 
 function htOrgFundsHtml(o) {
   if (o && o.weak_review) window.htWeakRv = o.weak_review;
-  const lv = { high: "승인 가능성 높음", mid: "승인 가능성 보통", low: "승인 가능성 낮음" };
+  const lv = { high: "신청 요건 충족", mid: "신청 요건 일부 충족", low: "신청 요건 보완 필요" };
   return o && o.funds && o.funds.length ? [...new Set(o.funds)].map(f => escapeHtml(f) + ((f === "신용취약소상공인자금" || (f.startsWith("혁신성장촉진자금") && !/2년 연속 매출 성장|졸업후보기업|소진공 성실상환|백년소상공인/.test(f))) && o.weak_review
     ? ` <button type="button" class="ht-link no-print" style="font-size:inherit;padding:0;margin-left:4px;color:#185FA5;text-decoration:underline;background:none;border:0;cursor:pointer;" onclick="htWeakOpen()">${lv[o.weak_review.level] || "검토"} ›</button>` : "")).join("<br>") : "";
 }
-// Pro — 신용취약소상공인자금 승인 가능성 검토 (재창업 검토 창 재사용)
+// Pro — 신용취약소상공인자금 신청 요건 검토 (재창업 검토 창 재사용)
 function htWeakOpen() {
   const rv = window.htWeakRv;
   if (!rv || !rv.checks) return;
-  const lv = { high: ["높음", "#0F6E56"], mid: ["보통", "#B8860B"], low: ["낮음", "#A32D2D"] }[rv.level] || ["-", "#6b7a8d"];
+  const lv = { high: ["충족", "#0F6E56"], mid: ["일부 충족", "#B8860B"], low: ["보완 필요", "#A32D2D"] }[rv.level] || ["-", "#6b7a8d"];
   const mark = { ok: "✓", warn: "!", no: "✕" }, cls = { ok: "ok", warn: "check", no: "no" };
   document.querySelector("#rt-modal .modal-title").textContent = "소진공 정책우선도 검토";
   document.getElementById("rt-modal-body").innerHTML =
-    `<div class="rt-closed"><b>승인 가능성: <span style="color:${lv[1]};">${lv[0]}</span></b><br><span style="color:var(--text3);font-size:13px;">신용취약소상공인자금·혁신성장촉진자금 공통</span></div>` +
+    `<div class="rt-closed"><b>신청 요건: <span style="color:${lv[1]};">${lv[0]}</span></b><br><span style="color:var(--text3);font-size:13px;">신용취약소상공인자금·혁신성장촉진자금 공통</span></div>` +
     rv.checks.map(x => `<div class="rt-row"><span class="rt-mark ${cls[x.s] || "check"}">${mark[x.s] || ""}</span><div><b>${escapeHtml(x.t)}</b><small>${escapeHtml(x.d || "")}</small></div></div>`).join("");
   document.getElementById("rt-modal").classList.remove("hidden");
 }
@@ -7953,7 +7953,7 @@ function htLimitCard(L) {
     <div style="margin-top:12px;">
       <div style="font-size:13px;font-weight:600;color:var(--text2);margin-bottom:6px;">신청 가능 기관</div>
       <div style="display:flex;flex-direction:column;">${(L.orgs || []).filter(o => o.status === "ok").map(o => `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;padding:7px 0;border-bottom:1px solid #f0efeb;">
-        <span style="font-weight:600;color:${o.status === "ok" ? "#1a1a18" : "#9b9a95"};">${escapeHtml(o.name)}${o.status === "ok" && o.low_chance ? ` <span style="font-size:12px;font-weight:700;color:#B26A00;background:#FFF4E0;border-radius:999px;padding:1px 8px;margin-left:4px;">가능성 낮음</span>` : ""}${o.status === "ok" && htOrgFunds(o) ? `<span style="display:block;font-size:12.5px;font-weight:500;color:#4f5d6e;margin-top:2px;line-height:1.5;">${htOrgFundsHtml(o)}</span>` : ""}${o.status === "ok" && o.priority ? `<button type="button" class="rt-chip none pro" style="margin:4px 0 0;" onclick="htJjPriOpen()">정책우선도 ${o.priority.count}/${o.priority.total} ›</button>` : ""}${o.status === "ok" && o.bojeung ? `<button type="button" class="rt-chip none pro" style="margin:4px 0 0;" onclick="htBjOpen()">현재 보증상품 ${o.bojeung.items.length}개 ›</button>` : ""}</span>
+        <span style="font-weight:600;color:${o.status === "ok" ? "#1a1a18" : "#9b9a95"};">${escapeHtml(o.name)}${o.status === "ok" && o.low_chance ? ` <span style="font-size:12px;font-weight:700;color:#B26A00;background:#FFF4E0;border-radius:999px;padding:1px 8px;margin-left:4px;">보완 필요</span>` : ""}${o.status === "ok" && htOrgFunds(o) ? `<span style="display:block;font-size:12.5px;font-weight:500;color:#4f5d6e;margin-top:2px;line-height:1.5;">${htOrgFundsHtml(o)}</span>` : ""}${o.status === "ok" && o.priority ? `<button type="button" class="rt-chip none pro" style="margin:4px 0 0;" onclick="htJjPriOpen()">정책우선도 ${o.priority.count}/${o.priority.total} ›</button>` : ""}${o.status === "ok" && o.bojeung ? `<button type="button" class="rt-chip none pro" style="margin:4px 0 0;" onclick="htBjOpen()">현재 보증상품 ${o.bojeung.items.length}개 ›</button>` : ""}</span>
         <span style="font-weight:600;color:${o.status === "ok" ? "#185FA5" : "#9b9a95"};white-space:nowrap;">${htOrgAmt(o, true)}</span></div>`).join("")}</div>
       ${htBasicNote(L)}
       ${htHopeHtml(L)}
@@ -8139,7 +8139,7 @@ function htReportBody(r, input) {
       const subs = [ok && htOrgFunds(g) ? htOrgFundsHtml(g) : "",
         ok && g.bojeung ? `현재 보증상품(${e(g.bojeung.at)} 기준): ${e(g.bojeung.items.slice(0, 6).map(x => x.name + (x.limit ? " " + htKwon(x.limit) : "")).join(", "))}${g.bojeung.items.length > 6 ? ` 외 ${g.bojeung.items.length - 6}개` : ""}` : "",
         ok && g.priority ? `정책우선도 해당 ${g.priority.count}/${g.priority.total}: ${e(g.priority.items.filter(x => x.s === "ok").map(x => x.t).join(", "))}` : ""].filter(Boolean);
-      return `<div class="rv-org${ok ? "" : " off"}"><div class="rv-org-top"><div class="rv-org-n">${e(g.name)} ${ok ? (g.low_chance ? rpill("warn", "가능성 낮음") : rpill("safe", "신청 가능")) : rpill(g.status === "blocked" ? "danger" : "warn", g.status === "blocked" ? "신청 불가" : "한도 없음")}</div>
+      return `<div class="rv-org${ok ? "" : " off"}"><div class="rv-org-top"><div class="rv-org-n">${e(g.name)} ${ok ? (g.low_chance ? rpill("warn", "보완 필요") : rpill("safe", "신청 가능")) : rpill(g.status === "blocked" ? "danger" : "warn", g.status === "blocked" ? "신청 불가" : "한도 없음")}</div>
         <div class="rv-org-a">${ok ? htOrgAmt(g, true) : (g.reason ? `<span class="rv-dim">${e(g.reason)}</span>` : "")}</div></div>
         ${subs.map(x => `<div class="rv-org-f">${x}</div>`).join("")}${w ? `<div class="rv-bar"><span style="width:${w}%;"></span></div>` : ""}</div>`; }).join("")}</div>`;
     limHTML += htBasicNote(L, true);
@@ -8746,7 +8746,7 @@ function htResultCardHTML(r, input, full, opts) {
           const ok = g.status === "ok";
           const w = ok && g.high ? Math.max(6, Math.round(g.high / maxHigh * 100)) : 0;
           return `<div class="rv-org${ok ? "" : " off"}">
-            <div class="rv-org-top"><div class="rv-org-n">${e(g.name)} ${ok ? (g.low_chance ? pill("warn", "가능성 낮음") : pill("safe", "신청 가능")) : pill(g.status === "blocked" ? "danger" : "warn", g.status === "blocked" ? "신청 불가" : "한도 없음")}</div>
+            <div class="rv-org-top"><div class="rv-org-n">${e(g.name)} ${ok ? (g.low_chance ? pill("warn", "보완 필요") : pill("safe", "신청 가능")) : pill(g.status === "blocked" ? "danger" : "warn", g.status === "blocked" ? "신청 불가" : "한도 없음")}</div>
               <div class="rv-org-a">${ok ? htOrgAmt(g) : (g.reason ? `<span class="rv-dim">${e(g.reason)}</span>` : "")}</div></div>
             ${ok && htOrgFunds(g) ? `<div class="rv-org-f">${htOrgFundsHtml(g)}</div>` : ""}
             ${ok && w ? `<div class="rv-bar"><span style="width:${w}%;"></span></div>` : ""}
