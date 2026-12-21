@@ -10186,6 +10186,13 @@ function downloadResult() {
   .rvr .rv-chip { font-size:12px; }
   .rvr .rv-org, .rvr .rv-kpi, .rvr .rv-chip, .rvr .rv-li, .rvr .rv-flag, .rvr .rv-tile { break-inside:avoid; page-break-inside:avoid; }
   @media print { .body.rvr { padding:12px 0 0; background:#fff; zoom:.9; } .rvr .rsec { border-color:#dfe4ea; } }
+  /* 인쇄 — 마지막 안내문·회사 정보는 작게 (안내문만 다음 장으로 넘어가 빈 페이지가 생기지 않게) */
+  @media print {
+    .rvr .rsec { margin-bottom:9px; }
+    .disclaimer-box { padding:6px 10px !important; margin:0 0 4px !important; }
+    .disclaimer-box p { font-size:8px !important; line-height:1.5 !important; }
+    .rf { padding:6px 20px !important; font-size:8.5px !important; line-height:1.5 !important; }
+  }
   /* 인쇄 — 섹션 하나는 한 페이지 안에 (남은 자리가 모자라면 통째로 다음 페이지로).
      한 페이지보다 긴 섹션(rsec-tall, 아래 스크립트가 표시)만 안쪽 덩어리 사이에서 나뉨 */
   .rvr .rsec { break-inside:avoid !important; page-break-inside:avoid !important; }
