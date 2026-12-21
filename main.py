@@ -3308,6 +3308,23 @@ def _hy_cert_login(b):
     return {"loginMethod": "CERT", "signCert": sc, "signPri": sp, "signPw": b.password}
 
 
+def _basic_auth_guard(user, fill):
+    """Basic은 등록된 사업자 1곳만 — 인증으로 불러온 사업장이 등록된 사업자와 다르면 조회를 멈춘다
+    (입력 칸의 사업자번호는 Basic이면 고정돼 있어, 다른 사업장 자료가 등록된 번호로 분석되는 일을 막음)"""
+    got = _re2.sub(r"\D", "", str((fill or {}).get("business_number") or ""))
+    if len(got) != 10:
+        return
+    db = SessionLocal()
+    try:
+        if user_plan_tier(db, user) != "basic":
+            return
+        reg = _re2.sub(r"\D", "", _basic_biz_of(db, user) or "")
+    finally:
+        db.close()
+    if len(reg) == 10 and reg != got:
+        raise HTTPException(status_code=403, detail=f"Basic 요금제는 등록된 사업자({_biz_fmt(reg)})만 분석할 수 있어요.\n인증한 사업장({_biz_fmt(got)})이 등록된 사업자와 달라요.\n여러 업체를 분석하시려면 Pro 요금제를 이용해 주세요.")
+
+
 async def _hy_cert_start(body, user):
     stat_inc("hy_start")
     """하이픈 공동인증서 — 홈택스 로그인(승인 단계 없음) → 사업자 정보 → 나머지 서류·직원 수·은행 대출은 이어서"""
@@ -3338,6 +3355,8 @@ async def _hy_cert_start(body, user):
         raise HTTPException(status_code=400, detail=f"공동인증서 인증에 실패했습니다: {(msg or '')[:120]}")
     d = _hy_data(j)
     fill = _safe(_hy_parse_245, d, biz, default={}) or {}
+    if len(fill.get("_business_list") or []) <= 1:
+        _basic_auth_guard(user, fill)
     banks = [b for b in dict.fromkeys(body.banks or []) if b in BANK_NAMES][:6]
     job_id = uuid.uuid4().hex
     st = {"user_id": user.id, "login": login, "biz": biz, "phone": _re2.sub(r"\D", "", user.phone or ""), "t": _time.time(),
@@ -3576,6 +3595,11 @@ async def _hy_complete(body, user):
     st["_closed245"] = [r for r in (d.get("bmanBscInfrInqrDVOList") or []) if isinstance(r, dict) and "폐업" in str(r.get("txprStatNm") or "")][:5]
     if len(fill.get("_business_list") or []) > 1:            # 사업장이 여럿 → 서류 받기 전에 고르게 (같은 로그인 세션 그대로 이어서)
         return _hy_await_pick(body.job, st, d, fill)
+    try:
+        _basic_auth_guard(user, fill)
+    except HTTPException:
+        _hy_live.pop(body.job, None)
+        raise
     _job_save(body.job, result={"got": ["사업자등록사항"] if fill else [], "failed": [], "doing": "부가세과세표준증명", "fill": fill})
     _spawn(_hy_collect(body.job, st, d.get("cookie") or "", fill))
     return {"status": "collecting", "job": body.job}
@@ -3640,6 +3664,11 @@ async def hy_pick(body: HyPickBody, user: models.User = Depends(get_current_user
                 nf["rep_woman"] = fill["rep_woman"]
             fill = nf
         st["biz"] = want
+    try:
+        _basic_auth_guard(user, fill)
+    except HTTPException:
+        _hy_live.pop(body.job, None)
+        raise
     _job_save(body.job, result={"got": ["사업자등록사항"] if fill else [], "failed": [], "doing": "부가세과세표준증명", "fill": fill, "banks": bool(st.get("banks"))})
     _spawn(_hy_collect(body.job, st, st.pop("cookie", "") or d.get("cookie") or "", fill))
     return {"status": "collecting", "job": body.job, "fill": fill}
