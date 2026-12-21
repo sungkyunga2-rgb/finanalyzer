@@ -7323,7 +7323,7 @@ function htRtRender() {
   }
   const pro = Array.isArray(rv.checks) && rv.checks.length;
   el.innerHTML = pro ? `<button type="button" class="rt-chip ${rv.status} pro" onclick="htRtOpen()" title="검토 내역 보기">${HT_RT_LABEL[rv.status] || ""} ›</button>`
-                     : `<span class="rt-chip ${rv.status}">${HT_RT_LABEL[rv.status] || ""}</span>`;
+                     : `<button type="button" class="rt-chip ${rv.status} pro" onclick="alertInfo('재창업 요건 확인은\\nPro 구독에서만 확인 가능합니다.', '🔒')">${HT_RT_LABEL[rv.status] || ""} ›</button>`;
 }
 function htRtOpen() {
   const rv = htRestartReview;
