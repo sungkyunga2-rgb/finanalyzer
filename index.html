@@ -7231,7 +7231,7 @@ function htAskMissingAfterAuth() {
               <label>신용대출${money("mq-l-personal")}</label><label>사업자대출${money("mq-l-business")}</label><label>정책자금${money("mq-l-policy")}</label>
               <div class="mq-note">금액(원)만 넣어 주세요. 기관별 자세한 내역은 다음 화면에서 고칠 수 있어요.</div></div>`) : ""}
         ${need.emp ? sec("직원 수 (4대보험 가입자, 대표자 제외)", `<label class="mq-f"><input type="number" inputmode="numeric" min="0" id="mq-emp" placeholder="예: 5" /></label><div class="mq-note">직원이 없으면 0을 입력하세요.</div>`) : ""}
-        ${need.arr ? sec("세금 체납 여부", `<div class="mq-seg"><button type="button" id="mq-arr-no">없음</button><button type="button" id="mq-arr-yes">있음</button></div>
+        ${need.arr ? sec("세금 체납 여부 <span style=\"color:var(--danger);font-size:12px;font-weight:600;\">필수</span>", `<div class="mq-seg"><button type="button" id="mq-arr-no">없음</button><button type="button" id="mq-arr-yes">있음</button></div>
             <div id="mq-arr-box" style="display:none;"><label class="mq-f">체납액 (원)${money("mq-arr-amt")}</label></div>`) : ""}
         ${sec("해당되는 사항에 체크해 주세요", `<div class="mq-chks">${HT_MQ_CHECKS.map(([id, t, ex]) => `<label class="mq-chk"${ex ? ' style="grid-column:span 2;"' : ""}><input type="checkbox" data-to="${id}"${htMqChecked(id) ? " checked" : ""} /> ${t}${ex ? ` <span style="font-size:13.5px;color:var(--text3);">(${ex})</span>` : ""}</label>`).join("")}</div>`)}
         <button type="button" class="btn btn-primary btn-full" style="margin-top:6px;height:48px;font-size:15px;" id="mq-save">저장하고 계속</button>
@@ -7246,6 +7246,7 @@ function htAskMissingAfterAuth() {
     const setField = (id, v) => { const el = document.getElementById(id); if (!el || v === "" || v == null) return; el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); };
     bg.querySelector("#mq-save").onclick = () => {
       const g = id => ((bg.querySelector("#" + id) || {}).value || "").trim();
+      if (need.arr && !arrMode) return alertError("세금 체납 여부를 골라 주세요.\n체납이 있으면 대부분의 정책자금을 신청할 수 없어 꼭 필요해요.");
       if (need.score) {
         for (const [k, lab] of [["mq-kcb", "KCB"], ["mq-nice", "NICE"]]) { const v = g(k); if (v && (Number(v) < 0 || Number(v) > 1000)) return alertError(`${lab} 신용점수는 0~1000 사이로 입력해 주세요.`); }
         setField("ht-kcb", g("mq-kcb")); setField("ht-nice", g("mq-nice"));
