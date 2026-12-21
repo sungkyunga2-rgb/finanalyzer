@@ -3184,7 +3184,7 @@ function htProOnly(msg) {
 }
 function alertInfo(msg, ic) { alertError(msg, ic || "🎉"); }
 function alertError(msg, ic) {
-  if (/^Basic 요금제는 등록된 사업자/.test(String(msg || ""))) return htProOnly(msg);      // Basic 사업자 제한 → Pro 전환 버튼이 있는 안내
+  if (/^Basic 요금제는 등록된 사업자/.test(String(msg || ""))) { window.__basicBlocked = true; return htProOnly(msg); }      // Basic 사업자 제한 → Pro 전환 버튼이 있는 안내
   if (htDocCapture && !ic) { htDocCapture.push({ err: true, msg: String(msg || "") }); return; }
   let bg = document.getElementById("faAlert");
   if (!bg) {
@@ -4249,7 +4249,9 @@ async function htHandleAllDocs(all) {
     const todo = GROUPS.map(([k, label, fn]) => ({ key: k, label, fn, list: files.filter((f, i) => types[i] === k) })).filter(g => g.list.length);
     todo.forEach(g => rows.push({ key: g.key, label: g.label, files: g.list.map(f => f.name).join(", "), st: "wait" }));
     htDocRender(rows);
+    window.__basicBlocked = false;
     for (const g of todo) {
+      if (window.__basicBlocked) break;                // Basic — 등록된 사업자가 아닌 서류면 나머지도 읽지 않음
       const row = rows.find(r => r.key === g.key);
       row.st = "now"; htDocRender(rows);
       const from = cap.length;
@@ -4270,6 +4272,11 @@ async function htHandleAllDocs(all) {
     btn.disabled = false; btn.innerHTML = btnHtml;
     htDocRender(rows, true);
     try { htDocVerifyRender(before, sink); } catch (e) { console.warn(e); }
+  }
+  if (window.__basicBlocked) {                         // 다른 사업자 서류 → 채운 값을 되돌리고 진행 창 닫기
+    window.__basicBlocked = false;
+    try { htFillForm(before); } catch (e) {}
+    document.getElementById("htDocModal").style.display = "none";
   }
 }
 // 안내 창 아래 — 서류로 바뀐 핵심 값 + 이상값 목록

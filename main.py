@@ -1481,6 +1481,8 @@ operating_income(영업이익), interest_expense(이자비용), net_income(당�
         _fin_years(data)
     # 구독 → 전체 공개 / 예전 충전분이 있으면 1건 차감 후 전체 공개 / 둘 다 없으면 무료(일부 공개)
     if not consume:
+        if isinstance(data, dict):
+            _basic_doc_check(user, data.get("business_number"))
         return {"data": data}
     if subscribed and isinstance(data, dict) and _biz_digits(data.get("business_number")):
         if await run_in_threadpool(user_plan_tier, db, user) == "basic":       # Basic은 등록된 사업자만
@@ -3324,6 +3326,16 @@ def _basic_reg_biz(user) -> str:
         db.close()
 
 
+def _basic_doc_check(user, bn):
+    """Basic — 서류에서 읽은 사업자번호가 등록된 사업자와 다르면 막는다 (번호가 없으면 통과)"""
+    got = _re2.sub(r"\D", "", str(bn or ""))
+    if len(got) != 10:
+        return
+    reg = _basic_reg_biz(user)
+    if len(reg) == 10 and reg != got:
+        raise HTTPException(status_code=403, detail=_basic_only_msg(reg))
+
+
 def _basic_auth_guard(user, fill, d=None):
     """Basic은 등록된 사업자 1곳만 — 인증으로 불러온 사업장이 등록된 사업자와 다르면 바로 막는다.
     사업장이 여럿이면: 등록된 사업자가 목록에 있으면 그 사업장으로 바로 고르고(선택 창 없이), 없으면 막는다. 반환: 쓸 fill"""
@@ -4472,7 +4484,7 @@ INCALL_PROMPT = """아래는 정책자금 컨설팅 회사의 '인콜일지(상�
 - memo: ※ 추가사항에 적힌 상담 메모를 핵심만 3줄 이내로 요약 (분석에 참고할 사실 위주)
 
 JSON으로만 답하세요:
-{"biz_type":..,"company_name":..,"industry":..,"item":..,"industry2":..,"item2":..,"location":..,"founded":..,"years":[..],"ytd":..,"kcb":..,"nice":..,"co_kcb":..,"co_nice":..,"recovery":..,"arrears":..,"arrears_other":..,"loans":[..] 또는 null,"age":..,"career":..,"assets_note":..,"marital":..,"woman":..,"employees":..,"hire":..,"naeil":..,"umbrella":..,"export_amount":..,"factory":..,"smart_tech":..,"restart":..,"memo":..}"""
+{"biz_type":..,"company_name":..,"business_number":..,"industry":..,"item":..,"industry2":..,"item2":..,"location":..,"founded":..,"years":[..],"ytd":..,"kcb":..,"nice":..,"co_kcb":..,"co_nice":..,"recovery":..,"arrears":..,"arrears_other":..,"loans":[..] 또는 null,"age":..,"career":..,"assets_note":..,"marital":..,"woman":..,"employees":..,"hire":..,"naeil":..,"umbrella":..,"export_amount":..,"factory":..,"smart_tech":..,"restart":..,"memo":..}"""
 
 
 def _docx_text(b64):
@@ -4562,7 +4574,7 @@ GENERAL_DOC_PROMPT = """위에 업체(사업자) 관련 서류가 첨부돼 있�
 
 항목:
 - biz_type: 상호나 서류에 '(주)'·'주식회사'·'법인' 같은 법인 표기가 분명히 있으면 "corp", 개인사업자로 분명히 나오면 "personal", 모르면 null
-- company_name: 상호 / industry, item: 업태·종목 (두 번째가 있으면 industry2, item2)
+- company_name: 상호 / business_number: 사업자등록번호 숫자 10자리 (서류에 있을 때만) / industry, item: 업태·종목 (두 번째가 있으면 industry2, item2)
 - location: 사업장 소재지 시·도 하나 (서울,부산,대구,인천,광주,대전,울산,세종,경기,강원,충북,충남,전북,전남,경북,경남,제주 중)
 - founded: 개업(창업)년월 "YYYY-MM"
 - years: 연도별 매출 [{"year":2024,"sales":금액}] (올해 진행 중인 매출 제외) / ytd: 올해 현재까지 매출 {"year":..,"month":..,"sales":..}
@@ -4578,7 +4590,7 @@ GENERAL_DOC_PROMPT = """위에 업체(사업자) 관련 서류가 첨부돼 있�
 - 신분증 등 주민등록번호가 보이는 서류가 있어도 주민등록번호는 읽거나 적지 마세요.
 
 JSON으로만 답하세요:
-{"biz_type":..,"company_name":..,"industry":..,"item":..,"industry2":..,"item2":..,"location":..,"founded":..,"years":..,"ytd":..,"kcb":..,"nice":..,"loans":..,"members":..,"member_periods":..,"employees":..,"export_amount":..,"certs":..,"smart_tech":..,"woman":..}"""
+{"biz_type":..,"company_name":..,"business_number":..,"industry":..,"item":..,"industry2":..,"item2":..,"location":..,"founded":..,"years":..,"ytd":..,"kcb":..,"nice":..,"loans":..,"members":..,"member_periods":..,"employees":..,"export_amount":..,"certs":..,"smart_tech":..,"woman":..}"""
 
 
 _HT_MIN_WAGE = {2023: 9620, 2024: 9860, 2025: 10030, 2026: 10320}       # 시간당 최저임금 (단시간 60시간 미만 추정용)
@@ -4658,6 +4670,8 @@ async def extract_general(body: IncomeDocExtractRequest, user: models.User = Dep
             data["emp_keep"] = diff >= 0
     _founded_check(data)
     _people_check(data)
+    _basic_doc_check(user, data.get("business_number"))
+    data.pop("business_number", None) if not _re2.sub(r"\D", "", str(data.get("business_number") or "")) else None
     return {"data": data}
 
 
@@ -4914,7 +4928,10 @@ async def extract_income_doc(
         {"inline_data": {"mime_type": img.mime or "image/jpeg", "data": img.data}}
         for img in body.images
     ]
-    return {"data": await _extract_income_parts(image_parts)}
+    data = await _extract_income_parts(image_parts)
+    if isinstance(data, dict):
+        _basic_doc_check(user, data.get("business_number"))
+    return {"data": data}
 
 
 # ══════════════════════════════════════════════════════════════
