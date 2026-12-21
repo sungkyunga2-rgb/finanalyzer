@@ -6710,6 +6710,7 @@ async function htNpkiScan(dir, fresh) {
   await walk(dir, 0);
   if (!found.length) {
     htNpki.certs = [];
+    try { if (document.getElementById("htAuthStep5").style.display !== "none") { htRelayListRender(); alertError("이 폴더에서 인증서를 찾지 못했어요.\n안내된 경로의 NPKI 폴더(또는 USB의 NPKI 폴더)를 선택해 주세요."); } } catch (e) {}
     htNpkiRenderMsg(`이 폴더에서 인증서를 찾지 못했어요.<br>안내된 경로의 <b>NPKI</b> 폴더(또는 USB의 NPKI 폴더)를 선택해 주세요.<br><br><button type="button" class="ht-npki-btn" onclick="htNpkiConnect()">📂 다른 폴더 선택</button>`, true);
     return;
   }
@@ -6726,6 +6727,7 @@ async function htNpkiScan(dir, fresh) {
   htNpki.sel = uniq.length === 1 && ok.length === 1 ? uniq[0] : null;
   if (htNpki.sel) htCertFiles = { type: htNpki.sel.type, cert: htNpki.sel.cert, key: htNpki.sel.key };
   htNpkiRender();
+  try { if (document.getElementById("htAuthStep5").style.display !== "none") htRelayListRender(); } catch (e) {}
 }
 // 정렬: 기본 = 쓸 수 있는 것 먼저·만료일 늦은 순 / 머리글 누르면 그 열 기준 오름↔내림
 function htNpkiSorted() {
@@ -6866,6 +6868,42 @@ async function htRelayOpen() {   // 휴대폰: 번호 만들고 기다리기
   }, 2500);
 }
 
+// 보내기 화면의 인증서 목록 — 내 PC 인증서(NPKI) 목록에서 골라 보냄 (목록을 못 쓰는 환경은 파일 직접 선택)
+function htRelayListRender() {
+  const box = document.getElementById("htRelayList"), fw = document.getElementById("htRelayFileWrap");
+  if (!box) return;
+  const canList = (typeof htNpkiSupported === "function" && htNpkiSupported()) || (typeof htNpkiDirInputOk === "function" && htNpkiDirInputOk());
+  if (!canList) { box.innerHTML = ""; fw.style.display = ""; return; }
+  const list = (htNpki.certs || []).slice().sort((a, b) => (a.expired - b.expired) || ((b.notAfter ? b.notAfter.getTime() : 0) - (a.notAfter ? a.notAfter.getTime() : 0)));
+  const fmt = d => d && !isNaN(d) ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : "-";
+  if (!list.length) {
+    box.innerHTML = `<button type="button" class="ht-npki-btn" onclick="htRelayLoadList()">📂 내 PC 인증서 불러오기</button>
+      <div style="font-size:12.5px;color:#4f5d6e;margin:6px 0 8px;line-height:1.5;">처음 한 번 <b>NPKI</b> 폴더를 선택하면 인증서 목록이 나와요.</div>`;
+    fw.style.display = "none";
+    return;
+  }
+  htRelay.list = list;
+  box.innerHTML = `<div class="ht-npki-scroll" style="max-height:240px;"><table class="ht-npki-table"><colgroup><col style="width:40%"><col style="width:30%"><col style="width:30%"></colgroup>
+    <thead><tr><th>사용자</th><th>발급기관</th><th>만료일</th></tr></thead><tbody>${list.map((c, i) => `
+    <tr class="${htRelay.files && htRelay.files.cert === c.cert ? "on" : ""}${c.expired ? " expired" : ""}" onclick="htRelayPickRow(${i})" title="${escapeHtml(c.name)}">
+      <td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.issuer || "-")}</td><td>${fmt(c.notAfter)}${c.expired ? " (만료)" : ""}</td></tr>`).join("")}</tbody></table></div>
+    <button type="button" style="font-size:12.5px;margin:8px 0 4px;background:none;border:0;padding:0;color:#185FA5;text-decoration:underline;cursor:pointer;font-family:inherit;" onclick="document.getElementById('htRelayFileWrap').style.display='';this.remove()">목록에 없으면 파일 직접 선택 ›</button>`;
+  fw.style.display = "none";
+}
+function htRelayPickRow(i) {
+  const c = (htRelay.list || [])[i]; if (!c) return;
+  if (c.expired) alertError("만료된 인증서예요. 갱신한 인증서를 선택해 주세요.");
+  htRelay.files = { type: c.type || "1", cert: c.cert, key: c.key || "", label: `✅ ${escapeHtml(c.name)}` };
+  htRelayListRender();
+}
+async function htRelayLoadList() {
+  if (typeof window.showDirectoryPicker !== "function") return htNpkiPickByInput();     // 고르면 목록이 채워지고 위 함수로 다시 그림
+  const dir = await htNpkiGetDir();
+  if (dir && typeof dir.queryPermission === "function") {
+    try { if ((await dir.queryPermission({ mode: "read" })) === "granted" || (await dir.requestPermission({ mode: "read" })) === "granted") return htNpkiScan(dir); } catch (e) {}
+  }
+  return htNpkiConnect();
+}
 function htRelaySendOpen() {   // PC: 보내기 화면 — 지금 고른 인증서가 있으면 그걸로
   htRelay.files = htCertReady(htCertFiles) ? Object.assign({}, htCertFiles, { label: "✅ 지금 선택한 인증서를 보내요<br><small>다른 인증서는 파일을 선택하세요</small>" }) : null;
   ["htRelayIn1", "htRelayIn2", "htRelayIn3"].forEach(id => document.getElementById(id).value = "");
@@ -6873,6 +6911,7 @@ function htRelaySendOpen() {   // PC: 보내기 화면 — 지금 고른 인증�
   document.getElementById("htRelayDrop").classList.toggle("ok", !!htRelay.files);
   document.getElementById("htRelayFiles").value = "";
   htAuthShow(5);
+  htRelayListRender();
   document.getElementById("htRelayIn1").focus();
 }
 async function htRelayPick(files) {
@@ -12304,6 +12343,8 @@ window.addEventListener("DOMContentLoaded", () => {
         <span>-</span><input id="htRelayIn3" class="ht-auth-input" inputmode="numeric" maxlength="4" placeholder="0000" />
       </div>
       <div class="ht-auth-label" style="margin-top:12px;">보낼 인증서</div>
+      <div id="htRelayList"></div>
+      <div id="htRelayFileWrap">
       <label class="ht-cert-drop" id="htRelayDrop">
         <input type="file" id="htRelayFiles" multiple accept=".der,.key,.pfx,.p12" onchange="htRelayPick(this.files)" />
         <div class="ht-cert-ic">📁</div>
@@ -12312,6 +12353,7 @@ window.addEventListener("DOMContentLoaded", () => {
       <div class="ht-cert-hint" style="margin-top:8px;color:#1f2937;font-weight:600;">인증서 위치 — 복사해서 파일 선택 창 주소창에 붙여넣으세요 (Mac은 <b>⌘ Cmd + Shift + G</b> 후 붙여넣기)</div>
       <div class="ht-npki-path" style="margin-top:4px;"><span style="font-size:12px;color:var(--text3);width:56px;flex:none;">Windows</span><code>%USERPROFILE%\AppData\LocalLow\NPKI\yessign\USER</code><button type="button" onclick="htCopyText('%USERPROFILE%\\AppData\\LocalLow\\NPKI\\yessign\\USER')">경로 복사</button></div>
       <div class="ht-npki-path" style="margin-top:4px;"><span style="font-size:12px;color:var(--text3);width:56px;flex:none;">Mac</span><code>~/Library/Preferences/NPKI/yessign/USER</code><button type="button" onclick="htCopyText('~/Library/Preferences/NPKI/yessign/USER')">경로 복사</button></div>
+      </div>
       <p class="ht-cert-hint">인증서는 이 PC에서 인증번호로 잠근 뒤 보내져요. 서버는 내용을 볼 수 없고, 휴대폰이 받으면 바로 지워져요.</p>
       <div style="display:flex;gap:8px;">
         <button type="button" class="btn" style="flex:1;" onclick="if(htRelayAnon||!token){htRelayAnon=false;htAuthClose();}else htAuthShow(1)">취소</button>
