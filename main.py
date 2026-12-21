@@ -3313,21 +3313,40 @@ def _basic_only_msg(reg):
     return "Basic 요금제는 등록된 사업자\n(" + _biz_fmt(d) + ")만 분석할 수 있어요.\n\n다른 업체를 분석하시려면\nPro 요금제를 이용해 주세요."
 
 
-def _basic_auth_guard(user, fill):
-    """Basic은 등록된 사업자 1곳만 — 인증으로 불러온 사업장이 등록된 사업자와 다르면 조회를 멈춘다
-    (입력 칸의 사업자번호는 Basic이면 고정돼 있어, 다른 사업장 자료가 등록된 번호로 분석되는 일을 막음)"""
-    got = _re2.sub(r"\D", "", str((fill or {}).get("business_number") or ""))
-    if len(got) != 10:
-        return
+def _basic_reg_biz(user) -> str:
+    """Basic 회원이면 등록된 사업자번호(10자리), 아니면 '' """
     db = SessionLocal()
     try:
         if user_plan_tier(db, user) != "basic":
-            return
-        reg = _re2.sub(r"\D", "", _basic_biz_of(db, user) or "")
+            return ""
+        return _re2.sub(r"\D", "", _basic_biz_of(db, user) or "")
     finally:
         db.close()
-    if len(reg) == 10 and reg != got:
+
+
+def _basic_auth_guard(user, fill, d=None):
+    """Basic은 등록된 사업자 1곳만 — 인증으로 불러온 사업장이 등록된 사업자와 다르면 바로 막는다.
+    사업장이 여럿이면: 등록된 사업자가 목록에 있으면 그 사업장으로 바로 고르고(선택 창 없이), 없으면 막는다. 반환: 쓸 fill"""
+    reg = _basic_reg_biz(user)
+    if len(reg) != 10:
+        return fill
+    lst = (fill or {}).get("_business_list") or []
+    if len(lst) > 1:
+        nums = [_re2.sub(r"\D", "", str(x.get("business_number") or "")) for x in lst]
+        if reg not in nums:
+            raise HTTPException(status_code=403, detail=_basic_only_msg(reg))
+        if _re2.sub(r"\D", "", str(fill.get("business_number") or "")) != reg and d is not None:
+            nf = _safe(_hy_parse_245, d, reg, default={}) or {}
+            if nf:
+                if fill.get("location") and not nf.get("location"):
+                    nf["location"] = fill["location"]
+                fill = nf
+        fill["_business_list"] = []                      # Basic은 고를 필요 없음 → 선택 창 안 띄움
+        return fill
+    got = _re2.sub(r"\D", "", str((fill or {}).get("business_number") or ""))
+    if len(got) == 10 and got != reg:
         raise HTTPException(status_code=403, detail=_basic_only_msg(reg))
+    return fill
 
 
 async def _hy_cert_start(body, user):
@@ -3360,8 +3379,9 @@ async def _hy_cert_start(body, user):
         raise HTTPException(status_code=400, detail=f"공동인증서 인증에 실패했습니다: {(msg or '')[:120]}")
     d = _hy_data(j)
     fill = _safe(_hy_parse_245, d, biz, default={}) or {}
-    if len(fill.get("_business_list") or []) <= 1:
-        _basic_auth_guard(user, fill)
+    fill = _basic_auth_guard(user, fill, d)
+    if len(_re2.sub(r"\D", "", str(fill.get("business_number") or ""))) == 10 and not (fill.get("_business_list") or [])[1:]:
+        biz = _re2.sub(r"\D", "", str(fill.get("business_number")))
     banks = [b for b in dict.fromkeys(body.banks or []) if b in BANK_NAMES][:6]
     job_id = uuid.uuid4().hex
     st = {"user_id": user.id, "login": login, "biz": biz, "phone": _re2.sub(r"\D", "", user.phone or ""), "t": _time.time(),
@@ -3598,13 +3618,15 @@ async def _hy_complete(body, user):
     if st.get("pre_location") and not fill.get("location"):
         fill["location"] = st["pre_location"]
     st["_closed245"] = [r for r in (d.get("bmanBscInfrInqrDVOList") or []) if isinstance(r, dict) and "폐업" in str(r.get("txprStatNm") or "")][:5]
-    if len(fill.get("_business_list") or []) > 1:            # 사업장이 여럿 → 서류 받기 전에 고르게 (같은 로그인 세션 그대로 이어서)
-        return _hy_await_pick(body.job, st, d, fill)
     try:
-        _basic_auth_guard(user, fill)
+        fill = _basic_auth_guard(user, fill, d)
     except HTTPException:
         _hy_live.pop(body.job, None)
         raise
+    if len(_re2.sub(r"\D", "", str(fill.get("business_number") or ""))) == 10 and not (fill.get("_business_list") or []):
+        st["biz"] = _re2.sub(r"\D", "", str(fill.get("business_number")))
+    if len(fill.get("_business_list") or []) > 1:            # 사업장이 여럿 → 서류 받기 전에 고르게 (같은 로그인 세션 그대로 이어서)
+        return _hy_await_pick(body.job, st, d, fill)
     _job_save(body.job, result={"got": ["사업자등록사항"] if fill else [], "failed": [], "doing": "부가세과세표준증명", "fill": fill})
     _spawn(_hy_collect(body.job, st, d.get("cookie") or "", fill))
     return {"status": "collecting", "job": body.job}
@@ -3670,7 +3692,7 @@ async def hy_pick(body: HyPickBody, user: models.User = Depends(get_current_user
             fill = nf
         st["biz"] = want
     try:
-        _basic_auth_guard(user, fill)
+        fill = _basic_auth_guard(user, fill, d)
     except HTTPException:
         _hy_live.pop(body.job, None)
         raise
