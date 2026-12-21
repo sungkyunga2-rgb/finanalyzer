@@ -5069,9 +5069,9 @@ function analyzeHometax(input, opts) {
   if (lv) {
     if (lv.vatYoy === null) vat = { level: "info", rows: vatRows, latest: lv, text: `${lv.year}년 매출 ${Math.round(lv.vat).toLocaleString("ko-KR")}원입니다. 전년도 자료를 함께 입력하면 증감 추이를 볼 수 있습니다.` };
     else if (lv.vatYoy <= -20) { vat = { level: "danger", rows: vatRows, latest: lv, text: `${lv.year}년 매출이 전년 대비 ${Math.abs(lv.vatYoy).toFixed(1)}% 크게 감소했습니다. 매출 감소 사유(일시적 요인인지)를 확인하고 소명 자료를 준비해야 합니다.` };
-      flags.push({ level: "danger", title: "매출 급감", text: vat.text }); }
+      flags.push({ level: "danger", title: "전년 대비 매출 감소", text: vat.text }); }
     else if (lv.vatYoy < 0) { vat = { level: "warn", rows: vatRows, latest: lv, text: `${lv.year}년 매출이 전년 대비 ${Math.abs(lv.vatYoy).toFixed(1)}% 감소했습니다.` };
-      flags.push({ level: "warn", title: "매출 감소", text: vat.text }); }
+      flags.push({ level: "warn", title: "전년 대비 매출 감소", text: vat.text }); }
     else vat = { level: "safe", rows: vatRows, latest: lv, text: `${lv.year}년 매출이 전년 대비 ${lv.vatYoy.toFixed(1)}% 증가했습니다.` };
   }
   // 매출 3년 연속 감소 — 연이은 세 해(예: 2023→2024→2025) 매출이 해마다 줄었을 때
@@ -5083,7 +5083,7 @@ function analyzeHometax(input, opts) {
       if (b.year === a.year + 1 && c.year === b.year + 1 && a.vat > b.vat && b.vat > c.vat) {
         const drop = Math.round((a.vat - c.vat) / a.vat * 100);
         ((opts && opts.limit && opts.limit.orgs) || []).forEach(o => { if (o.key !== "sojin" && o.key !== "miso") o.low_chance = true; });   // 소진공·미소금융 외 기관은 승인 가능성 낮음
-        flags.push({ level: "warn", title: "매출 3년 연속 감소",
+        flags.push({ level: "warn", title: "최근 3년 매출 감소",
           text: `${a.year}년부터 ${c.year}년까지 3년 연속 매출이 줄었습니다(누적 약 ${drop}% 감소). 심사에서 사업 지속성을 확인할 수 있으니 감소 사유와 회복 계획을 준비해 주세요.` });
       }
     }
@@ -5218,8 +5218,13 @@ function analyzeHometax(input, opts) {
       }
       if (!ks && !L0.available && d !== null) ks = d <= -40 ? "blocked" : d <= -25 ? "risk" : null;   // 한도 결과가 없을 때(무료 등)
     }
-    if (ks === "blocked") flags.push({ level: "danger", title: "매출 급감", text: d !== null && d < 0 ? `전년 대비 매출이 약 ${Math.round(-d)}% 줄어 자금신청에 제한이 있을 수 있습니다.` : "전년보다 매출이 크게 줄어 자금신청에 제한이 있을 수 있습니다." });
-    else if (ks === "risk") flags.push({ level: "warn", title: "매출 감소 주의", text: d !== null && d < 0 ? `전년보다 매출이 ${Math.round(-d)}% 줄어 한도가 줄었고, 심사에서도 불리할 수 있습니다.` : "전년보다 매출이 많이 줄어 한도가 줄었고, 심사에서도 불리할 수 있습니다." });
+    if (ks === "blocked" || ks === "risk") {
+      const same = flags.find(f => f.title === "전년 대비 매출 감소");      // 연도별 매출 비교 안내가 이미 있으면 결과만 덧붙임
+      const eff = ks === "blocked" ? "자금신청에 제한이 있을 수 있습니다." : "한도가 줄었고, 심사에서도 불리할 수 있습니다.";
+      if (same) { same.text += ` 이로 인해 ${eff}`; if (ks === "blocked") same.level = "danger"; }
+      else flags.push({ level: ks === "blocked" ? "danger" : "warn", title: "전년 대비 매출 감소",
+        text: d !== null && d < 0 ? `전년 대비 매출이 약 ${Math.round(-d)}% 줄어 ${eff}` : `전년보다 매출이 크게 줄어 ${eff}` });
+    }
   }
   if ((opts.limit || {}).est_borrow)
     flags.push({ level: "warn", title: "기대출 추정 반영", text: `재무제표에 차입금 항목이 없어 이자비용으로 기대출을 약 ${(opts.limit.est_borrow / 100000000).toFixed(1)}억원으로 추정해 한도에 반영했습니다. 실제 대출 내역을 입력하면 더 정확해집니다.` });
@@ -5268,6 +5273,13 @@ function analyzeHometax(input, opts) {
   if (input.factory === "own") prefs.push({ tag: "공장 자가", text: "공장 자가 보유 — 담보 활용 가능" });
   if (input.factory === "rent") prefs.push({ tag: "공장 임차", text: "공장 임차 사용" });
 
+  // 같은 제목(예: 전년 대비 매출 감소)이 여러 번 나오면 하나로 합침 — 더 심한 단계, 문구는 이어 붙임
+  for (let i = 0; i < flags.length; i++) for (let j = flags.length - 1; j > i; j--) {
+    if (flags[j].title !== flags[i].title) continue;
+    if (htLevelRank(flags[j].level) > htLevelRank(flags[i].level)) flags[i].level = flags[j].level;
+    if (flags[j].text && !flags[i].text.includes(flags[j].text)) flags[i].text = `${flags[i].text} ${flags[j].text}`;
+    flags.splice(j, 1);
+  }
   flags.sort((a, b) => htLevelRank(b.level) - htLevelRank(a.level));
   const worst = flags.length ? flags[0].level : "safe";
   const dangerN = flags.filter(f => f.level === "danger").length;
