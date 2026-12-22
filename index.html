@@ -965,7 +965,7 @@
 <style>
   /* 앱 시작 화면 (휴대폰에서 처음 켤 때 한 번) */
   #faSplash { position: fixed; inset: 0; z-index: 99999; background: #123f7a;      /* 안드로이드 앱 시작 화면(manifest background_color)과 같은 색 — 이어지듯 보이게 */
-    display: none; flex-direction: column; align-items: center; justify-content: center; transition: opacity .45s ease; }
+    display: none; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 14vh; transition: opacity .45s ease; }   /* 글자를 살짝 위로 — 눈에는 이쪽이 가운데로 보임 */
   .fa-splash-on #faSplash { display: flex; }
   #faSplash.out { opacity: 0; pointer-events: none; }
   #faSplash .sp-kr { font-family: 'Nanum Pen Script', cursive; font-size: 84px; line-height: 1; animation: faSpIn .7s ease both; }
