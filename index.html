@@ -12531,7 +12531,7 @@ window.addEventListener("DOMContentLoaded", () => {
   <div class="fn-box">
     <img id="faNoticeImg" alt="" />
     <div class="fn-btns">
-      <button type="button" id="faNoticeClose">닫기</button>
+      <button type="button" id="faNoticeClose">하루 동안 닫기</button>
       <button type="button" id="faNoticeGo">할인 받으러 가기</button>
     </div>
   </div>
@@ -12549,7 +12549,14 @@ window.addEventListener("DOMContentLoaded", () => {
     box.classList.remove("on");
     try { sessionStorage.setItem(KEY, "1"); if (hideToday) localStorage.setItem(KEY, today); } catch (e) {}
   }
-  document.getElementById("faNoticeClose").onclick = function () { close(false); };
+  document.getElementById("faNoticeClose").onclick = function () { close(true); };
+  function isSub() {                                    // 구독 회원에게는 할인 팝업을 보여주지 않음
+    try { if (typeof userHasSub !== "undefined" && userHasSub) return true; } catch (e) {}
+    try { return !!(typeof faTokGet === "function" && faTokGet()) && localStorage.getItem("fa_sub") === "1"; } catch (e) { return false; }
+  }
+  if (isSub()) return;
+  var subWatch = setInterval(function () { if (isSub()) { box.classList.remove("on"); clearInterval(subWatch); } }, 700);   // 로그인 상태를 나중에 받아도 닫힘
+  setTimeout(function () { clearInterval(subWatch); }, 15000);
   document.getElementById("faNoticeGo").onclick = function () {              // 구독 화면 — 3개월(25% 할인)으로 열기
     close(false);
     try { if (typeof setSubCycle === "function") setSubCycle("quarter"); } catch (e) {}
