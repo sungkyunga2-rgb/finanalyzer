@@ -7838,9 +7838,9 @@ async function htPushAskAfterSignup() {
   bg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9500;display:flex;align-items:center;justify-content:center;padding:16px;";
   bg.innerHTML = `<div style="background:#fff;border-radius:16px;padding:22px 20px;max-width:340px;width:100%;color:#1a1a18;text-align:center;">
     <div style="font-size:30px;margin-bottom:6px;">🔔</div>
-    <div style="font-size:16px;font-weight:700;margin-bottom:6px;">알림을 켜 두세요</div>
+    <div style="font-size:16px;font-weight:700;margin-bottom:6px;line-height:1.5;">알림 받기 신청 시<br>실시간 맞춤 공고를 받을 수 있습니다</div>
     <div style="font-size:14px;color:#4f5d6e;line-height:1.6;margin-bottom:16px;">소진공·정책자금 접수 일정과<br>지원금 소식을 바로 알려드려요.</div>
-    <button type="button" class="btn btn-primary btn-full" id="pa-ok">알림 켜기</button>
+    <button type="button" class="btn btn-primary btn-full" id="pa-ok">알림 받기</button>
     <button type="button" class="btn btn-full" style="margin-top:8px;border:none;color:#4f5d6e;" id="pa-later">나중에</button></div>`;
   document.body.appendChild(bg);
   bg.querySelector("#pa-later").onclick = () => bg.remove();
