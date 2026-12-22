@@ -12445,32 +12445,9 @@ window.addEventListener("DOMContentLoaded", () => {
   function dismissedRecently() {
     try { var t = parseInt(localStorage.getItem(KEY) || "0", 10); return Date.now() - t < 14 * 24 * 3600 * 1000; } catch (e) { return false; }
   }
-  // 예전 홈 화면 아이콘(github.io)으로 연 아이폰 — 새 주소로 넘어오면 앱 안의 인터넷 창으로 열리는데 '홈 화면 앱'으로 인식돼 배너가 안 뜸 → 한 번 안내
-  if (isIOS && standalone && new Date() < new Date("2027-03-01")) {
-    var MK = "fa_moved_notice";
-    var seen = false; try { seen = !!localStorage.getItem(MK); } catch (e) {}
-    if (!seen) setTimeout(function () {
-      try { localStorage.setItem(MK, "1"); } catch (e) {}
-      var bg = document.createElement("div");
-      bg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9600;display:flex;align-items:center;justify-content:center;padding:16px;";
-      var st = function (n, t) { return '<div style="display:flex;gap:8px;align-items:flex-start;margin-top:6px;"><span style="flex:0 0 20px;height:20px;border-radius:50%;background:#185FA5;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">' + n + '</span><span>' + t + '</span></div>'; };
-      bg.innerHTML = '<div style="background:#fff;border-radius:16px;padding:22px 20px;max-width:340px;width:100%;color:#1a1a18;">'
-        + '<div style="text-align:center;font-size:16px;font-weight:700;margin-bottom:6px;">피나가 업데이트되었어요</div>'
-        + '<div style="text-align:center;font-size:14px;color:#4f5d6e;line-height:1.6;margin-bottom:10px;">화면 위에 주소창이 보이면<br>예전 아이콘을 지우고 다시 설치해 주세요.</div>'
-        + '<div style="font-size:14px;line-height:1.5;background:#f4f7fb;border-radius:10px;padding:10px 12px;">'
-        + st(1, '홈 화면의 피나 아이콘을 길게 눌러 <b>삭제</b>') + st(2, 'Safari에서 <b>fina.co.kr</b> 열기') + st(3, '<b>□↑ 공유</b> → <b>홈 화면에 추가</b>') + '</div>'
-        + '<button type="button" class="btn btn-primary btn-full" style="margin-top:14px;">확인</button></div>';
-      document.body.appendChild(bg);
-      bg.querySelector("button").onclick = function () { bg.remove(); };
-    }, 1500);
-  }
   if (standalone || !mobile || /KAKAOTALK|\bLine\//i.test(ua)) return;
 
   var banner = document.getElementById("pwaBanner"), btn = document.getElementById("pwaInstallBtn");
-  if (new Date() < new Date("2027-03-01")) {                   // 주소 변경(github.io → fina.co.kr) 안내 기간 — 예전 홈 화면 아이콘은 인터넷 창으로 열림
-    document.getElementById("pwaBannerTitle").innerHTML = "피나가 업데이트되었어요";
-    document.getElementById("pwaBannerSub").innerHTML = "예전 아이콘은 지우고<br>다시 설치해 주세요.";
-  }
   var guide = document.getElementById("pwaGuide"), card = document.getElementById("pwaGuideCard");
   var steps = document.getElementById("pwaGuideSteps"), arrow = document.getElementById("pwaGuideArrow");
   function hideBanner() { banner.style.display = "none"; }
