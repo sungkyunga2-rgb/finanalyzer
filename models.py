@@ -271,6 +271,7 @@ class WatchBiz(Base):
     biz_type = Column(String(16), default="")           # corp / personal
     location = Column(String(16), default="")           # 시·도 (서울, 경기 …)
     founded = Column(String(10), default="")            # 창업년월 YYYY-MM
+    industry = Column(String(200), default="")          # 업태·종목 (맞춤 공고 업종 비교용)
     grant_checked_at = Column(DateTime, nullable=True)  # 이 시각 이후 올라온 공고만 알림
     recheck_key = Column(String(16), default="")        # 마지막으로 재점검 안내한 신고 시기 (예: 2026-07)
     created_at = Column(DateTime, default=datetime.utcnow)

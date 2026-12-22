@@ -108,6 +108,9 @@ def run_auto_migration():
         "is_member": "INTEGER DEFAULT 0",
         "created_at": "TIMESTAMP",
     })
+    add_missing_columns("watch_biz", {
+        "industry": "VARCHAR DEFAULT ''",
+    })
     add_missing_columns("promo_uses", {
         "promo_id": "INTEGER",
         "user_id": "INTEGER",
@@ -8739,6 +8742,7 @@ def announcements(db: Session = Depends(get_db)):
     except Exception as e:
         print(f"[kstartup] 오류: {e!r}")
     items.sort(key=lambda it: (it.get("end") or "9999-99-99", it.get("begin") or ""))
+    items = [dict(it, regions=it.get("regions") or _title_regions(it.get("title")), cond=_grant_cond(it)) for it in items]
     try:
         semas = _semas_items(db)
     except Exception as e:
@@ -8930,6 +8934,7 @@ def _watch_upsert(db, user, tier, inp):
     w.biz_type = "corp" if inp.get("biz_type") == "corp" else "personal"
     w.location = _sido(_ht_s(inp.get("location"))) or _ht_s(inp.get("location"))[:16]
     w.founded = _ht_s(inp.get("founded"))[:10]
+    w.industry = _biz_industry_text(inp)
     w.updated_at = now
     db.commit()
     rows = q.order_by(models.WatchBiz.updated_at.desc()).all()
@@ -8940,6 +8945,69 @@ def _watch_upsert(db, user, tier, inp):
     return True
 
 
+# ── 맞춤 공고 조건 — 공고명·지원대상 문구에 적힌 업종·업력·법인 조건 (적혀 있지 않으면 거르지 않음) ──
+_BIZ_SECTOR = {   # 업체 업태·종목 → 업종
+    "제조": r"제조|가공|생산",
+    "음식": r"음식|외식|요식|식당|주점|카페|커피|제과|베이커리|치킨|분식|한식|중식|일식|양식",
+    "도소매": r"도매|소매|도소매|판매|유통|전자상거래|통신판매|쇼핑|무역",
+    "IT": r"정보통신|소프트웨어|프로그램|시스템|IT|앱|플랫폼|데이터|인공지능|컴퓨터|정보처리|웹|SW",
+    "건설": r"건설|건축|인테리어|시공|공사|토목",
+    "관광": r"관광|숙박|여행|호텔|펜션|모텔|캠핑",
+    "농수산": r"농업|어업|임업|축산|농산|수산|작물|재배|양식업|영농|원예",
+    "운수": r"운수|운송|물류|화물|택배|창고",
+    "콘텐츠": r"콘텐츠|영상|출판|게임|방송|웹툰|음반|광고|디자인|공연|문화|예술",
+    "바이오": r"바이오|의료기기|의약|제약|화장품|헬스케어",
+}
+_GRANT_SECTOR = {   # 공고명·지원대상 → 대상 업종 (지원 내용이 아닌 대상 업종으로 쓰이는 말만)
+    "제조": r"제조|뿌리기업|뿌리산업|스마트공장|소부장",
+    "음식": r"음식점|외식|요식",
+    "도소매": r"도소매|유통기업|유통업|전자상거래|이커머스|통신판매",
+    "IT": r"소프트웨어|SW\s*기업|정보통신|ICT\s*기업|IT\s*기업",
+    "건설": r"건설",
+    "관광": r"관광|숙박",
+    "농수산": r"농업|농식품|농어업|어업|수산|축산|임업|스마트팜",
+    "운수": r"물류|운수|운송",
+    "콘텐츠": r"콘텐츠|웹툰|게임|출판|방송영상",
+    "바이오": r"바이오|의료기기|제약",
+}
+
+
+def _biz_industry_text(inp):
+    return " ".join(_ht_s(inp.get(k)) for k in ("industry", "item", "industry2", "item2") if _ht_s(inp.get(k)))[:200]
+
+
+def _biz_sectors(text):
+    t = str(text or "")
+    return sorted(k for k, rx in _BIZ_SECTOR.items() if _re2.search(rx, t))
+
+
+def _grant_cond(it):
+    """공고 → {sec: 대상 업종, amin/amax: 업력(개월), corp: 법인 전용}"""
+    t = f"{it.get('title') or ''} {it.get('target') or ''}"
+    sec = sorted(k for k, rx in _GRANT_SECTOR.items() if _re2.search(rx, t))
+    amin = amax = None
+    for m in _re2.finditer(r"(?:창업|업력|설립)\s*(?:후\s*)?(\d{1,2})\s*년\s*(이내|이하|미만|이상|초과)"
+                           r"|(\d{1,2})\s*년\s*(이내|이하|미만)\s*(?:의\s*)?(?:창업|기업|스타트업|업체)", t):
+        n, op = int(m.group(1) or m.group(3)), m.group(2) or m.group(4)
+        if op in ("이내", "이하"):
+            amax = min(amax if amax is not None else 999, n * 12)
+        elif op == "미만":
+            amax = min(amax if amax is not None else 999, n * 12 - 1)
+        elif op == "이상":
+            amin = max(amin or 0, n * 12)
+        else:
+            amin = max(amin or 0, n * 12 + 1)
+    if amin is None and amax is None:
+        if _re2.search(r"초기\s*창업", t):
+            amax = 36
+        elif _re2.search(r"창업\s*도약|도약기", t):
+            amin, amax = 36, 84
+    tg = str(it.get("target") or "").strip()
+    corp = bool(_re2.match(r"(?:중소)?법인(?!\s*(?:및|·|,|/|과|와|또는))", tg) and "개인" not in tg) or \
+        bool(_re2.search(r"법인\s*(?:사업자|기업)?\s*(?:만|한정|에\s*한)", t))
+    return {"sec": sec, "amin": amin, "amax": amax, "corp": corp}
+
+
 def _watch_months(w, today):
     try:
         y, mo = int(w.founded[:4]), int(w.founded[5:7])
@@ -8948,19 +9016,32 @@ def _watch_months(w, today):
         return None
 
 
+_MATCH_FIELDS = ("금융", "기술", "인력", "수출", "내수", "경영")
+
+
 def _watch_match(w, it, today_s):
-    """업체에 맞는 공고 — 지역(전국 포함) + 금융, 업력 7년 미만이면 창업도. 예비창업 전용·마감 지난 공고 제외"""
+    """업체에 맞는 공고 — 지역(전국 포함) + 금융·기술·인력·수출·내수·경영, 업력 7년 미만이면 창업도.
+    공고에 적힌 업종·업력·법인 조건이 업체와 다르면 제외. 예비창업 전용·마감 지난 공고 제외"""
     if it.get("end") and it["end"] < today_s:
         return False
-    if it.get("regions") and w.location not in it["regions"]:
+    regs = it.get("regions") or _title_regions(it.get("title"))
+    if regs and w.location not in regs:
         return False
     months = _watch_months(w, datetime.strptime(today_s, "%Y-%m-%d").date())
     young = months is not None and months < 84
-    if it.get("field") == "금융":
+    if it.get("field") in _MATCH_FIELDS:
         pass
     elif it.get("field") == "창업" and young:
         pass
     else:
+        return False
+    c = it.get("cond") or _grant_cond(it)
+    if months is not None and ((c["amin"] is not None and months < c["amin"]) or (c["amax"] is not None and months > c["amax"])):
+        return False
+    if c["corp"] and (w.biz_type or "personal") != "corp":
+        return False
+    bs = _biz_sectors(getattr(w, "industry", "") or "")
+    if c["sec"] and bs and not set(c["sec"]) & set(bs):
         return False
     if _re2.search(r"예비\s*창업", it.get("title", "") + " " + it.get("target", "")):
         return False
@@ -8987,6 +9068,7 @@ def run_watch_alerts(db, force=False):
             items = _bizinfo_items(db) if BIZINFO_API_KEY else []
         except Exception:
             items = _BIZINFO_MEM["items"] or []
+        items = [dict(it, regions=it.get("regions") or _title_regions(it.get("title")), cond=_grant_cond(it)) for it in items]
         by_user = {}
         for w in db.query(models.WatchBiz).all():
             by_user.setdefault(w.user_id, []).append(w)
@@ -9041,7 +9123,7 @@ def watch_list(with_history: bool = False, user: models.User = Depends(get_curre
     import json as _j
     rows = db.query(models.WatchBiz).filter(models.WatchBiz.user_id == user.id).order_by(models.WatchBiz.updated_at.desc()).all()
     items = [{"id": w.id, "company_name": w.company_name, "business_number": _biz_fmt(w.business_number or ""), "location": w.location,
-              "founded": w.founded or ""} for w in rows]
+              "founded": w.founded or "", "biz_type": w.biz_type or "personal", "sectors": _biz_sectors(w.industry or "")} for w in rows]
     if with_history:
         seen = {(_biz_digits(i["business_number"]) or i["company_name"]) for i in items}
         for h in db.query(models.AnalysisHistory).filter(models.AnalysisHistory.user_id == user.id, models.AnalysisHistory.source_type == "hometax") \
@@ -9056,7 +9138,8 @@ def watch_list(with_history: bool = False, user: models.User = Depends(get_curre
                 continue
             seen.add(key)
             items.append({"id": f"h{h.id}", "company_name": _ht_s(inp.get("company_name")) or "업체", "business_number": _biz_fmt(_biz_digits(inp.get("business_number"))),
-                          "location": loc, "founded": _ht_s(inp.get("founded"))[:10]})
+                          "location": loc, "founded": _ht_s(inp.get("founded"))[:10],
+                          "biz_type": "corp" if inp.get("biz_type") == "corp" else "personal", "sectors": _biz_sectors(_biz_industry_text(inp))})
             if len(items) >= 100:
                 break
     return {"items": items}

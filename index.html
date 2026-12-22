@@ -9346,12 +9346,14 @@ async function htGrFromHash() {
 }
 window.addEventListener("hashchange", () => { if (/^#grants\?/.test(location.hash)) htGrFromHash(); });   // 앱이 이미 열려 있을 때
 
-// (업체명) 맞춤 공고 — 알림 받는 업체(구독 회원) 또는 지금 분석 중인 업체 기준: 지역(전국 포함) + 금융, 업력 7년 미만이면 창업
+// (업체명) 맞춤 공고 — 알림 받는 업체(구독 회원) 또는 지금 분석 중인 업체 기준: 지역(전국 포함) + 금융·기술·인력·수출·내수·경영, 업력 7년 미만이면 창업.
+//  공고에 적힌 업종·업력·법인 조건(서버가 cond로 붙여 줌)이 업체와 다르면 제외
 async function htGrMineLoad() {
   let list = [];
   if (token) { try { list = (await api("GET", "/watch/list?with_history=1")).items || []; } catch (e) {} }
   if (!list.length) {
-    try { const f = htReadForm(); if (f.company_name && f.location) list = [{ id: "form", company_name: f.company_name, location: f.location, founded: f.founded || "" }]; } catch (e) {}
+    try { const f = htReadForm(); if (f.company_name && f.location) list = [{ id: "form", company_name: f.company_name, location: f.location, founded: f.founded || "",
+      biz_type: f.biz_type || "personal", sectors: htBizSectors([f.industry, f.item, f.industry2, f.item2].filter(Boolean).join(" ")) }]; } catch (e) {}
   }
   htGr.mine = list;
   const wrap = document.getElementById("gr-mine-wrap"), sel = document.getElementById("gr-mine-biz");
@@ -9365,11 +9367,25 @@ function htGrMineName() {
   const w = (htGr.mine || [])[Number(document.getElementById("gr-mine-biz").value) || 0];
   document.getElementById("gr-mine-name").textContent = w ? (w.company_name || "내 업체") : "";
 }
+// 업체 업태·종목 → 업종 (서버 _BIZ_SECTOR 와 같게)
+const HT_BIZ_SECTOR = {
+  "제조": /제조|가공|생산/, "음식": /음식|외식|요식|식당|주점|카페|커피|제과|베이커리|치킨|분식|한식|중식|일식|양식/,
+  "도소매": /도매|소매|도소매|판매|유통|전자상거래|통신판매|쇼핑|무역/, "IT": /정보통신|소프트웨어|프로그램|시스템|IT|앱|플랫폼|데이터|인공지능|컴퓨터|정보처리|웹|SW/,
+  "건설": /건설|건축|인테리어|시공|공사|토목/, "관광": /관광|숙박|여행|호텔|펜션|모텔|캠핑/, "농수산": /농업|어업|임업|축산|농산|수산|작물|재배|양식업|영농|원예/,
+  "운수": /운수|운송|물류|화물|택배|창고/, "콘텐츠": /콘텐츠|영상|출판|게임|방송|웹툰|음반|광고|디자인|공연|문화|예술/, "바이오": /바이오|의료기기|의약|제약|화장품|헬스케어/,
+};
+function htBizSectors(t) { return Object.keys(HT_BIZ_SECTOR).filter(k => HT_BIZ_SECTOR[k].test(t || "")); }
+const HT_GR_MATCH_FIELDS = ["금융", "기술", "인력", "수출", "내수", "경영"];
 function htGrMineMatch(it, w, today) {
   if (it.regions && it.regions.length && w.location && !it.regions.includes(w.location)) return false;
   const m = /^(\d{4})-(\d{2})/.exec(w.founded || ""), t = new Date(today);
   const months = m ? (t.getFullYear() - Number(m[1])) * 12 + (t.getMonth() + 1 - Number(m[2])) : null;
-  if (!(it.field === "금융" || (it.field === "창업" && months !== null && months < 84))) return false;
+  if (!(HT_GR_MATCH_FIELDS.includes(it.field) || (it.field === "창업" && months !== null && months < 84))) return false;
+  const c = it.cond || {};
+  if (months !== null && ((c.amin != null && months < c.amin) || (c.amax != null && months > c.amax))) return false;
+  if (c.corp && (w.biz_type || "personal") !== "corp") return false;
+  const bs = w.sectors || [];
+  if ((c.sec || []).length && bs.length && !c.sec.some(x => bs.includes(x))) return false;
   return !/예비\s*창업/.test(`${it.title || ""} ${it.target || ""}`);
 }
 function htGrDays(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
