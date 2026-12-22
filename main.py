@@ -2873,6 +2873,8 @@ async def _hyphen_post_raw(path, body, timeout, test):
     c = j.get("common") or {}
     if c.get("errYn") == "Y":
         print(f"[hyphen] {path} 실패 {c.get('errCd')}: {str(c.get('errMsg'))[:200]}")
+        if _hy_is_maint(c.get("errMsg")):
+            _HT_MAINT["t"] = _time.time()
     return j
 
 
@@ -2908,6 +2910,26 @@ def _hy_scrub_rrn(v, depth=0):
             else:
                 _hy_scrub_rrn(x, depth + 1)
     return v
+
+
+# 홈택스 점검·이용 시간 외 — 하이픈 오류 문구로 알아채서 안내 (최근 30분 안에 본 적 있으면 인증 창에도 표시)
+_HT_MAINT = {"t": 0.0}
+_HT_MAINT_RX = _re2.compile(r"점검|서비스\s*중단|일시\s*중단|중단\s*중|이용\s*시간|서비스\s*시간|운영\s*시간")
+
+
+def _hy_is_maint(msg):
+    return bool(msg) and bool(_HT_MAINT_RX.search(str(msg)))
+
+
+def _ht_off_hours():
+    h = (datetime.utcnow() + timedelta(hours=9)).hour
+    return h < 6 or h >= 22
+
+
+def _ht_maint_detail():
+    if _ht_off_hours():
+        return "지금은 홈택스 이용 시간이 아니라 자료를 불러올 수 없어요.\n매일 06:00~22:00에 다시 시도해 주세요."
+    return "지금 홈택스 점검 중이라 자료를 불러올 수 없어요.\n점검이 끝난 뒤 다시 시도해 주세요."
 
 
 def _hy_err(j):
@@ -3417,6 +3439,8 @@ async def _hy_cert_start(body, user):
     bad, msg = _hy_err(j)
     if bad:
         print(f"[hyphen] 인증서 로그인 실패: {msg}")
+        if _hy_is_maint(msg):
+            raise HTTPException(status_code=503, detail=_ht_maint_detail())
         if "비밀번호" in (msg or "") or "password" in (msg or "").lower():
             raise HTTPException(status_code=400, detail="인증서 비밀번호가 맞지 않습니다. 다시 확인해주세요.")
         if len(biz) != 10 and (_re2.search(r"\[B\d{4}\]", msg or "") or "bizNo" in (msg or "")):
@@ -3583,6 +3607,8 @@ async def _hy_start(body, user):
     j = await _hyphen_post(lp, dict(login, stepMode="step", step="init", **({"bizNo": biz} if biz else cert)))
     bad, msg = _hy_err(j)
     step_data = _hy_data(j).get("stepData")
+    if bad and _hy_is_maint(msg):
+        raise HTTPException(status_code=503, detail=_ht_maint_detail())
     if bad or not step_data:
         raise HTTPException(status_code=400, detail=f"본인 인증 요청에 실패했습니다: {msg or '인증 요청 정보를 받지 못했어요.'}")
     for k in [k for k, v in _hy_live.items() if _time.time() - v["t"] > 900]:
@@ -3654,6 +3680,10 @@ async def _hy_complete(body, user):
     if bad:
         mm = _re2.search(r'"msg"\s*:\s*"([^"]+)"', msg)              # 홈택스 원문(JSON)이 섞여 오면 사람이 읽을 문장만
         msg = (mm.group(1) if mm else _re2.sub(r"[{}\[\]\"]+.*$", "", msg) or msg).strip()[:120]
+        if _hy_is_maint(msg):
+            _hy_live.pop(body.job, None)
+            _job_save(body.job, "error", {"detail": _ht_maint_detail()})
+            raise HTTPException(status_code=503, detail=_ht_maint_detail())
         pending = any(k in msg for k in ("완료되지", "미완료", "대기", "진행 중", "진행중", "승인되지", "인증 전", "20초"))
         fatal = st["tries"] >= 3 or not pending
         if fatal:                               # 인증 정보가 이미 쓰였거나 요청값 문제 → 같은 인증으로는 다시 안 됨
@@ -9605,6 +9635,12 @@ def _refund_check(db, user):
     pending = db.query(models.RefundRequest).filter(models.RefundRequest.user_id == user.id, models.RefundRequest.status == "pending").count()
     sub = db.query(models.Subscription).filter(models.Subscription.user_id == user.id).first()
     return {"items": items, "pending": pending, "sub_status": (sub.status if sub else "")}
+
+
+@app.get("/hometax/status")
+def hometax_status():
+    """인증 창 안내용 — 이용 시간 외(22:00~06:00) / 최근 30분 안에 홈택스 점검 오류를 받았는지"""
+    return {"off_hours": _ht_off_hours(), "maint": _time.time() - _HT_MAINT["t"] < 1800}
 
 
 @app.get("/support/faq")

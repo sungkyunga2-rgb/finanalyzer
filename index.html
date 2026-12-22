@@ -7670,8 +7670,19 @@ function htMergeForm(inc) {
   return merged;
 }
 
+// 홈택스 이용 시간 외(22:00~06:00)·점검 중이면 인증 창 위에 안내 (서버가 최근 30분 안에 점검 오류를 받았는지 알려줌)
+async function htMaintCheck() {
+  const el = document.getElementById("htMaintNote");
+  if (!el) return;
+  const h = new Date(Date.now() + 9 * 3600 * 1000).getUTCHours();
+  let off = h < 6 || h >= 22, maint = false;
+  try { const d = await api("GET", "/hometax/status"); off = !!d.off_hours; maint = !!d.maint; } catch (e) {}
+  el.innerHTML = off ? "지금은 홈택스 이용 시간이 아니라<br>일부 서류를 불러오지 못할 수 있어요." : maint ? "지금 홈택스 점검 중일 수 있어<br>일부 서류를 불러오지 못할 수 있어요." : "";
+  el.style.display = el.innerHTML ? "" : "none";
+}
 function htStartAuto(mode) {
   htAuthOpen();
+  htMaintCheck();
   document.getElementById("htLoanNote").style.display = "none";
   const w = document.getElementById("htBankWrap"), home = document.getElementById("htBankHome");
   if (w && home && w.nextSibling !== home) home.parentNode.insertBefore(w, home);   // 일반 인증: 은행 선택은 비밀번호 위
@@ -7680,6 +7691,7 @@ function htStartAuto(mode) {
 function htLoanOpen() {
   if (!token) { showPage("login"); return; }
   htAuthOpen();
+  htMaintCheck();
   htAuthTab("cert");
   document.getElementById("htLoanNote").style.display = "";
   const top = document.getElementById("htBankTop"), w = document.getElementById("htBankWrap");
@@ -12234,6 +12246,7 @@ window.addEventListener("DOMContentLoaded", () => {
     <button type="button" class="ht-auth-x" onclick="htAuthClose()" aria-label="닫기">×</button>
     <div id="htAuthStep1">
       <div class="ht-auth-title">🔐 본인 인증으로 자동 채우기</div>
+      <div id="htMaintNote" style="display:none;background:#fff7e6;border:1px solid #f5d08a;color:#8a5a00;border-radius:10px;padding:9px 12px;font-size:13.5px;line-height:1.55;margin:0 0 10px;"></div>
       <div class="ht-auth-tabs">
         <button type="button" id="htAuthTabSimple" class="on" onclick="htAuthTab('simple')"><b>📱 간편인증</b><small>개인사업자</small></button>
         <button type="button" id="htAuthTabCert" onclick="htAuthTab('cert')"><b>🔑 공동인증서</b><small>개인사업자 · 법인</small></button>
