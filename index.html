@@ -12403,8 +12403,8 @@ window.addEventListener("DOMContentLoaded", () => {
   <div style="display:flex;align-items:center;gap:10px;">
     <img src="icons/icon-192.png" alt="" style="width:40px;height:40px;border-radius:10px;flex-shrink:0;" />
     <div style="flex:1;min-width:0;line-height:1.5;">
-      <b>피나를 앱으로 설치하세요</b>
-      <div style="color:#4a4944;font-size:13px;">홈 화면에서 바로 열 수 있어요.</div>
+      <b id="pwaBannerTitle">피나를 앱으로 설치하세요</b>
+      <div id="pwaBannerSub" style="color:#4a4944;font-size:13px;">홈 화면에서 바로 열 수 있어요.</div>
     </div>
     <button type="button" id="pwaInstallBtn" style="background:#185FA5;color:#fff;border:none;border-radius:8px;padding:9px 14px;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap;">설치</button>
     <button type="button" id="pwaCloseBtn" aria-label="닫기" style="background:none;border:none;color:#6b6a65;font-size:20px;cursor:pointer;padding:0 2px;">×</button>
@@ -12448,6 +12448,10 @@ window.addEventListener("DOMContentLoaded", () => {
   if (standalone || !mobile || /KAKAOTALK|\bLine\//i.test(ua)) return;
 
   var banner = document.getElementById("pwaBanner"), btn = document.getElementById("pwaInstallBtn");
+  if (new Date() < new Date("2027-03-01")) {                   // 주소 변경(github.io → fina.co.kr) 안내 기간 — 예전 홈 화면 아이콘은 인터넷 창으로 열림
+    document.getElementById("pwaBannerTitle").innerHTML = "피나 주소가 fina.co.kr로 바뀌었어요";
+    document.getElementById("pwaBannerSub").innerHTML = "예전 아이콘은 지우고<br>다시 설치해 주세요.";
+  }
   var guide = document.getElementById("pwaGuide"), card = document.getElementById("pwaGuideCard");
   var steps = document.getElementById("pwaGuideSteps"), arrow = document.getElementById("pwaGuideArrow");
   function hideBanner() { banner.style.display = "none"; }
