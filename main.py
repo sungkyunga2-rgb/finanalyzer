@@ -634,7 +634,7 @@ def auth_google(body: GoogleLoginBody, db: Session = Depends(get_db)):
 # ── 카카오 로그인 (REST: 인가 코드 → 서버에서 토큰 교환 → 이메일) ──────────
 KAKAO_REST_KEY = os.getenv("KAKAO_REST_KEY", "").strip()
 KAKAO_CLIENT_SECRET = os.getenv("KAKAO_CLIENT_SECRET", "").strip()
-KAKAO_REDIRECT_URIS = [u.strip() for u in (os.getenv("KAKAO_REDIRECT_URIS") or "https://sungkyunga2-rgb.github.io/finanalyzer/").split(",") if u.strip()]
+KAKAO_REDIRECT_URIS = [u.strip() for u in (os.getenv("KAKAO_REDIRECT_URIS") or "https://fina.co.kr/,https://sungkyunga2-rgb.github.io/finanalyzer/").split(",") if u.strip()]
 _kakao_tickets = {}        # 약관 동의 대기 — 인가 코드는 한 번만 쓸 수 있어 확인한 이메일을 잠시(10분) 보관
 
 
@@ -6635,7 +6635,7 @@ class ContactUsBody(BaseModel):
     report_pdf: Optional[str] = None    # 상담 신청 — 함께 보낸 리포트 PDF(base64). 노션에만 올리고 서버에는 저장 안 함
     incall_notes: list = []             # 상담 신청 — 인콜일지 '확인 필요 항목' (분석 화면의 주의 항목)
 
-SITE_URL = (os.getenv("SITE_URL") or "https://sungkyunga2-rgb.github.io/finanalyzer/").rstrip("/") + "/"
+SITE_URL = (os.getenv("SITE_URL") or "https://fina.co.kr/").rstrip("/") + "/"
 
 # ── 노션 연동: 상담 신청 → 신규고객 데이터베이스에 한 줄 + 토론에 리포트 이미지 ─────────────
 NOTION_TOKEN = os.getenv("NOTION_TOKEN", "").strip()
