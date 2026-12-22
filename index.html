@@ -12524,21 +12524,21 @@ window.addEventListener("DOMContentLoaded", () => {
   #faNotice img { display: block; width: 100%; height: auto; max-height: 62vh; object-fit: contain; background: #fff; }
   #faNotice .fn-btns { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #ecebe6; }
   #faNotice .fn-btns button { background: #fff; border: none; padding: 14px 8px; font-size: 15px; font-family: inherit; color: #55554f; cursor: pointer; }
-  #faNotice .fn-btns button + button { border-left: 1px solid #ecebe6; color: #1a1a18; font-weight: 700; }
+  #faNotice .fn-btns button + button { border-left: 1px solid #ecebe6; color: #185FA5; font-weight: 700; }
   @keyframes fnIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
 </style>
 <div id="faNotice" role="dialog" aria-modal="true" aria-label="공지">
   <div class="fn-box">
     <img id="faNoticeImg" alt="" />
     <div class="fn-btns">
-      <button type="button" id="faNoticeToday">오늘 하루 보지 않기</button>
       <button type="button" id="faNoticeClose">닫기</button>
+      <button type="button" id="faNoticeGo">할인 받으러 가기</button>
     </div>
   </div>
 </div>
 <script>
 (function () {
-  var FA_NOTICE = { id: "maint-20261209", img: "notice/maintenance.jpg", alt: "서비스 점검 안내 — 지금 피나는 점검 중이에요. 점검 중에는 일부 기능이 원활하지 않을 수 있어요." };
+  var FA_NOTICE = { id: "open-20261222", img: "notice/open.jpg", alt: "피나 정식오픈 25% 할인! 3개월 구독 시 적용돼요." };
   if (!FA_NOTICE) return;
   var KEY = "fa_notice_hide_" + FA_NOTICE.id;
   var today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);   // 한국 날짜
@@ -12550,7 +12550,12 @@ window.addEventListener("DOMContentLoaded", () => {
     try { sessionStorage.setItem(KEY, "1"); if (hideToday) localStorage.setItem(KEY, today); } catch (e) {}
   }
   document.getElementById("faNoticeClose").onclick = function () { close(false); };
-  document.getElementById("faNoticeToday").onclick = function () { close(true); };
+  document.getElementById("faNoticeGo").onclick = function () {              // 구독 화면 — 3개월(25% 할인)으로 열기
+    close(false);
+    try { if (typeof setSubCycle === "function") setSubCycle("quarter"); } catch (e) {}
+    try { showPage("charge"); window.scrollTo({ top: 0 }); } catch (e) {}
+    setTimeout(function () { try { if (typeof setSubCycle === "function") setSubCycle("quarter"); } catch (e) {} }, 600);
+  };
   img.alt = FA_NOTICE.alt;
   img.onload = function () { setTimeout(function () { box.classList.add("on"); }, 400); };
   img.src = FA_NOTICE.img;
