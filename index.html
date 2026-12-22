@@ -12412,7 +12412,7 @@ window.addEventListener("DOMContentLoaded", () => {
 </div>
 <!-- 설치 버튼을 눌렀는데 바로 설치할 수 없는 브라우저(아이폰 사파리 등)일 때 보여주는 안내 -->
 <div id="pwaGuide" style="display:none;position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.6);">
-  <div id="pwaGuideCard" style="position:absolute;left:16px;right:16px;background:#fff;border-radius:16px;padding:18px 18px 14px;box-shadow:0 10px 30px rgba(0,0,0,.25);">
+  <div id="pwaGuideCard" style="position:absolute;left:16px;right:16px;max-height:calc(100vh - 150px);overflow:auto;background:#fff;border-radius:16px;padding:18px 18px 14px;box-shadow:0 10px 30px rgba(0,0,0,.25);">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
       <img src="icons/icon-192.png" alt="" style="width:36px;height:36px;border-radius:9px;" />
       <b style="font-size:16px;">홈 화면에 피나 추가하기</b>
@@ -12490,7 +12490,7 @@ window.addEventListener("DOMContentLoaded", () => {
         list = [step(1, '오른쪽 위 <span class="pg-key">□↑</span> 공유 버튼'), step(2, '<b>홈 화면에 추가</b>'), step(3, '오른쪽 위 <b>추가</b>')];
         pos = "top-right";
       } else if (v >= 26) {
-        list = [step(1, '아래 주소창의 <span class="pg-key">≡</span> 버튼<br><span style="font-size:13px;color:#6b6a65;">(없으면 오른쪽 아래 <span class="pg-key">⋯</span>)</span>'), step(2, '<span class="pg-key">□↑</span> <b>공유</b>'), step(3, '<span class="pg-key">⊞</span> <b>홈 화면에 추가</b><br><span style="font-size:13px;color:#6b6a65;">(안 보이면 목록을 올리거나 <b>더 보기</b>)</span>'), step(4, '오른쪽 위 <b>추가</b>')];
+        list = [step(1, '주소창 <b>≡</b> 버튼' + '<img src="guide/ios-add-1.jpg" alt="" style="display:block;width:100%;max-width:210px;border-radius:8px;margin-top:4px;">'), step(2, '<b>공유</b>' + '<img src="guide/ios-add-2.jpg" alt="" style="display:block;width:100%;max-width:210px;border-radius:8px;margin-top:4px;">'), step(3, '<b>더 보기</b>' + '<img src="guide/ios-add-3.jpg" alt="" style="display:block;width:100%;max-width:210px;border-radius:8px;margin-top:4px;">'), step(4, '<b>홈 화면에 추가</b>' + '<img src="guide/ios-add-4.jpg" alt="" style="display:block;width:100%;max-width:210px;border-radius:8px;margin-top:4px;">'), step(5, '오른쪽 위 <b>추가</b>')];
         pos = "bottom-menu";
       } else {
         list = [step(1, '아래쪽 가운데 <span class="pg-key">□↑</span> 공유 버튼'), step(2, '목록을 위로 올려 <span class="pg-key">⊞</span> <b>홈 화면에 추가</b>'), step(3, '오른쪽 위 <b>추가</b>')];
