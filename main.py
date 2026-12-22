@@ -2616,6 +2616,28 @@ def _sido(addr):
     return ""
 
 
+# 공고명 속 지역 — '2027년 제주 창업…', '서귀포시 스타트업타운' 처럼 앞에 [ ] 표시 없이 지역이 들어간 경우
+_TITLE_CITY = {"서귀포": "제주", "제주": "제주", "춘천": "강원", "원주": "강원", "강릉": "강원", "속초": "강원", "청주": "충북", "충주": "충북", "제천": "충북",
+               "천안": "충남", "아산": "충남", "당진": "충남", "서산": "충남", "논산": "충남", "공주": "충남", "전주": "전북", "군산": "전북", "익산": "전북",
+               "목포": "전남", "여수": "전남", "순천": "전남", "광양": "전남", "나주": "전남", "포항": "경북", "구미": "경북", "경주": "경북", "안동": "경북",
+               "김천": "경북", "경산": "경북", "창원": "경남", "김해": "경남", "진주": "경남", "양산": "경남", "거제": "경남", "통영": "경남",
+               "수원": "경기", "성남": "경기", "용인": "경기", "고양": "경기", "부천": "경기", "안산": "경기", "화성": "경기", "평택": "경기", "시흥": "경기",
+               "파주": "경기", "김포": "경기", "안양": "경기", "남양주": "경기", "의정부": "경기", "하남": "경기", "광명": "경기", "판교": "경기"}
+_TITLE_SIDO = {"서울": "서울", "부산": "부산", "대구": "대구", "인천": "인천", "광주광역시": "광주", "대전": "대전", "울산": "울산", "세종": "세종", "경기": "경기",
+               "경기도": "경기", "강원": "강원", "충북": "충북", "충청북도": "충북", "충남": "충남", "충청남도": "충남", "전북": "전북", "전라북도": "전북",
+               "전남": "전남", "전라남도": "전남", "경북": "경북", "경상북도": "경북", "경남": "경남", "경상남도": "경남"}
+_TITLE_TAIL = r"(?=특별시|광역시|특별자치시|특별자치도|도(?![가-힣])|시(?![가-힣])|군(?![가-힣])|지역|권|형|소재|관내|\s|\)|\]|·|,|$)"
+
+
+def _title_regions(title):
+    t = str(title or "")
+    found = set()
+    for k, v in list(_TITLE_SIDO.items()) + list(_TITLE_CITY.items()):
+        if _re2.search(r"(?<![가-힣])" + _re2.escape(k) + _TITLE_TAIL, t):
+            found.add(v)
+    return sorted(found)
+
+
 def _split_biz(v):
     """'제조업, 도매업' / 줄바꿈 / '|' 로 나뉜 업태·종목 → 리스트"""
     return [x.strip() for x in _re2.split(r"[,\n|;]+", str(v or "")) if x.strip()]
@@ -8579,6 +8601,8 @@ def _bizinfo_item(r, field_code):
         regions = sorted({_sido(t) for t in tags if _sido(t)})
     if not regions and _sido(_bizinfo_clean(r.get("jrsdInsttNm"))):
         regions = [_sido(_bizinfo_clean(r.get("jrsdInsttNm")))]
+    if not regions:
+        regions = _title_regions(title)
     field = _bizinfo_clean(r.get("pldirSportRealmLclasCodeNm"), 20)
     if field not in BIZINFO_FIELDS.values():
         field = next((t for t in tags if t in BIZINFO_FIELDS.values()), "")
@@ -9181,12 +9205,13 @@ def _kst_parse(html):
         title = _bizinfo_clean(tit.group(1), 200)
         m0 = _re2.match(r"\s*\[([^\]]{2,8})\]", title)
         reg = (_sido(m0.group(1)) if m0 else "") or _sido(_re2.sub(r"^\([^)]*\)\s*", "", org))
+        regs = [reg] if reg else _title_regions(title)
         begin, end = val("시작일자")[:10], val("마감일자")[:10]
         out.append({"id": "kst" + sn.group(1), "title": title, "url": f"{KSTARTUP_LIST}?schM=view&pbancSn={sn.group(1)}",
                     "org": org[:60], "exec": "", "field": "창업", "target": "", "summary": "", "src": "K-Startup",
                     "kind": f"{agency} · {kind}".strip(" ·"), "period": f"{begin} ~ {end}" if begin or end else "",
                     "begin": begin if _re2.match(r"20\d{2}-\d{2}-\d{2}$", begin) else "", "end": end if _re2.match(r"20\d{2}-\d{2}-\d{2}$", end) else "",
-                    "always": False, "regions": [reg] if reg else [], "created": val("등록일자")[:10]})
+                    "always": False, "regions": regs, "created": val("등록일자")[:10]})
     return out
 
 
