@@ -12490,8 +12490,8 @@ window.addEventListener("DOMContentLoaded", () => {
         list = [step(1, '오른쪽 위 <span class="pg-key">□↑</span> 공유 버튼'), step(2, '<b>홈 화면에 추가</b>'), step(3, '오른쪽 위 <b>추가</b>')];
         pos = "top-right";
       } else if (v >= 26) {
-        list = [step(1, '오른쪽 아래 <span class="pg-key">⋯</span> 버튼'), step(2, '<span class="pg-key">□↑</span> <b>공유</b>'), step(3, '오른쪽 <span class="pg-key">∨</span> <b>더 보기</b>'), step(4, '목록에서 <span class="pg-key">⊞</span> <b>홈 화면에 추가</b>'), step(5, '오른쪽 위 <b>추가</b>')];
-        pos = "bottom-right";
+        list = [step(1, '아래 주소창의 <span class="pg-key">≡</span> 버튼<br><span style="font-size:13px;color:#6b6a65;">(없으면 오른쪽 아래 <span class="pg-key">⋯</span>)</span>'), step(2, '<span class="pg-key">□↑</span> <b>공유</b>'), step(3, '<span class="pg-key">⊞</span> <b>홈 화면에 추가</b><br><span style="font-size:13px;color:#6b6a65;">(안 보이면 목록을 올리거나 <b>더 보기</b>)</span>'), step(4, '오른쪽 위 <b>추가</b>')];
+        pos = "bottom-menu";
       } else {
         list = [step(1, '아래쪽 가운데 <span class="pg-key">□↑</span> 공유 버튼'), step(2, '목록을 위로 올려 <span class="pg-key">⊞</span> <b>홈 화면에 추가</b>'), step(3, '오른쪽 위 <b>추가</b>')];
         pos = "bottom-center";
@@ -12513,7 +12513,7 @@ window.addEventListener("DOMContentLoaded", () => {
       card.style.top = "90px"; arrow.style.top = "14px"; arrow.style.right = "18px"; arrow.textContent = "⬆";
     } else {
       card.style.bottom = "calc(110px + env(safe-area-inset-bottom))"; arrow.style.bottom = "calc(46px + env(safe-area-inset-bottom))"; arrow.textContent = "⬇";
-      if (pos === "bottom-right") arrow.style.right = "28px"; else { arrow.style.left = "50%"; arrow.style.marginLeft = "-16px"; }
+      if (pos === "bottom-right") arrow.style.right = "28px"; else if (pos === "bottom-menu") { arrow.style.left = "26%"; arrow.style.marginLeft = "-16px"; } else { arrow.style.left = "50%"; arrow.style.marginLeft = "-16px"; }
     }
     hideBanner();
     guide.style.display = "block";
