@@ -3251,7 +3251,7 @@ async def _hy_collect_run(job_id, st, cookie, fill):
             ec = int(_re2.sub(r"\D", "", str(d246.get("emplCnt") or "")) or -1)
         except ValueError:
             ec = -1
-        if ec >= 0:
+        if ec > 0:                               # 사업자등록 때 신고한 종업원수 — 0명은 대부분 등록 당시 값이라 쓰지 않음(직접 입력 받음)
             st["empl_cnt"] = ec
     # ⑤ 대표자 주민번호가 있으면(요청에만 쓰고 저장·로그 안 함): 휴폐업 조회(264, 같은 세션) → 응답 구조 로그 / 국민연금 인원(463, 승인 1번 더)
     closed245 = st.pop("_closed245", None) or []
