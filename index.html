@@ -12564,9 +12564,26 @@ window.addEventListener("DOMContentLoaded", () => {
   var today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);   // 한국 날짜
   try { if (localStorage.getItem(KEY) === today) return; } catch (e) {}
   var box = document.getElementById("faNotice"), img = document.getElementById("faNoticeImg");
-  function close(hideToday) {                            // [닫기]는 이번만 — 새로고침하거나 첫 화면으로 돌아오면 다시 뜸
+  // 팝업이 떠 있을 때 휴대폰 [뒤로] 버튼 → 화면 대신 팝업이 닫히게 (방문 기록에 한 칸 넣어 둠)
+  function open() {
+    if (box.classList.contains("on")) return;
+    box.classList.add("on");
+    try { if (!(history.state && history.state.faNotice)) history.pushState({ faNotice: 1 }, ""); } catch (e) {}
+  }
+  window.addEventListener("popstate", function () { box.classList.remove("on"); });
+  function dropState(cb) {                              // 버튼으로 닫으면 넣어 둔 기록도 빼기 (뒤로를 두 번 누르지 않게)
+    try {
+      if (history.state && history.state.faNotice) {
+        var h = function () { window.removeEventListener("popstate", h); setTimeout(function () { cb && cb(); }, 0); };
+        window.addEventListener("popstate", h); history.back(); return;
+      }
+    } catch (e) {}
+    cb && cb();
+  }
+  function close(hideToday, cb) {                       // [닫기]는 이번만 — 새로고침하거나 첫 화면으로 돌아오면 다시 뜸
     box.classList.remove("on");
     try { if (hideToday) localStorage.setItem(KEY, today); } catch (e) {}
+    dropState(cb);
   }
   function hiddenToday() { try { return localStorage.getItem(KEY) === today; } catch (e) { return false; } }
   document.getElementById("faNoticeClose").onclick = function () { close(true); };
@@ -12576,21 +12593,22 @@ window.addEventListener("DOMContentLoaded", () => {
     try { return !!(typeof faTokGet === "function" && faTokGet()) && localStorage.getItem("fa_sub") === "1"; } catch (e) { return false; }
   }
   if (isSub()) return;
-  var subWatch = setInterval(function () { if (isSub()) { box.classList.remove("on"); clearInterval(subWatch); } }, 700);   // 로그인 상태를 나중에 받아도 닫힘
+  var subWatch = setInterval(function () { if (isSub()) { if (box.classList.contains("on")) close(false); clearInterval(subWatch); } }, 700);   // 로그인 상태를 나중에 받아도 닫힘
   setTimeout(function () { clearInterval(subWatch); }, 15000);
   document.getElementById("faNoticeGo").onclick = function () {              // 구독 화면 — 3개월(25% 할인)으로 열기
-    close(false);
-    try { if (typeof setSubCycle === "function") setSubCycle("quarter"); } catch (e) {}
-    try { showPage("charge"); window.scrollTo({ top: 0 }); } catch (e) {}
-    setTimeout(function () { try { if (typeof setSubCycle === "function") setSubCycle("quarter"); } catch (e) {} }, 600);
+    close(false, function () {
+      try { if (typeof setSubCycle === "function") setSubCycle("quarter"); } catch (e) {}
+      try { showPage("charge"); window.scrollTo({ top: 0 }); } catch (e) {}
+      setTimeout(function () { try { if (typeof setSubCycle === "function") setSubCycle("quarter"); } catch (e) {} }, 600);
+    });
   };
   var shown = false;
   window.faNoticeAgain = function () {                  // 다른 메뉴에 갔다가 첫 화면으로 돌아오면 다시
     if (!shown || hiddenToday() || isSub() || box.classList.contains("on")) return;
-    setTimeout(function () { box.classList.add("on"); }, 300);
+    setTimeout(open, 300);
   };
   img.alt = FA_NOTICE.alt;
-  img.onload = function () { setTimeout(function () { if (!isSub()) { box.classList.add("on"); shown = true; } }, 400); };
+  img.onload = function () { setTimeout(function () { if (!isSub()) { open(); shown = true; } }, 400); };
   img.src = FA_NOTICE.img;
 })();
 </script>
