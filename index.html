@@ -12536,17 +12536,18 @@ window.addEventListener("DOMContentLoaded", () => {
   #faNotice.on { display: flex; }
   #faNotice .fn-box { width: 100%; max-width: 340px; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.3); animation: fnIn .25s ease both; }
   #faNotice img { display: block; width: 100%; height: auto; max-height: 62vh; object-fit: contain; background: #fff; }
-  #faNotice .fn-btns { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #ecebe6; }
-  #faNotice .fn-btns button { background: #fff; border: none; padding: 14px 8px; font-size: 15px; font-family: inherit; color: #55554f; cursor: pointer; }
-  #faNotice .fn-btns button + button { border-left: 1px solid #ecebe6; color: #185FA5; font-weight: 700; }
+  #faNotice .fn-btns { padding: 4px 16px 12px; text-align: center; }
+  #faNotice .fn-go { display: block; width: 100%; background: linear-gradient(90deg,#185FA5,#2e80d8); color: #fff; border: none; border-radius: 12px; padding: 14px 8px; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; box-shadow: 0 4px 12px rgba(24,95,165,.25); }
+  #faNotice .fn-links { margin-top: 10px; font-size: 13.5px; color: #8a8984; }
+  #faNotice .fn-links button { background: none; border: none; padding: 6px 8px; font-size: 13.5px; font-family: inherit; color: #6b6a65; cursor: pointer; }
   @keyframes fnIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
 </style>
 <div id="faNotice" role="dialog" aria-modal="true" aria-label="공지">
   <div class="fn-box">
     <img id="faNoticeImg" alt="" />
     <div class="fn-btns">
-      <button type="button" id="faNoticeClose">하루 동안 닫기</button>
-      <button type="button" id="faNoticeGo">할인 받으러 가기</button>
+      <button type="button" class="fn-go" id="faNoticeGo">할인 받으러 가기</button>
+      <div class="fn-links"><button type="button" id="faNoticeClose">하루 동안 닫기</button>·<button type="button" id="faNoticeX">닫기</button></div>
     </div>
   </div>
 </div>
@@ -12564,6 +12565,7 @@ window.addEventListener("DOMContentLoaded", () => {
     try { sessionStorage.setItem(KEY, "1"); if (hideToday) localStorage.setItem(KEY, today); } catch (e) {}
   }
   document.getElementById("faNoticeClose").onclick = function () { close(true); };
+  document.getElementById("faNoticeX").onclick = function () { close(false); };
   function isSub() {                                    // 구독 회원에게는 할인 팝업을 보여주지 않음
     try { if (typeof userHasSub !== "undefined" && userHasSub) return true; } catch (e) {}
     try { return !!(typeof faTokGet === "function" && faTokGet()) && localStorage.getItem("fa_sub") === "1"; } catch (e) { return false; }
