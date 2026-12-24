@@ -1410,6 +1410,10 @@
       #hometaxSection .ht-head { background:var(--surface2); font-size:14px; font-weight:600; color:var(--text1, #1a1a18); padding:12px 14px; display:flex; align-items:center; line-height:1.4; }
       #hometaxSection .ht-body { padding:10px 14px; display:flex; flex-direction:column; gap:8px; min-width:0; }
       #hometaxSection .ht-ind-line, #hometaxSection .ht-ind2-line { margin-bottom:10px; }
+  .ht-npki-step { display:flex; gap:8px; align-items:flex-start; margin-top:8px; font-size:13px; color:#4f5d6e; line-height:1.5; }
+  .ht-npki-step > span { flex:0 0 20px; height:20px; border-radius:50%; background:#185FA5; color:#fff; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; margin-top:1px; }
+  .ht-npki-step > div { flex:1; min-width:0; }
+  .ht-npki-step img { display:block; width:100%; max-width:340px; border:1px solid #e3e6ea; border-radius:8px; margin-top:6px; }
       #hometaxSection .ht-ind-add { background:none; border:1px dashed var(--border-strong); color:#185FA5; font-size:13.5px; font-weight:600; border-radius:8px; padding:6px 12px; margin:-2px 0 8px; cursor:pointer; font-family:inherit; }
       #hometaxSection .ht-ind-add:hover { background:#EBF2FA; }
       #hometaxSection .ht-ind-del { background:none; border:1px solid var(--border-strong); color:var(--text2); font-size:13.5px; border-radius:8px; padding:9px 10px; cursor:pointer; font-family:inherit; width:100%; }
@@ -6628,11 +6632,6 @@ async function htCopyText(t) {
   try { await navigator.clipboard.writeText(t); toast("경로를 복사했어요. 파일 선택 창 주소창에 붙여넣으세요."); }
   catch (e) { alertError("경로를 직접 입력해 주세요: " + t); }
 }
-async function htNpkiCopyPath() {
-  const t = document.getElementById("htNpkiPath").textContent;
-  try { await navigator.clipboard.writeText(t); toast("경로를 복사했어요. 폴더 선택 창 주소창에 붙여넣으세요."); }
-  catch (e) { alertError("경로를 직접 입력해 주세요: " + t); }
-}
 async function htNpkiInit() {   // 공동인증서 탭 열 때
   try { console.info("[npki]", { picker: typeof window.showDirectoryPicker, dirInput: htNpkiDirInputOk(), saved: !!htSavedCert(), ua: navigator.userAgent }); } catch (e) {}
   const box = document.getElementById("htNpkiBox"), fileBox = document.getElementById("htCertFileBox");
@@ -6703,9 +6702,21 @@ function htNpkiPickByInput() {
   document.body.appendChild(inp);
   inp.click();
 }
+// 인증서 폴더 경로를 클립보드에 — 폴더 창이 뜨기 전에 바로(동기) 복사해서 창이 떠도 남아 있게. 몇 번이든 붙여넣기 가능
+function htNpkiCopyPath(say) {
+  const t = document.getElementById("htNpkiPath").textContent;
+  let ok = false;
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:-1000px;opacity:0;";
+    document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove();
+  } catch (e) {}
+  try { navigator.clipboard && navigator.clipboard.writeText(t).catch(() => {}); } catch (e) {}
+  if (say) toast(ok ? "경로를 복사했어요. 폴더 선택 창 주소창에 붙여넣으세요." : "복사하지 못했어요. 주소창에 %USERPROFILE%\\AppData\\LocalLow\\NPKI 를 입력해 주세요.");
+}
 async function htNpkiConnect() {
   let dir;
-  try { navigator.clipboard.writeText(document.getElementById("htNpkiPath").textContent).catch(() => {}); } catch (e) {}   // 경로 자동 복사 → 주소창에 붙여넣기만
+  htNpkiCopyPath(false);                                 // 경로 자동 복사 → 주소창에 붙여넣기만
   if (typeof window.showDirectoryPicker !== "function") return htNpkiPickByInput();
   try { dir = await window.showDirectoryPicker({ id: "fina-npki", mode: "read" }); }
   catch (e) { if (e && e.name !== "AbortError") alertError("이 폴더는 열 수 없어요. 안내된 경로의 NPKI 폴더를 선택해 주세요."); return; }
@@ -12353,7 +12364,10 @@ window.addEventListener("DOMContentLoaded", () => {
             </div>
             <div id="htNpkiList" class="ht-npki-list"></div>
             <div id="htNpkiGuide" class="ht-npki-guide" style="display:none;">
-              <div class="ht-npki-sub" style="margin:0;">처음 한 번만 — 폴더 선택 창 위 주소창에 <b>Ctrl + V</b> → <b>Enter</b> → <b>폴더 선택</b> (인증서 폴더 위치가 자동으로 복사돼요)</div>
+              <div class="ht-npki-sub" style="margin:0 0 6px;"><b>처음 한 번만</b> — 인증서 폴더 위치는 자동으로 복사돼요</div>
+              <div class="ht-npki-step"><span>1</span><div>폴더 선택 창 맨 위 주소창을 누르고<br><b>Ctrl + V</b> → <b>Enter</b><img src="guide/npki-1.jpg?v=2" alt="" /></div></div>
+              <div class="ht-npki-step"><span>2</span><div>NPKI 폴더가 열리면 <b>[폴더 선택]</b><img src="guide/npki-2.jpg?v=2" alt="" /></div></div>
+              <button type="button" class="ht-npki-link" style="margin-top:6px;" onclick="htNpkiCopyPath(true)">📋 경로 다시 복사</button>
             </div>
             <code id="htNpkiPath" style="display:none;">%USERPROFILE%\AppData\LocalLow\NPKI</code>
           </div>
