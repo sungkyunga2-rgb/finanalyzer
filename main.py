@@ -803,7 +803,8 @@ def auth_naver(body: NaverLoginBody, db: Session = Depends(get_db)):
 def me(user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
     tier = user_plan_tier(db, user)
     _maybe_run_alerts()
-    return {"email": user.email, "credits": user.credits, "subscribed": bool(tier), "tier": tier, "basic_biz": _basic_biz_of(db, user), "basic_biz_next": _basic_biz_next(db, user), "has_password": _has_password(user), "marketing_agreed": bool(user.marketing_agreed_at),
+    return {"email": user.email, "credits": user.credits, "subscribed": bool(tier), "tier": tier, "basic_biz": _basic_biz_of(db, user), "basic_biz_next": _basic_biz_next(db, user),
+            "basic_biz_name": _basic_biz_name(db, user) if tier == "basic" else "", "has_password": _has_password(user), "marketing_agreed": bool(user.marketing_agreed_at),
             "company_name": user.company_name or "", "rep_name": user.rep_name or "", "phone": user.phone or "",
             "business_number": user.business_number or "", "need_profile": _need_profile(user), "can_incall": _can_incall(user),
             "nickname": user.nickname or "", "login_provider": (str(user.password_hash or "")[1:].split(":")[0] if str(user.password_hash or "").startswith("!") else "email")}
@@ -7596,6 +7597,22 @@ def me_change_basic_biz(body: BasicBizChangeBody, user: models.User = Depends(ge
     team.basic_biz, team.basic_biz_set_at = biz, datetime.utcnow()
     db.commit()
     return {"basic_biz": _biz_fmt(biz), "basic_biz_next": _basic_biz_next(db, user)}
+
+
+def _basic_biz_name(db: Session, user) -> str:
+    """Basic 등록 사업자의 상호 — 그 사업자번호로 분석한 가장 최근 이력의 상호 (서류에 상호만 있을 때 비교용)"""
+    try:
+        team, _m = get_membership(db, user)
+        biz = (team.basic_biz or "") if team else ""
+        if len(biz) != 10:
+            return ""
+        rows = db.query(models.AnalysisHistory).filter(models.AnalysisHistory.user_id == user.id).order_by(models.AnalysisHistory.id.desc()).limit(50).all()
+        for h in rows:
+            if _biz_digits(h.business_number) == biz and (h.company_name or "").strip():
+                return h.company_name.strip()
+    except Exception:
+        pass
+    return ""
 
 
 def _basic_biz_of(db: Session, user) -> str:

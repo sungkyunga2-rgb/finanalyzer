@@ -4293,7 +4293,20 @@ async function htHandleAllDocs(all) {
     window.__basicBlocked = false;
     try { htFillForm(before); } catch (e) {}
     document.getElementById("htDocModal").style.display = "none";
+    return;
   }
+  // Basic — 서류에 사업자번호 없이 상호만 있고, 등록된 사업자의 상호와 다르면 한 번 확인
+  try {
+    if (userTier === "basic" && userBasicBiz && userBasicBizName) {
+      const after = htReadForm();
+      const dn = String(after.company_name || "").trim(), bn = String(before.company_name || "").trim();
+      const docBiz = String(after.business_number || "").replace(/\D/g, ""), reg = String(userBasicBiz).replace(/\D/g, "");
+      if (dn && dn !== bn && htNameKey(dn) !== htNameKey(userBasicBizName) && (!docBiz || docBiz === reg)) {
+        const ok = await faAsk(htBasicAskMsg(dn, userBasicBiz), "네, 맞아요", "아니요");
+        if (!ok) { try { htFillForm(before); } catch (e) {} document.getElementById("htDocModal").style.display = "none"; }
+      }
+    }
+  } catch (e) { console.warn(e); }
 }
 // 안내 창 아래 — 서류로 바뀐 핵심 값 + 이상값 목록
 function htDocVerifyRender(before, serverMsgs) {
@@ -5714,6 +5727,27 @@ function htBasicBizLock() {
   document.querySelectorAll(".ht-biz-chg").forEach(b => { b.hidden = !lock; });
 }
 let userBasicBizNext = "";      // Basic 사업자를 다시 바꿀 수 있는 날 ("" = 지금 가능)
+let userBasicBizName = "";      // Basic 등록 사업자의 상호 (가장 최근 분석 기준)
+// 예/아니요 확인 창 — Promise<boolean>
+function faAsk(msg, okLabel, noLabel, ic) {
+  return new Promise(res => {
+    const bg = document.createElement("div");
+    bg.className = "fa-alert-bg"; bg.style.display = "flex";
+    bg.innerHTML = `<div class="fa-alert" role="alertdialog" aria-modal="true"><div class="fa-alert-ic">${ic || "🏢"}</div>
+      <div class="fa-alert-msg"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button type="button" class="btn btn-full" data-a="0">${noLabel || "아니요"}</button>
+      <button type="button" class="btn btn-full btn-primary" data-a="1">${okLabel || "네"}</button></div></div>`;
+    bg.querySelector(".fa-alert-msg").textContent = String(msg || "");
+    bg.querySelectorAll("button[data-a]").forEach(b => b.onclick = () => { bg.remove(); res(b.dataset.a === "1"); });
+    document.body.appendChild(bg);
+  });
+}
+// Basic 사업자 확인 문구
+function htBasicAskMsg(name, biz) {
+  const who = [name, biz].filter(Boolean).join(" ");
+  return `본인의 사업자가\n${who || "이 사업자"}\n맞으신가요?\n\nBasic 회원은 1개의 사업자만 조회할 수 있고,\n등록된 사업자는 30일 동안 변경할 수 없습니다.`;
+}
+const htNameKey = v => String(v || "").replace(/\(주\)|㈜|주식회사|\(유\)|유한회사|\s/g, "").toLowerCase();
 async function htBasicBizChange(ev) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
   if (userBasicBizNext) return alertError(`분석 사업자는 30일에 한 번 바꿀 수 있어요.\n${userBasicBizNext}부터 다시 바꿀 수 있어요.`, "📅");
@@ -7712,6 +7746,10 @@ function htLoanOpen() {
 async function doHometaxAnalyze() {
   if (!token) { showPage("login"); return; }
   const input = htReadForm();
+  // Basic — 처음 분석하는 사업자가 그대로 등록되므로 한 번 확인
+  if (userTier === "basic" && !userBasicBiz && String(input.business_number || "").replace(/\D/g, "").length === 10) {
+    if (!(await faAsk(htBasicAskMsg(input.company_name, input.business_number), "네, 맞아요", "아니요"))) return;
+  }
   input.__src = htAuthDone ? "auth" : "docs";      // 보완 포인트(재무제표 안내) 구분용
 
   const yrs = input.years.map(y => y.year).filter(Boolean);
@@ -11180,7 +11218,7 @@ async function refreshMe() {
     htSetHasPw(d.has_password);
     userCredits = d.credits;
     userCanIncall = !!d.can_incall;
-    userHasSub = !!d.subscribed; userTier = d.tier || ""; userBasicBiz = d.basic_biz || ""; userBasicBizNext = d.basic_biz_next || "";
+    userHasSub = !!d.subscribed; userTier = d.tier || ""; userBasicBiz = d.basic_biz || ""; userBasicBizNext = d.basic_biz_next || ""; userBasicBizName = d.basic_biz_name || "";
     localStorage.setItem("fa_credits", userCredits);
     if (d.phone !== undefined) { userPhone = d.phone || ""; try { localStorage.setItem("fa_phone", userPhone); } catch (e) {} }
     if (d.company_name) { userCompanyName = d.company_name; try { localStorage.setItem("fa_company", userCompanyName); } catch (e) {} }
