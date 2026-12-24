@@ -1409,6 +1409,7 @@
       #hometaxSection .ht-row:last-child { border-bottom:none; }
       #hometaxSection .ht-head { background:var(--surface2); font-size:14px; font-weight:600; color:var(--text1, #1a1a18); padding:12px 14px; display:flex; align-items:center; line-height:1.4; }
       #hometaxSection .ht-body { padding:10px 14px; display:flex; flex-direction:column; gap:8px; min-width:0; }
+      #hometaxSection .ht-ind-line, #hometaxSection .ht-ind2-line { margin-bottom:10px; }
       #hometaxSection .ht-ind-add { background:none; border:1px dashed var(--border-strong); color:#185FA5; font-size:13.5px; font-weight:600; border-radius:8px; padding:6px 12px; margin:-2px 0 8px; cursor:pointer; font-family:inherit; }
       #hometaxSection .ht-ind-add:hover { background:#EBF2FA; }
       #hometaxSection .ht-ind-del { background:none; border:1px solid var(--border-strong); color:var(--text2); font-size:13.5px; border-radius:8px; padding:9px 10px; cursor:pointer; font-family:inherit; width:100%; }
@@ -1599,20 +1600,22 @@
             <label class="ht-f"><span>대표자명</span><input type="text" id="ht-rep" placeholder="홍길동" /></label>
             <label class="ht-f"><span>사업자등록번호 <button type="button" class="ht-biz-chg" onclick="htBasicBizChange(event)" hidden>변경</button></span><input type="text" id="ht-biz" placeholder="123-45-67890" /></label>
           </div>
-          <div class="ht-line">
+          <div class="ht-line ht-ind-line">
             <label class="ht-f"><span>업태</span><input type="text" id="ht-industry" placeholder="제조업, 건설업" /></label>
             <label class="ht-f"><span>종목</span><input type="text" id="ht-item" placeholder="플라스틱 용기" /></label>
+          </div>
+          <div class="ht-line ht-ind2-line" id="ht-ind2-line" style="display:none;">
+            <label class="ht-f"><span>업태 2 <button type="button" class="ht-ind-x" onclick="event.preventDefault();htShowInd2(false)" aria-label="업태·종목 2 삭제">✕</button></span><input type="text" id="ht-industry2" placeholder="도매 및 소매업" /></label>
+            <label class="ht-f"><span>종목 2</span><input type="text" id="ht-item2" placeholder="전자상거래" /></label>
+          </div>
+          <button type="button" class="ht-ind-add" id="ht-ind2-add" onclick="htShowInd2(true)">+ 업태·종목 추가</button>
+          <div class="ht-line">
             <div class="ht-f"><span>창업년월</span>
               <div style="display:flex;gap:4px;">
                 <select id="ht-founded-y" onchange="htSyncFounded()" style="flex:1.3;"></select>
                 <select id="ht-founded-m" onchange="htSyncFounded()" style="flex:1;"></select>
               </div><input type="hidden" id="ht-founded" /></div>
             <label class="ht-f"><span>사업장 소재지</span><select id="ht-location"><option value="">지역 선택</option><option value="서울">서울</option><option value="부산">부산</option><option value="대구">대구</option><option value="인천">인천</option><option value="광주">광주</option><option value="대전">대전</option><option value="울산">울산</option><option value="세종">세종</option><option value="경기">경기</option><option value="강원">강원</option><option value="충북">충북</option><option value="충남">충남</option><option value="전북">전북</option><option value="전남">전남</option><option value="경북">경북</option><option value="경남">경남</option><option value="제주">제주</option></select></label>
-          </div>
-          <button type="button" class="ht-ind-add" id="ht-ind2-add" onclick="htShowInd2(true)">+ 업태·종목 추가</button>
-          <div class="ht-line ht-ind2-line" id="ht-ind2-line" style="display:none;">
-            <label class="ht-f"><span>업태 2 <button type="button" class="ht-ind-x" onclick="event.preventDefault();htShowInd2(false)" aria-label="업태·종목 2 삭제">✕</button></span><input type="text" id="ht-industry2" placeholder="도매 및 소매업" /></label>
-            <label class="ht-f"><span>종목 2</span><input type="text" id="ht-item2" placeholder="전자상거래" /></label>
           </div>
           <div class="ht-radios">
             <label><input type="radio" name="ht-biztype" value="personal" checked /> 개인사업자</label>
