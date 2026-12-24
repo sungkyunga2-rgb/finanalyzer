@@ -3124,6 +3124,7 @@ function showPage(name) {
     } catch (e) {}
   }
   if (name === "landing" && faPgCur && faPgCur !== "landing") try { window.faNoticeAgain && window.faNoticeAgain(); } catch (e) {}
+  if (name !== "landing") try { window.faNoticeHide && window.faNoticeHide(); } catch (e) {}      // 할인 팝업은 첫 화면에서만
   faPgCur = name;
   faBackBar(name);
   if (name === "login") faKeepInit();
@@ -12572,6 +12573,7 @@ window.addEventListener("DOMContentLoaded", () => {
     try { if (!(history.state && history.state.faNotice)) history.pushState({ faNotice: 1 }, ""); } catch (e) {}
   }
   window.addEventListener("popstate", function () { box.classList.remove("on"); });
+  window.faNoticeHide = function () { box.classList.remove("on"); };
   function dropState(cb) {                              // 버튼으로 닫으면 넣어 둔 기록도 빼기 (뒤로를 두 번 누르지 않게)
     try {
       if (history.state && history.state.faNotice) {
@@ -12606,10 +12608,10 @@ window.addEventListener("DOMContentLoaded", () => {
   var shown = false;
   window.faNoticeAgain = function () {                  // 다른 메뉴에 갔다가 첫 화면으로 돌아오면 다시
     if (!shown || hiddenToday() || isSub() || box.classList.contains("on")) return;
-    setTimeout(open, 300);
+    setTimeout(function () { if (typeof faPgCur === "undefined" || faPgCur === "landing") open(); }, 300);
   };
   img.alt = FA_NOTICE.alt;
-  img.onload = function () { setTimeout(function () { if (!isSub()) { open(); shown = true; } }, 400); };
+  img.onload = function () { setTimeout(function () { shown = true; if (!isSub() && (typeof faPgCur === "undefined" || faPgCur === null || faPgCur === "landing")) open(); }, 400); };
   img.src = FA_NOTICE.img;
 })();
 </script>
