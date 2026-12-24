@@ -12543,8 +12543,9 @@ window.addEventListener("DOMContentLoaded", () => {
   #faNotice img { display: block; width: 100%; height: auto; max-height: 62vh; object-fit: contain; background: #fff; }
   #faNotice .fn-btns { padding: 4px 16px 12px; text-align: center; }
   #faNotice .fn-go { display: block; width: 100%; background: linear-gradient(90deg,#185FA5,#2e80d8); color: #fff; border: none; border-radius: 12px; padding: 14px 8px; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; box-shadow: 0 4px 12px rgba(24,95,165,.25); }
-  #faNotice .fn-links { margin-top: 10px; font-size: 13.5px; color: #8a8984; }
-  #faNotice .fn-links button { background: none; border: none; padding: 6px 8px; font-size: 13.5px; font-family: inherit; color: #6b6a65; cursor: pointer; }
+  #faNotice .fn-links { margin-top: 8px; display: grid; grid-template-columns: 1fr 1px 1fr; align-items: center; }
+  #faNotice .fn-links i { width: 1px; height: 14px; background: #d8d7d2; }
+  #faNotice .fn-links button { background: none; border: none; padding: 8px 4px; font-size: 13.5px; font-family: inherit; color: #6b6a65; cursor: pointer; text-align: center; }
   @keyframes fnIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
 </style>
 <div id="faNotice" role="dialog" aria-modal="true" aria-label="공지">
@@ -12552,7 +12553,7 @@ window.addEventListener("DOMContentLoaded", () => {
     <img id="faNoticeImg" alt="" />
     <div class="fn-btns">
       <button type="button" class="fn-go" id="faNoticeGo">할인 받으러 가기</button>
-      <div class="fn-links"><button type="button" id="faNoticeClose">하루 동안 닫기</button>·<button type="button" id="faNoticeX">닫기</button></div>
+      <div class="fn-links"><button type="button" id="faNoticeClose">하루 동안 닫기</button><i></i><button type="button" id="faNoticeX">닫기</button></div>
     </div>
   </div>
 </div>
