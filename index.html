@@ -550,13 +550,13 @@
   .ht-rp-btn2 { width:100%; margin-top:10px; justify-content:center; font-weight:700; background:#fff; color:#185FA5; border:1.5px solid #185FA5; padding:11px; }
   .ht-rp-btn2.locked { color:var(--text2); border-color:var(--border); }
   .plan-cta { width:100%; margin-top:12px; justify-content:center; font-weight:700; background:var(--text); color:#fff; border-color:var(--text); }
-  .plan-card.featured .plan-cta { background:#FFD166; color:#123f7a; border-color:#FFD166; }
+  .plan-card.featured .plan-cta { background:linear-gradient(90deg,#FFC94D,#FFE08A); color:#123f7a; border-color:#FFD166; box-shadow:0 4px 12px rgba(255,201,77,.35); }
   /* Basic 카드 — 초록 계열로 Pro(파랑)와 구분 */
   .plan-card:not(.featured) { border-top:4px solid #0F6E56; }
   .plan-card:not(.featured):hover, .plan-card:not(.featured).selected { border-color:#0F6E56; }
   .plan-card:not(.featured).selected { box-shadow:0 0 0 3px rgba(15,110,86,.18); }
   .plan-card:not(.featured) .plan-name { color:#0F6E56; }
-  .plan-card:not(.featured) .plan-cta { background:#0F6E56; border-color:#0F6E56; color:#fff; }
+  .plan-card:not(.featured) .plan-cta { background:linear-gradient(90deg,#0B5E49,#1A9474); border-color:#0F6E56; color:#fff; box-shadow:0 4px 12px rgba(15,110,86,.25); }
   .sub-upgrade { margin-top:1rem; border-radius:14px; padding:14px 16px; color:#fff; background:linear-gradient(160deg, #123f7a 0%, #185FA5 100%); }
   .sub-upgrade .plan-feats { color:rgba(255,255,255,.85); }
   .sub-upgrade .plan-feats li.hi { color:#FFD166; }
@@ -564,7 +564,7 @@
   .sub-upgrade .plan-cycle { background:rgba(255,255,255,.15); border-color:rgba(255,255,255,.25); }
   .sub-upgrade .plan-cycle > span { color:rgba(255,255,255,.8); }
   .sub-upgrade .plan-cycle > span.on { background:#fff; color:#123f7a; }
-  .sub-upgrade .btn-primary { background:#FFD166; color:#123f7a; border-color:#FFD166; }
+  .sub-upgrade .btn-primary { background:linear-gradient(90deg,#FFC94D,#FFE08A); color:#123f7a; border-color:#FFD166; }
   /* Pro(인기) 카드 — 배경색으로 구분, 차별 기능은 강조색 */
   .plan-card.featured { background:linear-gradient(160deg, #123f7a 0%, #185FA5 100%); border-color:#185FA5; color:#fff; }
   .plan-card.featured:hover { border-color:#5fa3e8; }
@@ -584,7 +584,7 @@
   .plan-was { font-size:15px; color:var(--text3); text-decoration:line-through; margin-top:2px; }
   .plan-save { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
   .plan-save span { font-size:13px; font-weight:700; padding:3px 9px; border-radius:20px; }
-  .plan-save .off { background:#e5267a; color:#fff; }
+  .plan-save .off { background:linear-gradient(90deg,#e5267a,#ff5c8a); color:#fff; }
   .plan-save .won { background:#fde8f1; color:#c21d66; }
   .plan-common { list-style:none; margin:1rem 0 0; padding:0; font-size:13px; color:var(--text2); line-height:1.8; }
   .plan-common li::before { content:"✓ "; color:var(--success); font-weight:700; }
@@ -3119,6 +3119,7 @@ function showPage(name) {
       else if (faPgCur !== name) { faPgStack.push(faPgCur); history.pushState({ fa: name }, ""); }
     } catch (e) {}
   }
+  if (name === "landing" && faPgCur && faPgCur !== "landing") try { window.faNoticeAgain && window.faNoticeAgain(); } catch (e) {}
   faPgCur = name;
   faBackBar(name);
   if (name === "login") faKeepInit();
@@ -12558,12 +12559,12 @@ window.addEventListener("DOMContentLoaded", () => {
   var KEY = "fa_notice_hide_" + FA_NOTICE.id;
   var today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);   // 한국 날짜
   try { if (localStorage.getItem(KEY) === today) return; } catch (e) {}
-  try { if (sessionStorage.getItem(KEY)) return; } catch (e) {}                   // 이번 방문에 이미 닫음
   var box = document.getElementById("faNotice"), img = document.getElementById("faNoticeImg");
-  function close(hideToday) {
+  function close(hideToday) {                            // [닫기]는 이번만 — 새로고침하거나 첫 화면으로 돌아오면 다시 뜸
     box.classList.remove("on");
-    try { sessionStorage.setItem(KEY, "1"); if (hideToday) localStorage.setItem(KEY, today); } catch (e) {}
+    try { if (hideToday) localStorage.setItem(KEY, today); } catch (e) {}
   }
+  function hiddenToday() { try { return localStorage.getItem(KEY) === today; } catch (e) { return false; } }
   document.getElementById("faNoticeClose").onclick = function () { close(true); };
   document.getElementById("faNoticeX").onclick = function () { close(false); };
   function isSub() {                                    // 구독 회원에게는 할인 팝업을 보여주지 않음
@@ -12579,8 +12580,13 @@ window.addEventListener("DOMContentLoaded", () => {
     try { showPage("charge"); window.scrollTo({ top: 0 }); } catch (e) {}
     setTimeout(function () { try { if (typeof setSubCycle === "function") setSubCycle("quarter"); } catch (e) {} }, 600);
   };
+  var shown = false;
+  window.faNoticeAgain = function () {                  // 다른 메뉴에 갔다가 첫 화면으로 돌아오면 다시
+    if (!shown || hiddenToday() || isSub() || box.classList.contains("on")) return;
+    setTimeout(function () { box.classList.add("on"); }, 300);
+  };
   img.alt = FA_NOTICE.alt;
-  img.onload = function () { setTimeout(function () { box.classList.add("on"); }, 400); };
+  img.onload = function () { setTimeout(function () { if (!isSub()) { box.classList.add("on"); shown = true; } }, 400); };
   img.src = FA_NOTICE.img;
 })();
 </script>
