@@ -6,6 +6,8 @@
 <script>/* 로그인 상태로 새로고침할 때 첫 화면(소개 페이지)이 잠깐 보이지 않게 */ try { if (localStorage.getItem("fa_token") || sessionStorage.getItem("fa_token")) document.documentElement.classList.add("fa-boot"); } catch (e) {} setTimeout(function () { document.documentElement.classList.remove("fa-boot"); }, 4000);</script>
 <style>.fa-boot .page { visibility: hidden; } html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }  .ht-ind-x { margin-left:6px; background:none; border:none; padding:0 4px; font-size:13px; color:var(--text3); cursor:pointer; vertical-align:1px; }
   .ht-ind-x:hover { color:#A32D2D; }
+  /* Google Play 앱 — 결제로 이어지는 버튼·팝업 숨김 */
+  html.fa-play #faNotice, html.fa-play .fa-pro-go, html.fa-play .plan-cta, html.fa-play .sub-upgrade { display: none !important; }
 </style>
 <script>/* 새로고침하면 이전 스크롤 위치로 돌아가지 않고 맨 위에서 시작 */ try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {} window.addEventListener("load", function () { if (!location.hash) window.scrollTo(0, 0); });</script>
 <script>/* 아이폰 사파리는 확대 금지 설정을 무시해서 두 손가락 확대를 직접 막음 */ document.addEventListener("gesturestart", function (e) { e.preventDefault(); }, { passive: false });</script>
@@ -3022,6 +3024,20 @@ function heroStart() {
 
 // ── 로그인 후 페이지들의 공통 헤더 메뉴 ──────────────────────────
 // 페이지마다 헤더를 따로 적어두면 메뉴가 빠지는 곳이 생기므로 한 곳에서 만들어 넣는다.
+// ── Google Play 앱으로 열렸는지 — 앱에서는 결제를 받지 않음(구글 결제 정책). 웹사이트에는 영향 없음 ──
+//  앱(TWA) 첫 화면: referrer가 android-app:// 이거나 주소에 ?app=play (앱 시작 주소로 설정). 같은 창(세션) 동안 유지
+const FA_PLAY = (function () {
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.get("app") === "play" || /^android-app:\/\//.test(document.referrer || "")) sessionStorage.setItem("fa_play", "1");
+    if (q.get("app") === "web") sessionStorage.removeItem("fa_play");
+    return sessionStorage.getItem("fa_play") === "1";
+  } catch (e) { return false; }
+})();
+if (FA_PLAY) document.documentElement.classList.add("fa-play");
+function faPlayPayNote() {
+  alertError("구독은 피나 웹사이트(fina.co.kr)에서 할 수 있어요.\n웹에서 구독하면 앱에도 바로 적용돼요.", "💳");
+}
 const NAV_ITEMS = [
   { key: "home",      label: "홈",      action: "showPage('landing')" },
   { key: "dashboard", label: "분석하기", action: "showPage('dashboard')" },
@@ -3092,6 +3108,7 @@ function renderHeaderNav(pageName) {
   html += `<span class="credit-badge">잔여횟수 0건</span>`;
   NAV_ITEMS.forEach(item => {
     if (item.key === current) return;
+    if (FA_PLAY && item.key === "charge") return;          // 앱에서는 구독 메뉴 없음
     html += `<button class="btn" onclick="${item.action}">${item.label}</button>`;
   });
   html += `<button class="btn" onclick="doLogout()">로그아웃</button>`;
@@ -3123,6 +3140,7 @@ function faTabbarRender(page) {
   document.body.classList.add("has-tabbar");
 }
 function showPage(name) {
+  if (FA_PLAY && name === "charge") { faPlayPayNote(); return; }     // 앱에서는 결제 화면 대신 안내만
   try { const fw = document.getElementById("fabWrap"); if (fw && fw.classList.contains("open")) htFabToggle(false); } catch (e) {}
   if (name === "register") try { regStep(1); } catch (e) {}     // 가입 화면은 늘 간편 가입부터
   if (!faPopping) {
@@ -12625,6 +12643,7 @@ window.addEventListener("DOMContentLoaded", () => {
   // 팝업이 떠 있을 때 휴대폰 [뒤로] 버튼 → 화면 대신 팝업이 닫히게 (방문 기록에 한 칸 넣어 둠)
   function open() {
     if (box.classList.contains("on")) return;
+    try { if (FA_PLAY) return; } catch (e) {}              // Google Play 앱에서는 할인(결제) 팝업 안 띄움
     box.classList.add("on");
     try { if (!(history.state && history.state.faNotice)) history.pushState({ faNotice: 1 }, ""); } catch (e) {}
   }
