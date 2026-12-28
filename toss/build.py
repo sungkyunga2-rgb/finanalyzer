@@ -34,8 +34,8 @@ if DIST.exists():
     shutil.rmtree(DIST)
 DIST.mkdir()
 (DIST / "index.html").write_text(s, encoding="utf-8")
-for f in ["manifest.webmanifest", "og-image.png", "print-guide.jpg"]:
+for f in ["manifest.webmanifest", "og-image.png", "print-guide.jpg", "robots.txt"]:
     shutil.copy(ROOT / f, DIST / f)
-for d in ["brand", "icons", "notice"]:
+for d in ["brand", "icons", "notice", "guide"]:
     shutil.copytree(ROOT / d, DIST / d)
 print("[build.py] dist/ 준비 완료")

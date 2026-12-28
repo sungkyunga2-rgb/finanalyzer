@@ -3031,11 +3031,12 @@ const FA_PLAY = (function () {
     const q = new URLSearchParams(location.search);
     if (q.get("app") === "play" || /^android-app:\/\//.test(document.referrer || "")) sessionStorage.setItem("fa_play", "1");
     if (q.get("app") === "web") sessionStorage.removeItem("fa_play");
-    return sessionStorage.getItem("fa_play") === "1";
-  } catch (e) { return false; }
+    return sessionStorage.getItem("fa_play") === "1" || !!window.FA_TOSS;     // 토스 미니앱 번들도 같은 방식(결제 숨김)
+  } catch (e) { return !!window.FA_TOSS; }
 })();
 if (FA_PLAY) document.documentElement.classList.add("fa-play");
 function faPlayPayNote() {
+  if (window.FA_TOSS) { alertError("토스 앱에서는 구독 결제를 준비 중이에요.", "💳"); return; }
   alertError("구독은 피나 웹사이트에서 가능합니다\nPC나 휴대폰에서 fina.co.kr로 접속해 주세요\n웹에서 구독하면 앱에도 바로 적용됩니다", "💳");
 }
 const NAV_ITEMS = [
