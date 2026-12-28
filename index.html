@@ -3,6 +3,23 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<script>/* 화면 모드(시스템·밝게·어둡게) — 깜빡임 없게 가장 먼저 */ (function(){try{var m=localStorage.getItem("fa_theme")||"system";var d=m==="dark"||(m==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");}catch(e){}})();</script>
+<style>
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0f141b; --surface: #171d26; --surface2: #1c2430; --border: #2a3342; --border-strong: #394456;
+    --text: #e7eaef; --text2: #c2c8d2; --text3: #98a1af;
+    --accent: #5ea6ee; --accent-bg: #16273b; --success: #3cc39a; --success-bg: #11302a;
+    --warn: #e2b54b; --warn-bg: #2d2614; --danger: #ef7d7d; --danger-bg: #361b1d;
+  }
+  html[data-theme="dark"] body { background: var(--bg); color: var(--text); }
+  html[data-theme="dark"] img:not([src*="icons/"]):not([src*="notice/"]):not([src*="guide/"]) { filter: brightness(.92); }
+  html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea { background-color: #1c2430; color: var(--text); border-color: var(--border-strong); }
+  html[data-theme="dark"] ::placeholder { color: #6f7887; }
+  /* 다크에서도 그대로 둘 것: 첫 화면 흰 버튼 */
+  html[data-theme="dark"] #page-landing .nav-start { background: #fff !important; color: #123f7a !important; border-color: #fff !important; }
+  html[data-theme="dark"] .hero-btns .btn-primary { background: #fff !important; color: #123f7a !important; border-color: #fff !important; }
+</style>
 <script>/* 로그인 상태로 새로고침할 때 첫 화면(소개 페이지)이 잠깐 보이지 않게 */ try { if (localStorage.getItem("fa_token") || sessionStorage.getItem("fa_token")) document.documentElement.classList.add("fa-boot"); } catch (e) {} setTimeout(function () { document.documentElement.classList.remove("fa-boot"); }, 4000);</script>
 <style>.fa-boot .page { visibility: hidden; } html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }  .ht-ind-x { margin-left:6px; background:none; border:none; padding:0 4px; font-size:13px; color:var(--text3); cursor:pointer; vertical-align:1px; }
   .ht-ind-x:hover { color:#A32D2D; }
@@ -2104,6 +2121,9 @@
       <button type="button" class="mi-row" onclick="miView('pay')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><span class="mi-tx"><span class="mi-t">결제 내역</span><span class="mi-sub">구독 결제 기록을 확인해요</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <div class="mi-sec">환경 설정</div>
       <button type="button" class="mi-row" onclick="miView('push')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><span class="mi-tx"><span class="mi-t">알림 설정</span><span class="mi-sub">정책자금 일정 · 재신청 알림을 받아요</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="mi-row" style="cursor:default;"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span><span class="mi-tx"><span class="mi-t">화면 모드</span><span class="mi-sub">밝게 · 어둡게 · 기기 설정 따름</span></span>
+        <select id="miThemeSel" onchange="faSetTheme(this.value)" aria-label="화면 모드" style="flex:0 0 auto;margin-left:auto;padding:7px 10px;border:1px solid var(--border-strong);border-radius:8px;font-size:14px;font-family:inherit;background:var(--surface);color:var(--text);">
+          <option value="system">기기 설정 따름</option><option value="light">밝게</option><option value="dark">어둡게</option></select></div>
       <button type="button" class="mi-row" onclick="miView('brand')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M6 16l4-10 4 10"/><path d="M7.5 12.5h5"/><path d="M17 8v8"/></svg></span><span class="mi-tx"><span class="mi-t">리포트 브랜딩 <span class="plan-hot">Pro</span></span><span class="mi-sub">리포트에 사무실 로고와 이름을 넣어요</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <div class="mi-sec">계정</div>
       <button type="button" class="mi-row" onclick="miView('account')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span class="mi-tx"><span class="mi-t">가입 정보</span><span class="mi-sub">회사 · 연락처 · 사업자번호 · 비밀번호</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -12711,6 +12731,127 @@ window.addEventListener("DOMContentLoaded", () => {
   }
   window.faLastLoginMark = mark;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mark); else mark();
+})();
+</script>
+<script>
+// ── 화면 모드: 다크일 때 코드 곳곳에 직접 들어간 색(배경·글자·테두리)을 어둡게 바꿔 칠함. 밝게로 돌아가면 원래대로 ──
+(function () {
+  const root = document.documentElement;
+  const mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+  const getMode = () => { try { return localStorage.getItem("fa_theme") || "system"; } catch (e) { return "system"; } };
+  const isDark = () => { const m = getMode(); return m === "dark" || (m === "system" && !!(mq && mq.matches)); };
+
+  // 색 변환 (HSL 밝기 뒤집기 — 진한 원색 버튼·배지는 그대로)
+  function parse(c) {
+    const m = /rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+%?))?\s*\)/.exec(c);
+    if (!m) return null;
+    let a = m[4] === undefined ? 1 : (String(m[4]).endsWith("%") ? parseFloat(m[4]) / 100 : parseFloat(m[4]));
+    return [+m[1] / 255, +m[2] / 255, +m[3] / 255, a];
+  }
+  function toHsl(r, g, b) {
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0; const l = (mx + mn) / 2;
+    if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+      h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+    return [h, s, l];
+  }
+  function hsl(h, s, l, a) {
+    const f = n => { const k = (n + h * 12) % 12, q = s * Math.min(l, 1 - l); return l - q * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+    const v = [f(0), f(8), f(4)].map(x => Math.round(Math.max(0, Math.min(1, x)) * 255));
+    return a >= 1 ? `rgb(${v[0]},${v[1]},${v[2]})` : `rgba(${v[0]},${v[1]},${v[2]},${+a.toFixed(3)})`;
+  }
+  function map(c, kind) {
+    const p = parse(c); if (!p || p[3] === 0) return null;
+    let [h, s, l] = toHsl(p[0], p[1], p[2]); const a = p[3];
+    if (kind === "bg") {
+      if (s > .35 && l > .16 && l < .66) return null;                  // 원색 버튼·띠는 그대로
+      if (l < .2) return null;
+      return hsl(h, Math.min(s, .4), .085 + (1 - l) * .42, a);
+    }
+    if (kind === "text") {
+      if (l >= .5) return null;                                         // 밝은 글자(흰 글씨 등)는 그대로
+      if (s > .35) return hsl(h, Math.min(1, s), Math.min(.8, .62 + (.45 - l) * .35), a);
+      return hsl(h, s, .92 - l * .5, a);
+    }
+    if (l < .55) return null;                                           // border
+    return hsl(h, Math.min(s, .3), .17 + (1 - l) * .45, a);
+  }
+  const KIND = p => p === "color" || p === "-webkit-text-fill-color" ? "text"
+    : p === "background-color" ? "bg" : /^border-.*-color$|^outline-color$/.test(p) ? "border" : p === "background-image" ? "img" : "";
+  function mapImg(v) {
+    if (!/gradient/.test(v)) return null;
+    let ch = false;
+    const out = v.replace(/rgba?\([^)]*\)/g, c => { const n = map(c, "bg"); if (n) { ch = true; return n; } return c; });
+    return ch ? out : null;
+  }
+  function mapDecl(st) {                              // CSSStyleDeclaration → [[prop, value, important]]
+    const out = [];
+    for (let i = 0; i < st.length; i++) {
+      const p = st[i], k = KIND(p); if (!k) continue;
+      const v = st.getPropertyValue(p); if (!v) continue;
+      const n = k === "img" ? mapImg(v) : map(v, k);
+      if (n) out.push([p, n, st.getPropertyPriority(p)]);
+    }
+    return out;
+  }
+
+  // 1) 스타일시트 규칙 → 다크용 덮어쓰기 규칙 생성
+  let sheetEl = null;
+  function prefix(sel) {
+    return sel.split(",").map(x => { x = x.trim(); if (!x) return x;
+      if (x.startsWith(":root")) return 'html[data-theme="dark"]' + x.slice(5);
+      if (/^html\b/.test(x)) return x.replace(/^html/, 'html[data-theme="dark"]');
+      return 'html[data-theme="dark"] ' + x; }).join(",");
+  }
+  function buildSheet() {
+    if (sheetEl) return;
+    let css = "";
+    const walk = (rules, wrap) => {
+      for (const r of rules) {
+        if (r.cssRules && r.media) { let inner = ""; const sub = []; walk(r.cssRules, t => sub.push(t)); if (sub.length) css += `@media ${r.media.mediaText}{${sub.join("")}}`; continue; }
+        if (!r.selectorText || !r.style || /data-theme/.test(r.selectorText)) continue;
+        const d = mapDecl(r.style); if (!d.length) continue;
+        const t = `${prefix(r.selectorText)}{${d.map(([p, v, imp]) => `${p}:${v}${imp ? " !important" : ""}`).join(";")}}`;
+        wrap ? wrap(t) : (css += t);
+      }
+    };
+    for (const sh of document.styleSheets) { try { if (sh.ownerNode && sh.ownerNode.id === "faDarkSheet") continue; walk(sh.cssRules); } catch (e) {} }
+    sheetEl = document.createElement("style"); sheetEl.id = "faDarkSheet"; sheetEl.textContent = css;
+    document.head.appendChild(sheetEl);
+  }
+
+  // 2) 요소에 직접 쓴 색(style="…") — 원래 값은 보관했다가 밝게로 돌아갈 때 되돌림
+  let busy = false;
+  function paint(el) {
+    if (!el.getAttribute || !el.hasAttribute("style") || el.closest("[data-fa-keep]")) return;
+    if (el.__faOrig === undefined) el.__faOrig = el.getAttribute("style");
+    const d = mapDecl(el.style); if (!d.length) return;
+    busy = true; d.forEach(([p, v, imp]) => el.style.setProperty(p, v, imp)); el.__faDark = el.getAttribute("style"); busy = false;
+  }
+  function paintAll(rootEl) { if (rootEl.nodeType !== 1) return; paint(rootEl); rootEl.querySelectorAll("[style]").forEach(paint); }
+  function unpaintAll() {
+    busy = true;
+    document.querySelectorAll("[style]").forEach(el => { if (el.__faOrig !== undefined && el.getAttribute("style") === el.__faDark) el.setAttribute("style", el.__faOrig); el.__faOrig = undefined; el.__faDark = undefined; });
+    busy = false;
+  }
+  const mo = new MutationObserver(list => {
+    if (busy || root.getAttribute("data-theme") !== "dark") return;
+    for (const m of list) {
+      if (m.type === "childList") m.addedNodes.forEach(n => paintAll(n));
+      else if (m.type === "attributes" && m.target.getAttribute("style") !== m.target.__faDark) { m.target.__faOrig = undefined; paint(m.target); }
+    }
+  });
+
+  function apply() {
+    const dark = isDark();
+    root.setAttribute("data-theme", dark ? "dark" : "light");
+    const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute("content", dark ? "#0f141b" : "#185FA5");
+    if (dark) { buildSheet(); sheetEl.disabled = false; paintAll(document.body); mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] }); }
+    else { if (sheetEl) sheetEl.disabled = true; mo.disconnect(); unpaintAll(); }
+    const sel = document.getElementById("miThemeSel"); if (sel) sel.value = getMode();
+  }
+  window.faSetTheme = function (m) { try { localStorage.setItem("fa_theme", m); } catch (e) {} apply(); };
+  if (mq && mq.addEventListener) mq.addEventListener("change", () => { if (getMode() === "system") apply(); });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply); else apply();
 })();
 </script>
 </body>
