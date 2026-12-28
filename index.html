@@ -7545,6 +7545,8 @@ function htAskMissingAfterAuth() {
       bg.querySelectorAll(".mq-chk input").forEach(c => htMqApply(c.dataset.to, c.checked));   // 체크 항목 → 추가 정보 칸
       bg.remove();
       toast("입력한 내용을 반영했어요.");
+      // 입력 후 [다음] 버튼이 있는 맨 아래로
+      setTimeout(() => { try { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" }); } catch (e) { window.scrollTo(0, document.documentElement.scrollHeight); } }, 150);
     };
     setTimeout(() => { const f = bg.querySelector("input"); if (f) f.focus(); }, 50);
   };
