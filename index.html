@@ -17,6 +17,15 @@
   html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea { background-color: #1c2430; color: var(--text); border-color: var(--border-strong); }
   html[data-theme="dark"] ::placeholder { color: #6f7887; }
   /* 다크에서도 그대로 둘 것: 첫 화면 흰 버튼 */
+  .fa-sw { position: relative; flex: 0 0 auto; margin-left: auto; width: 50px; height: 30px; }
+  .fa-sw input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .fa-sw-k { position: absolute; inset: 0; border-radius: 30px; background: #cfd5dd; transition: background .2s; pointer-events: none; }
+  .fa-sw-k::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+  .fa-sw input:checked + .fa-sw-k { background: #185FA5; }
+  .fa-sw input:checked + .fa-sw-k::after { transform: translateX(20px); }
+  html[data-theme="dark"] .fa-sw-k { background: #3a4454 !important; }
+  html[data-theme="dark"] .fa-sw input:checked + .fa-sw-k { background: #3d8ee0 !important; }
+  html[data-theme="dark"] .fa-sw-k::after { background: #fff !important; }
   html[data-theme="dark"] #page-landing .nav-start { background: #fff !important; color: #123f7a !important; border-color: #fff !important; }
   html[data-theme="dark"] .hero-btns .btn-primary { background: #fff !important; color: #123f7a !important; border-color: #fff !important; }
 </style>
@@ -2121,9 +2130,7 @@
       <button type="button" class="mi-row" onclick="miView('pay')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><span class="mi-tx"><span class="mi-t">결제 내역</span><span class="mi-sub">구독 결제 기록을 확인해요</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <div class="mi-sec">환경 설정</div>
       <button type="button" class="mi-row" onclick="miView('push')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></span><span class="mi-tx"><span class="mi-t">알림 설정</span><span class="mi-sub">정책자금 일정 · 재신청 알림을 받아요</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-      <div class="mi-row" style="cursor:default;"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span><span class="mi-tx"><span class="mi-t">화면 모드</span><span class="mi-sub">밝게 · 어둡게 · 기기 설정 따름</span></span>
-        <select id="miThemeSel" onchange="faSetTheme(this.value)" aria-label="화면 모드" style="flex:0 0 auto;margin-left:auto;padding:7px 10px;border:1px solid var(--border-strong);border-radius:8px;font-size:14px;font-family:inherit;background:var(--surface);color:var(--text);">
-          <option value="system">기기 설정 따름</option><option value="light">밝게</option><option value="dark">어둡게</option></select></div>
+      <label class="mi-row" for="miThemeSw" style="cursor:pointer;"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span><span class="mi-tx"><span class="mi-t">화면 모드</span><span class="mi-sub" id="miThemeTx">라이트 모드</span></span><span class="fa-sw"><input type="checkbox" id="miThemeSw" onchange="faSetTheme(this.checked ? 'dark' : 'light')" aria-label="다크 모드" /><span class="fa-sw-k"></span></span></label>
       <button type="button" class="mi-row" onclick="miView('brand')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M6 16l4-10 4 10"/><path d="M7.5 12.5h5"/><path d="M17 8v8"/></svg></span><span class="mi-tx"><span class="mi-t">리포트 브랜딩 <span class="plan-hot">Pro</span></span><span class="mi-sub">리포트에 사무실 로고와 이름을 넣어요</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <div class="mi-sec">계정</div>
       <button type="button" class="mi-row" onclick="miView('account')"><span class="mi-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span class="mi-tx"><span class="mi-t">가입 정보</span><span class="mi-sub">회사 · 연락처 · 사업자번호 · 비밀번호</span></span><svg class="mi-chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -12849,7 +12856,8 @@ window.addEventListener("DOMContentLoaded", () => {
     const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute("content", dark ? "#0f141b" : "#185FA5");
     if (dark) { buildSheet(); sheetEl.disabled = false; paintAll(document.body); mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] }); }
     else { if (sheetEl) sheetEl.disabled = true; mo.disconnect(); unpaintAll(); }
-    const sel = document.getElementById("miThemeSel"); if (sel) sel.value = getMode();
+    const sw = document.getElementById("miThemeSw"); if (sw) sw.checked = dark;
+    const tx = document.getElementById("miThemeTx"); if (tx) tx.textContent = dark ? "다크 모드" : "라이트 모드";
   }
   window.faSetTheme = function (m) { try { localStorage.setItem("fa_theme", m); } catch (e) {} apply(); };
   if (mq && mq.addEventListener) mq.addEventListener("change", () => { if (getMode() === "system") apply(); });
