@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /promo-admin.html
+
+Sitemap: https://fina.co.kr/sitemap.xml
