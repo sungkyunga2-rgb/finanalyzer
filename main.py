@@ -8776,6 +8776,28 @@ def _bizinfo_items(db):
     return _BIZINFO_MEM["items"] or []
 
 
+def _grant_long(it) -> bool:
+    """신청 기간이 거의 1년(300일 이상)인 공고 — 지자체 정책자금처럼 1년짜리로 올려두고 실제 접수는 회차별·예산 소진 시 마감.
+    공고 마감일까지 남은 날(D-day)이 실제 접수 마감과 다를 수 있어 화면에선 D-day 대신 '예산 소진 시 마감'으로 표시"""
+    try:
+        b, e = it.get("begin") or "", it.get("end") or ""
+        if not b or not e:
+            return False
+        return (datetime.strptime(e, "%Y-%m-%d") - datetime.strptime(b, "%Y-%m-%d")).days >= 300
+    except Exception:
+        return False
+
+
+def _grant_closed_ids(db) -> dict:
+    """관리자가 '접수 마감'으로 표시한 공고 {id: {title, at}} — 목록·맛보기·맞춤 알림에서 뺌"""
+    try:
+        row = db.query(models.AppSetting).filter(models.AppSetting.key == "grant_closed").first()
+        d = _json.loads(row.value) if row and row.value else {}
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
 @app.get("/announcements")
 def announcements(db: Session = Depends(get_db)):
     """지원사업 공고 목록 (전체 공개) — 접수 중·예정만 (마감 지난 공고 제외). 거르기는 화면에서"""
@@ -8789,7 +8811,9 @@ def announcements(db: Session = Depends(get_db)):
     except Exception as e:
         print(f"[kstartup] 오류: {e!r}")
     items.sort(key=lambda it: (it.get("end") or "9999-99-99", it.get("begin") or ""))
-    items = [dict(it, regions=it.get("regions") or _title_regions(it.get("title")), cond=_grant_cond(it)) for it in items]
+    closed = _grant_closed_ids(db)
+    items = [dict(it, regions=it.get("regions") or _title_regions(it.get("title")), cond=_grant_cond(it), long=_grant_long(it))
+             for it in items if str(it.get("id") or "") not in closed]
     try:
         semas = _semas_items(db)
     except Exception as e:
@@ -8810,8 +8834,10 @@ def announcements_preview(db: Session = Depends(get_db)):
     if not BIZINFO_API_KEY:
         return {"items": [], "total": 0}
     today = (datetime.utcnow() + timedelta(hours=9)).strftime("%Y-%m-%d")
-    live = [it for it in _bizinfo_items(db) if not it.get("end") or it["end"] >= today]
-    soon = sorted([it for it in live if it.get("field") == "금융" and it.get("end") and (not it.get("begin") or it["begin"] <= today)],
+    closed = _grant_closed_ids(db)
+    live = [it for it in _bizinfo_items(db) if (not it.get("end") or it["end"] >= today) and str(it.get("id") or "") not in closed]
+    # 1년짜리 공고(_grant_long)는 공고 마감일이 실제 접수 마감과 달라 '마감 임박'에서 뺌
+    soon = sorted([it for it in live if it.get("field") == "금융" and it.get("end") and (not it.get("begin") or it["begin"] <= today) and not _grant_long(it)],
                   key=lambda it: it["end"])[:5]
     keep = ("id", "title", "url", "org", "field", "begin", "end", "regions")
     return {"items": [{k: it.get(k) for k in keep} for it in soon], "total": len(live), "today": today}
@@ -9115,7 +9141,8 @@ def run_watch_alerts(db, force=False):
             items = _bizinfo_items(db) if BIZINFO_API_KEY else []
         except Exception:
             items = _BIZINFO_MEM["items"] or []
-        items = [dict(it, regions=it.get("regions") or _title_regions(it.get("title")), cond=_grant_cond(it)) for it in items]
+        closed = _grant_closed_ids(db)
+        items = [dict(it, regions=it.get("regions") or _title_regions(it.get("title")), cond=_grant_cond(it)) for it in items if str(it.get("id") or "") not in closed]
         by_user = {}
         for w in db.query(models.WatchBiz).all():
             by_user.setdefault(w.user_id, []).append(w)
@@ -9417,6 +9444,46 @@ def admin_announcements_refresh(_: bool = Depends(check_admin)):
                 print(f"[{name}] 새로고침 오류: {e!r}")
     _th.Thread(target=job, daemon=True).start()
     return {"started": True}
+
+
+@app.get("/admin/announcements/closed")
+def admin_grant_closed_list(q: str = "", _: bool = Depends(check_admin), db: Session = Depends(get_db)):
+    """접수 마감 표시 관리 — 마감 표시한 공고 + 검색어로 찾은 지금 공고 (기업마당·K-Startup)"""
+    closed = _grant_closed_ids(db)
+    found = []
+    q = (q or "").strip()
+    if q:
+        today = (datetime.utcnow() + timedelta(hours=9)).strftime("%Y-%m-%d")
+        pool = list(_bizinfo_items(db))
+        try:
+            pool += list(_kst_items(db))
+        except Exception:
+            pass
+        keys = [_title_key(w) for w in q.split() if _title_key(w)]        # 띄어 쓴 낱말이 모두 들어간 공고
+        for it in pool:
+            tk = _title_key(it.get("title"))
+            if (not it.get("end") or it["end"] >= today) and keys and all(k in tk for k in keys):
+                gid = str(it.get("id") or "")
+                found.append({"id": gid, "title": it.get("title"), "org": it.get("org"), "begin": it.get("begin"), "end": it.get("end"), "closed": gid in closed})
+            if len(found) >= 30:
+                break
+    return {"closed": [dict(v, id=k) for k, v in closed.items()], "found": found}
+
+
+@app.post("/admin/announcements/closed")
+def admin_grant_closed_set(data: dict, _: bool = Depends(check_admin), db: Session = Depends(get_db)):
+    """공고 접수 마감 표시/해제 {id, title, closed: true/false}"""
+    gid = str((data or {}).get("id") or "").strip()
+    if not gid:
+        raise HTTPException(status_code=400, detail="공고 id가 없어요.")
+    closed = _grant_closed_ids(db)
+    if (data or {}).get("closed"):
+        closed[gid] = {"title": str(data.get("title") or "")[:200], "at": (datetime.utcnow() + timedelta(hours=9)).strftime("%Y-%m-%d")}
+    else:
+        closed.pop(gid, None)
+    db.merge(models.AppSetting(key="grant_closed", value=_json.dumps(closed, ensure_ascii=False)))
+    db.commit()
+    return {"ok": True, "count": len(closed)}
 
 
 # ══════════════════════════════════════════════════════════════

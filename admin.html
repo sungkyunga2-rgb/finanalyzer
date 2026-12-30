@@ -162,6 +162,7 @@
     <button class="btn-ghost btn-full" onclick="toggleStats()" id="statsToggleBtn" style="margin-top:8px;">📈 방문 통계 보기</button>
     <button class="btn-ghost btn-full" onclick="togglePush()" id="pushToggleBtn" style="margin-top:8px;">🔔 일정 알림 보내기</button>
     <button class="btn-ghost btn-full" onclick="refreshGrants(this)" style="margin-top:8px;">🔄 지원공고 지금 다시 받기</button>
+    <button class="btn-ghost btn-full" onclick="toggleGrantClosed()" id="gcToggleBtn" style="margin-top:8px;">⛔ 지원공고 접수 마감 표시</button>
   </div>
 
   <!-- 전체 회원 목록 -->
@@ -185,6 +186,16 @@
 
   <!-- 운영 지표 (주별 퍼널) -->
   <div class="card hidden" id="funnelCard"></div>
+
+  <!-- 지원공고 접수 마감 표시 -->
+  <div class="card hidden" id="gcCard">
+    <div style="font-weight:700;margin-bottom:4px;">지원공고 접수 마감 표시</div>
+    <div style="font-size:12.5px;color:#6b7684;margin-bottom:10px;line-height:1.6;">기업마당 공고 기간은 남았지만 실제 접수가 끝난 공고를 마감 처리해요. 마감 처리한 공고는 지원공고 목록·첫 화면·맞춤 알림에서 빠져요.</div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;"><input id="gcQ" placeholder="공고명 검색 (예: 경기 중소기업육성자금)" style="flex:1;padding:9px 10px;border:1px solid #d0d5dd;border-radius:8px;font-size:14px;" onkeydown="if(event.key==='Enter')gcLoad()" /><button class="btn-ghost" onclick="gcLoad()" style="padding:9px 14px;">검색</button></div>
+    <div id="gcFound"></div>
+    <div style="font-weight:600;margin:14px 0 6px;font-size:13.5px;">마감 처리한 공고</div>
+    <div id="gcClosed"></div>
+  </div>
 
   <!-- 방문 통계 -->
   <div class="card hidden" id="statsCard"></div>
@@ -860,6 +871,34 @@ async function toggleFunnel() {
     card.classList.remove("hidden");
     btn.textContent = "📊 운영 지표 닫기";
   } catch (e) { toast("오류: " + e.message); btn.textContent = "📊 운영 지표 보기"; }
+}
+
+function toggleGrantClosed() {
+  const card = document.getElementById("gcCard"), btn = document.getElementById("gcToggleBtn");
+  const open = card.classList.contains("hidden");
+  card.classList.toggle("hidden", !open);
+  btn.textContent = open ? "⛔ 접수 마감 표시 닫기" : "⛔ 지원공고 접수 마감 표시";
+  if (open) gcLoad();
+}
+let gcData = { found: [], closed: [] };
+async function gcLoad() {
+  const q = (document.getElementById("gcQ").value || "").trim();
+  try { gcData = await api("GET", "/admin/announcements/closed?q=" + encodeURIComponent(q)); gcRender(q); }
+  catch (e) { toast("오류: " + e.message); }
+}
+function gcRender(q) {
+  const esc = v => String(v || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const row = (it, on) => `<div style="display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #eef0f3;font-size:13px;">
+      <div style="flex:1;min-width:0;"><div style="font-weight:600;">${esc(it.title)}</div><div style="color:#9aa6b2;font-size:12px;">${esc(it.org || "")}${it.begin ? " · " + esc(it.begin) + " ~ " + esc(it.end) : ""}${it.at ? " · " + esc(it.at) + " 마감 처리" : ""}</div></div>
+      <button class="btn-ghost" style="padding:6px 10px;font-size:12.5px;white-space:nowrap;" onclick="gcSet(${esc(JSON.stringify(it.id))}, ${on ? "false" : "true"})">${on ? "마감 해제" : "접수 마감"}</button></div>`;
+  document.getElementById("gcFound").innerHTML = q ? (gcData.found.length ? gcData.found.map(it => row(it, it.closed)).join("") : '<div style="font-size:13px;color:#9aa6b2;">검색된 공고가 없어요.</div>') : "";
+  document.getElementById("gcClosed").innerHTML = gcData.closed.length ? gcData.closed.map(it => row(it, true)).join("") : '<div style="font-size:13px;color:#9aa6b2;">아직 없어요.</div>';
+}
+async function gcSet(id, closed) {
+  const it = gcData.found.find(x => x.id === id) || gcData.closed.find(x => x.id === id) || {};
+  if (closed && !confirm(`'${it.title || id}'\n접수 마감으로 처리할까요?`)) return;
+  try { await api("POST", "/admin/announcements/closed", { id, title: it.title || "", closed }); toast(closed ? "접수 마감으로 처리했어요." : "마감 표시를 해제했어요."); gcLoad(); }
+  catch (e) { toast("오류: " + e.message); }
 }
 
 async function refreshGrants(btn) {

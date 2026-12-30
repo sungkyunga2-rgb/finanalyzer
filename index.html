@@ -9522,7 +9522,7 @@ function htGrRender(reset) {
     if (htGr.src !== "전체" && it.src !== htGr.src) return false;
     if (region && it.regions && it.regions.length && !it.regions.includes(region)) return false;   // 지역 없음 = 전국
     if (q && !(`${it.title} ${it.org} ${it.exec} ${it.target}`.toLowerCase().includes(q))) return false;
-    if (soon && !(it.end && htGrDays(today, it.end) <= 7)) return false;
+    if (soon && !(it.end && !it.long && htGrDays(today, it.end) <= 7)) return false;   // 1년짜리 공고는 마감 임박에서 뺌
     if (open && it.begin && it.begin > today) return false;
     if (mine && !htGrMineMatch(it, mine, today)) return false;
     return true;
@@ -9540,6 +9540,7 @@ function htGrRender(reset) {
   const badge = it => {
     if (it.notice) return pill("#F2F4F7", "#475467", "공지" + (it.created ? " · " + it.created.slice(5).replace("-", ".") : ""));
     if (it.begin && it.begin > today) return pill("#EEF4FB", "#185FA5", "접수 예정 · " + it.begin.slice(5).replace("-", "."));
+    if (it.long) return pill("#FFF4E5", "#9A5B00", "예산 소진 시 마감");   // 1년짜리 공고 — 실제 접수 마감은 기관 공지 기준
     if (it.end) { const n = htGrDays(today, it.end); return n <= 7 ? pill("#FDECEC", "#B42318", n === 0 ? "오늘 마감" : "D-" + n) : pill("#F2F4F7", "#475467", "D-" + n); }
     return pill("#F2F4F7", "#475467", it.always ? "상시" : "기간 확인");
   };
@@ -9559,7 +9560,7 @@ function htGrRender(reset) {
       </div>
       <div style="font-size:15.5px;font-weight:600;line-height:1.45;margin-bottom:4px;">${esc(it.title)}</div>
       <div style="font-size:13.5px;color:var(--text2);">${esc([it.org, it.exec && it.exec !== it.org ? it.exec : ""].filter(Boolean).join(" · "))}</div>
-      ${it.notice ? "" : `<div style="font-size:13px;color:var(--text3);margin-top:4px;">${it.begin && it.end ? it.begin.replace(/-/g, ".") + " ~ " + it.end.replace(/-/g, ".") : esc(it.period || "")}${it.target ? " · 대상 " + esc(it.target) : ""}</div>`}
+      ${it.notice ? "" : `<div style="font-size:13px;color:var(--text3);margin-top:4px;">${it.begin && it.end ? (it.long ? "공고 기간 " : "") + it.begin.replace(/-/g, ".") + " ~ " + it.end.replace(/-/g, ".") + (it.long ? " · 접수 일정은 기관 공지 확인" : "") : esc(it.period || "")}${it.target ? " · 대상 " + esc(it.target) : ""}</div>`}
     </a>`; }).join("") || `<div class="card" style="text-align:center;color:var(--text3);font-size:14px;padding:30px 0;">조건에 맞는 공고가 없어요.</div>`;
   document.getElementById("gr-more").classList.toggle("hidden", list.length <= htGr.shown);
 }
